@@ -96,3 +96,5 @@ deploy/easysub-cli/.cargo/
 # React 前端（本 fork）
 frontend/node_modules/
 frontend/dist/
+# 上面的 logs/ 规则不要误伤前端源码目录
+!frontend/src/pages/logs/
