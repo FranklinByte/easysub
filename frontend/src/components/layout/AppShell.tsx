@@ -1,5 +1,5 @@
 import {
-  BarChart3, Bell, CalendarDays, LayoutDashboard, ListChecks, LogOut, MoreHorizontal, ScrollText, Settings, ShieldAlert, Users,
+  BarChart3, Bell, CalendarDays, CarFront, LayoutDashboard, ListChecks, LogOut, MoreHorizontal, ScrollText, Settings, ShieldAlert, Users,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
@@ -12,8 +12,9 @@ interface NavItem { to: string; label: string; icon: ReactNode; tab?: boolean; a
 const NAV: NavItem[] = [
   { to: '/dashboard', label: '仪表盘', icon: <LayoutDashboard />, tab: true },
   { to: '/subscriptions', label: '订阅', icon: <ListChecks />, tab: true },
+  { to: '/carpool', label: '车队', icon: <CarFront />, tab: true },
   { to: '/calendar', label: '日历', icon: <CalendarDays />, tab: true },
-  { to: '/reports', label: '报表', icon: <BarChart3 />, tab: true },
+  { to: '/reports', label: '报表', icon: <BarChart3 /> },
   { to: '/notifications', label: '通知', icon: <Bell /> },
   { to: '/logs', label: '日志', icon: <ScrollText /> },
   { to: '/settings', label: '设置', icon: <Settings /> },

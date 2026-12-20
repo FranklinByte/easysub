@@ -1,6 +1,7 @@
 // 日历上的「哪天要续费」：从每个订阅的下次续费日往前、往后按周期推算出可见范围内的所有日期。
 // 推算规则和后端 billing.add_cycle 一致（月付/年付按锚定日，短月回落到月末、之后再回到原日期）。
-import type { Cycle, Subscription } from '@/api/types'
+// 另外把车友（车队）的下次缴费日作为「收车费」事项放进日历，只取下次缴费日，不往后推算。
+import type { Cycle, ShareMember, Subscription } from '@/api/types'
 import { addCycle, daysInMonth, diffDays, formatYMD, initialAnchor, parseYMD } from '@/lib/billing'
 import { SOON_DAYS, subStatus } from '@/lib/format'
 
@@ -9,20 +10,23 @@ import { SOON_DAYS, subStatus } from '@/lib/format'
  * projected 下次续费日之后按周期推算的日期（预估，只取今天及以后）
  * past      下次续费日之前按周期倒推的日期（往期，推算，只取开始日期到今天之间）
  * trial / cancel  试用结束日、取消截止日
+ * collect   车友的下次缴费日（要去收车费）；sub 是母号，member 是车友
  */
-export type OccKind = 'due' | 'projected' | 'past' | 'trial' | 'cancel'
+export type OccKind = 'due' | 'projected' | 'past' | 'trial' | 'cancel' | 'collect'
 
 export interface Occurrence {
   id: string
   sub: Subscription
   date: string
   kind: OccKind
-  /** 折算成基准货币的这一笔金额；截止提醒为 0 */
+  /** 折算成基准货币的这一笔金额；截止提醒为 0；收车费是车友每期车费（不计入续费合计） */
   amount: number
+  /** 只有 collect 有：这一笔是哪位车友的 */
+  member?: ShareMember
 }
 
 /** 视觉/语义上的分组：决定颜色和图例 */
-export type OccTone = 'late' | 'soon' | 'ok' | 'projected' | 'past' | 'deadline'
+export type OccTone = 'late' | 'soon' | 'ok' | 'projected' | 'past' | 'deadline' | 'collect'
 
 export const TONE_LABEL: Record<OccTone, string> = {
   late: '已过期',
@@ -31,6 +35,7 @@ export const TONE_LABEL: Record<OccTone, string> = {
   projected: '预估',
   past: '往期',
   deadline: '截止日',
+  collect: '收车费',
 }
 
 export const KIND_LABEL: Record<OccKind, string> = {
@@ -39,6 +44,7 @@ export const KIND_LABEL: Record<OccKind, string> = {
   past: '往期续费',
   trial: '试用结束',
   cancel: '取消截止',
+  collect: '收车费',
 }
 
 export function isBilling(o: Occurrence) {
@@ -46,6 +52,7 @@ export function isBilling(o: Occurrence) {
 }
 
 export function occTone(o: Occurrence, today: string): OccTone {
+  if (o.kind === 'collect') return 'collect'
   if (o.kind === 'trial' || o.kind === 'cancel') return 'deadline'
   if (o.kind === 'past') return 'past'
   if (o.kind === 'projected') return 'projected'
@@ -137,8 +144,36 @@ export function occurrencesBetween(subs: Subscription[], from: string, to: strin
       }
     }
   }
-  const order: Record<OccKind, number> = { due: 0, projected: 1, past: 2, cancel: 3, trial: 4 }
-  return out.sort((a, b) => a.date.localeCompare(b.date) || order[a.kind] - order[b.kind] || b.amount - a.amount)
+  return out.sort(compareOcc)
+}
+
+const KIND_ORDER: Record<OccKind, number> = { due: 0, projected: 1, past: 2, collect: 3, cancel: 4, trial: 5 }
+
+/** 同一天里：续费在前、收车费其次、截止日最后；同类按金额从大到小 */
+export function compareOcc(a: Occurrence, b: Occurrence) {
+  return a.date.localeCompare(b.date) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || b.amount - a.amount
+}
+
+/** 在车车友的下次缴费日落在 [from, to]（含两端）内的，生成「收车费」事项 */
+export function memberOccurrencesBetween(members: ShareMember[], subs: Subscription[], from: string, to: string, base: string): Occurrence[] {
+  const subMap = new Map(subs.map((s) => [s.id, s]))
+  const out: Occurrence[] = []
+  for (const m of members) {
+    const d = m.next_due_date
+    if (!m.is_active || !d || d < from || d > to) continue
+    const sub = subMap.get(m.subscription_id)
+    if (!sub) continue
+    const amount = m.amount_in_base != null ? m.amount_in_base : m.currency === base ? m.amount : 0
+    out.push({ id: `m${m.id}-${d}`, sub, member: m, date: d, kind: 'collect', amount })
+  }
+  return out.sort(compareOcc)
+}
+
+/** 合并两组已排序的事项 */
+export function mergeOccurrences(a: Occurrence[], b: Occurrence[]): Occurrence[] {
+  if (!b.length) return a
+  if (!a.length) return b
+  return [...a, ...b].sort(compareOcc)
 }
 
 // ---------- 月份工具 ----------

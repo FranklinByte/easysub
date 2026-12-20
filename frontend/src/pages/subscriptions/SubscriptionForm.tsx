@@ -1,12 +1,12 @@
 // 新建 / 编辑订阅
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  AlertTriangle, Bell, CalendarRange, ChevronDown, CreditCard, Info, Plus, Server, SlidersHorizontal, Trash2, WandSparkles,
+  AlertTriangle, Bell, CalendarRange, ChevronDown, CreditCard, Info, Server, SlidersHorizontal, Trash2, WandSparkles,
 } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
-import { qk, useBundles, useCategories, useCurrencies, useInvalidateSubscriptionData, usePaymentMethods } from '@/api/hooks'
+import { qk, useBundles, useCategories, useCurrencies, useInvalidateSubscriptionData, usePaymentMethods, useSubscriptions } from '@/api/hooks'
 import type { Bundle, Cycle, Subscription } from '@/api/types'
 import { SubIcon } from '@/components/SubIcon'
 import { Button } from '@/components/ui/Button'
@@ -18,8 +18,8 @@ import { cycleLabel, daysText, displayName, money, monthlyAmount, shortDate } fr
 import { autoNext, toPayload, validate, type FormErrors, type FormState } from './formModel'
 import { IconPicker } from './IconPicker'
 import { categoryForLibrary, suggest, useIconLibrary, type LibraryItem } from './iconLibrary'
-import { DangerTextButton, RemindChips, Section, Segmented, TagInput } from './inputs'
-import { isVpsCategory } from './model'
+import { CountryPicker, DangerTextButton, isInOpenPopup, RemindChips, Section, Segmented, SuggestInput, TagInput } from './inputs'
+import { isVpsCategory, vendorOptions } from './model'
 
 export type FormTarget =
   | { mode: 'create'; initial: FormState; /** 复制时为 true：不再自动改写下次续费日 */ fixedNext?: boolean; title?: string }
@@ -43,7 +43,8 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
   const [iconOpen, setIconOpen] = useState(false)
   const [suggestOpen, setSuggestOpen] = useState(false)
   const [bundleDraft, setBundleDraft] = useState<string | null>(null)
-  const [vpsOpen, setVpsOpen] = useState(false)
+  // 服务器信息：VPS 类分类或已经填了内容时展开；用户展开过或在里面输入过就不再自动收起（免得清空输入框时整块消失）
+  const [serverOpen, setServerOpen] = useState(() => hasServerInfo(target.initial))
   const [apiError, setApiError] = useState('')
   const snapshot = useRef(JSON.stringify(target.initial))
   const bodyRef = useRef<HTMLFormElement>(null)
@@ -52,13 +53,17 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
   const pays = usePaymentMethods()
   const curs = useCurrencies()
   const bundles = useBundles()
+  const subs = useSubscriptions()
   const lib = useIconLibrary()
   const qc = useQueryClient()
   const invalidate = useInvalidateSubscriptionData()
   const confirm = useConfirm()
 
   const category = cats.data?.find((c) => c.id === f.category_id)
-  const showVps = vpsOpen || isVpsCategory(category) || !!f.ipv4 || !!f.ipv6
+  const vpsLike = isVpsCategory(category)
+  const serverFilled = hasServerInfo(f)
+  const showServer = serverOpen || vpsLike || serverFilled
+  const vendorSuggestions = useMemo(() => vendorOptions(subs.data || []).map((o) => o.label), [subs.data])
   const recurring = f.billing_type === 'recurring'
   const suggestions = useMemo(() => (suggestOpen ? suggest(lib.data || [], f.name) : []), [suggestOpen, lib.data, f.name])
 
@@ -72,6 +77,7 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
       }
       return next
     })
+    if (SERVER_KEYS.some((k) => k in patch)) setServerOpen(true)
     if (Object.keys(patch).some((k) => k in errors)) {
       setErrors((e) => { const c = { ...e }; for (const k of Object.keys(patch)) delete c[k as keyof FormState]; return c })
     }
@@ -147,7 +153,10 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
     <Dialog
       open
       onOpenChange={(o) => { if (!o) requestClose() }}
-      onEscapeKeyDown={(e) => { if (suggestions.length) { e.preventDefault(); setSuggestOpen(false) } }}
+      onEscapeKeyDown={(e) => {
+        // 先收起下拉建议 / 国家列表，再按一次 Esc 才关闭弹窗
+        if (suggestions.length) { e.preventDefault(); setSuggestOpen(false) } else if (isInOpenPopup(e.target)) e.preventDefault()
+      }}
       title={title}
       desc={isEdit ? `创建于 ${shortDate(target.sub.created_at.slice(0, 10))}${target.sub.last_renewed_at ? ` · 上次续费 ${shortDate(target.sub.last_renewed_at)}` : ''}` : '带 * 的为必填，其余可以以后再补'}
       size="lg"
@@ -287,7 +296,13 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
                   <Segmented<Cycle> value={f.cycle} onChange={(v) => update({ cycle: v })} options={CYCLES} className="min-w-0 flex-1" />
                 </div>
               </Field>
-            ) : <div className="hidden sm:block" />}
+            ) : null}
+          </div>
+          {/* 日期按时间先后：订阅时间 → 开始日期 → 下次续费 */}
+          <div className={cn('grid gap-3 sm:grid-cols-2', recurring && 'md:grid-cols-3')}>
+            <Field label="订阅时间" htmlFor="sf-subscribed_on" error={errors.subscribed_on} hint="你开通/订阅的日期，续费不会改动它">
+              <Input id="sf-subscribed_on" type="date" value={f.subscribed_on} invalid={!!errors.subscribed_on} onChange={(e) => update({ subscribed_on: e.target.value })} />
+            </Field>
             <Field label={recurring ? '开始日期' : '购买日期'} required error={errors.start_date} htmlFor="sf-start_date">
               <Input id="sf-start_date" type="date" value={f.start_date} invalid={!!errors.start_date} onChange={(e) => update({ start_date: e.target.value })} />
             </Field>
@@ -327,6 +342,35 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
           </div>
         </Section>
 
+        {/* ---------- 服务器信息（原 VPS 信息） ---------- */}
+        {showServer ? (
+          <Section icon={<Server />} title="服务器信息" desc="选填，IP 在列表里可一键复制"
+            action={!vpsLike && !serverFilled ? <Button variant="ghost" size="sm" onClick={() => setServerOpen(false)}>收起</Button> : undefined}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="商家" htmlFor="sf-vendor" hint={vendorSuggestions.length ? '可从填过的商家里选，也可以输入新的' : '卖家 / 服务商'}>
+                <SuggestInput id="sf-vendor" value={f.vendor} onChange={(v) => update({ vendor: v })} suggestions={vendorSuggestions}
+                  label="填过的商家" placeholder="如 搬瓦工、Vultr、Hetzner" maxLength={128} />
+              </Field>
+              <Field label="国家/地区" htmlFor="sf-country" hint="服务器所在地，列表里没有的选「其它」">
+                <CountryPicker id="sf-country" value={f.country} onChange={(v) => update({ country: v })} />
+              </Field>
+              <Field label="IPv4" htmlFor="sf-ipv4" error={errors.ipv4}>
+                <Input id="sf-ipv4" value={f.ipv4} onChange={(e) => update({ ipv4: e.target.value })} placeholder="203.0.113.10" className="font-mono text-[13px]" autoComplete="off" spellCheck={false} />
+              </Field>
+              <Field label="IPv6" htmlFor="sf-ipv6" error={errors.ipv6}>
+                <Input id="sf-ipv6" value={f.ipv6} onChange={(e) => update({ ipv6: e.target.value })} placeholder="2001:db8::1" className="font-mono text-[13px]" autoComplete="off" spellCheck={false} />
+              </Field>
+            </div>
+          </Section>
+        ) : (
+          <button type="button" aria-expanded={false} onClick={() => setServerOpen(true)} className="group flex w-full min-w-0 items-center gap-2 border-t border-line pt-4 text-left">
+            <span className="grid size-6 shrink-0 place-items-center rounded-md bg-surface-3 text-soft [&>svg]:size-3.5"><Server /></span>
+            <span className="shrink-0 text-[13.5px] font-semibold text-fg">服务器信息</span>
+            <span className="min-w-0 truncate text-[12px] text-faint">商家、国家/地区、IP，选填</span>
+            <ChevronDown className="ml-auto size-4 shrink-0 text-muted transition-colors group-hover:text-fg" />
+          </button>
+        )}
+
         {/* ---------- 提醒 ---------- */}
         <Section icon={<Bell />} title="提醒">
           {recurring && (
@@ -343,24 +387,6 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
             </Field>
           </div>
         </Section>
-
-        {/* ---------- VPS ---------- */}
-        {showVps ? (
-          <Section icon={<Server />} title="VPS 信息" desc="选填，列表里可一键复制">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="IPv4" htmlFor="sf-ipv4" error={errors.ipv4}>
-                <Input id="sf-ipv4" value={f.ipv4} onChange={(e) => update({ ipv4: e.target.value })} placeholder="203.0.113.10" className="font-mono text-[13px]" autoComplete="off" spellCheck={false} />
-              </Field>
-              <Field label="IPv6" htmlFor="sf-ipv6" error={errors.ipv6}>
-                <Input id="sf-ipv6" value={f.ipv6} onChange={(e) => update({ ipv6: e.target.value })} placeholder="2001:db8::1" className="font-mono text-[13px]" autoComplete="off" spellCheck={false} />
-              </Field>
-            </div>
-          </Section>
-        ) : (
-          <button type="button" onClick={() => setVpsOpen(true)} className="flex w-full items-center gap-2 border-t border-line pt-4 text-[13px] text-muted hover:text-fg">
-            <Plus className="size-4" />添加 IP 地址（VPS / 服务器）
-          </button>
-        )}
 
         {/* ---------- 付款卡 ---------- */}
         <Section icon={<CreditCard />} title="付款卡" desc="只记尾号，用来提醒卡片到期">
@@ -402,6 +428,12 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
       </form>
     </Dialog>
   )
+}
+
+const SERVER_KEYS = ['vendor', 'country', 'ipv4', 'ipv6'] as const
+
+function hasServerInfo(f: FormState) {
+  return SERVER_KEYS.some((k) => !!f[k].trim())
 }
 
 function remindHint(days: number[]) {

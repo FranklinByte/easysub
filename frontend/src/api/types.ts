@@ -81,7 +81,7 @@ export interface Subscription {
   ipv6: string | null
   /** 商家（本 fork） */
   vendor: string | null
-  /** 国家/地区：通常是两位代码（JP、US…），也可能是自填文字，用 lib/countries 的 countryLabel() 显示 */
+  /** 国家/地区：通常是两位代码（JP、US…），也可能是自填文字，用 components/CountryTag 或 lib/countries 的 countryName() 显示 */
   country: string | null
   /** 订阅时间：用户手动填写的开通日期，续费不会改动（本 fork） */
   subscribed_on: string | null

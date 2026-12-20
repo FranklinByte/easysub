@@ -1,6 +1,7 @@
 // 新建/编辑订阅表单的状态、校验和提交数据整理
 import type { BillingType, Cycle, Subscription, SubscriptionInput } from '@/api/types'
 import { addCycle, initialAnchor, parseYMD, todayYMD } from '@/lib/billing'
+import { normalizeCountry } from './model'
 
 export interface FormState {
   name: string
@@ -17,12 +18,17 @@ export interface FormState {
   cycle_count: string
   start_date: string
   next_renewal_date: string
+  /** 订阅时间（手动填写，续费不改） */
+  subscribed_on: string
   auto_renew: boolean
   is_active: boolean
   show_in_calendar: boolean
   remind_days: number[]
   trial_end: string
   cancel_by: string
+  vendor: string
+  /** 两位代码或自填文字，空串 = 未填 */
+  country: string
   ipv4: string
   ipv6: string
   card_last4: string
@@ -55,11 +61,11 @@ export function blankForm(currency: string): FormState {
     category_id: null, payment_method_id: null, bundle_id: null,
     amount: '', currency,
     billing_type: 'recurring', cycle: 'month', cycle_count: '1',
-    start_date: start, next_renewal_date: autoNext(start, 'month', 1),
+    start_date: start, next_renewal_date: autoNext(start, 'month', 1), subscribed_on: '',
     auto_renew: true, is_active: true, show_in_calendar: true,
     remind_days: [...DEFAULT_REMIND],
     trial_end: '', cancel_by: '',
-    ipv4: '', ipv6: '', card_last4: '', card_expiry: '',
+    vendor: '', country: '', ipv4: '', ipv6: '', card_last4: '', card_expiry: '',
     family_members: [], notes: '', remark: '',
   }
 }
@@ -80,12 +86,15 @@ export function formFromSub(s: Subscription): FormState {
     cycle_count: String(s.cycle_count || 1),
     start_date: s.start_date,
     next_renewal_date: s.next_renewal_date || '',
+    subscribed_on: s.subscribed_on || '',
     auto_renew: s.auto_renew,
     is_active: s.is_active,
     show_in_calendar: s.show_in_calendar,
     remind_days: parseRemind(s.remind_days_before),
     trial_end: s.trial_end || '',
     cancel_by: s.cancel_by || '',
+    vendor: s.vendor || '',
+    country: s.country || '',
     ipv4: s.ipv4 || '',
     ipv6: s.ipv6 || '',
     card_last4: s.card_last4 || '',
@@ -122,6 +131,7 @@ export function validate(f: FormState): FormErrors {
   }
   if (!isDate(f.start_date)) e.start_date = '请选择开始日期'
   if (f.billing_type === 'recurring' && f.next_renewal_date && !isDate(f.next_renewal_date)) e.next_renewal_date = '日期无效'
+  if (f.subscribed_on && !isDate(f.subscribed_on)) e.subscribed_on = '日期无效'
   if (f.trial_end && !isDate(f.trial_end)) e.trial_end = '日期无效'
   if (f.cancel_by && !isDate(f.cancel_by)) e.cancel_by = '日期无效'
   if (f.card_last4 && !/^\d{4}$/.test(f.card_last4)) e.card_last4 = '请填写 4 位数字'
@@ -154,12 +164,15 @@ export function toPayload(f: FormState, mode: 'create' | 'edit'): SubscriptionIn
     cycle: f.cycle,
     cycle_count: recurring ? Number(f.cycle_count) || 1 : 1,
     start_date: f.start_date,
+    subscribed_on: f.subscribed_on || null,
     auto_renew: recurring ? f.auto_renew : false,
     is_active: f.is_active,
     show_in_calendar: f.show_in_calendar,
     remind_days_before: (f.remind_days.length ? [...f.remind_days].sort((a, b) => b - a) : DEFAULT_REMIND).join(','),
     trial_end: f.trial_end || null,
     cancel_by: f.cancel_by || null,
+    vendor: nul(f.vendor.replace(/\s+/g, ' ')),
+    country: normalizeCountry(f.country),
     ipv4: nul(f.ipv4),
     ipv6: nul(f.ipv6),
     card_last4: nul(f.card_last4),

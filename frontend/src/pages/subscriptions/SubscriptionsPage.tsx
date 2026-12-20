@@ -3,7 +3,7 @@ import {
   ArrowDownUp, Download, Ellipsis, FileUp, Inbox, ListChecks, Package, Plus, SearchX, TriangleAlert,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { api, download } from '@/api/client'
 import { qk, useBundles, useCategories, useInvalidateSubscriptionData, usePaymentMethods, useSubscriptions } from '@/api/hooks'
@@ -22,10 +22,11 @@ import { BulkRenewDialog, BundlesDialog, DeleteDialog } from './dialogs'
 import { blankForm, formFromSub } from './formModel'
 import { ToggleButton } from './inputs'
 import {
-  applyBaseFilters, categoryOrder, compareSubs, EMPTY_FILTERS, groupByCategory, loadPrefs, monthlyBase, NONE_KEY, runSequential,
-  savePrefs, statusBucket, statusCounts, STATUS_TABS, type Filters, type StatusFilter, type ViewPrefs,
+  activeFilterCount, applyBaseFilters, categoryOrder, compareSubs, countBy, countryKey, countryOptions, effectiveGroup, EMPTY_FILTERS, groupByCategory,
+  groupByVendor, loadPrefs, monthlyBase, NONE_KEY, refValue, runSequential, savePrefs, statusBucket, statusCounts, STATUS_TABS, textValue, vendorKey,
+  vendorOptions, type Filters, type StatusFilter, type ViewPrefs,
 } from './model'
-import type { SubHandlers } from './parts'
+import { carpoolHref, type SubHandlers } from './parts'
 import type { ItemMode } from './SubItems'
 import { SubList } from './SubList'
 import { SubscriptionForm, type FormTarget } from './SubscriptionForm'
@@ -42,6 +43,7 @@ export default function SubscriptionsPage() {
   const invalidate = useInvalidateSubscriptionData()
   const confirm = useConfirm()
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const searchRef = useRef<HTMLInputElement>(null)
 
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS)
@@ -105,24 +107,24 @@ export default function SubscriptionsPage() {
     return [...list].sort(compareSubs(prefs.sort, prefs.dir))
   }, [baseFiltered, filters.status, prefs.sort, prefs.dir])
   const catOrder = useMemo(() => categoryOrder(categories, user?.category_order), [categories, user?.category_order])
-  const grouping = prefs.group || prefs.sort === 'custom'
-  const groups = useMemo(() => (grouping ? groupByCategory(visible, categories, catOrder) : null), [grouping, visible, categories, catOrder])
+  const groupBy = effectiveGroup(prefs)
+  const groups = useMemo(() => (
+    groupBy === 'category' ? groupByCategory(visible, categories, catOrder) : groupBy === 'vendor' ? groupByVendor(visible) : null
+  ), [groupBy, visible, categories, catOrder])
 
-  // 下拉筛选里的数字：在搜索+状态之外、其它下拉条件之内统计
+  // 商家、国家筛选只列出用到的值
+  const vendorOpts = useMemo(() => vendorOptions(all), [all])
+  const countryOpts = useMemo(() => countryOptions(all), [all])
+
+  // 下拉筛选里的数字：在搜索+状态之内、除自己以外的其它下拉条件之内统计
   const refCounts = useMemo(() => {
-    const count = (key: 'category_id' | 'payment_method_id' | 'bundle_id', f: Filters) => {
-      const m = new Map<string, number>()
-      const list = applyBaseFilters(all, f).filter((s) => filters.status === 'all' || statusBucket(s) === filters.status)
-      for (const s of list) {
-        const k = s[key] == null ? 'none' : String(s[key])
-        m.set(k, (m.get(k) ?? 0) + 1)
-      }
-      return m
-    }
+    const listFor = (f: Filters) => applyBaseFilters(all, f).filter((s) => filters.status === 'all' || statusBucket(s) === filters.status)
     return {
-      category: count('category_id', { ...filters, category: 'all' }),
-      payment: count('payment_method_id', { ...filters, payment: 'all' }),
-      bundle: count('bundle_id', { ...filters, bundle: 'all' }),
+      category: countBy(listFor({ ...filters, category: 'all' }), (s) => refValue(s.category_id)),
+      payment: countBy(listFor({ ...filters, payment: 'all' }), (s) => refValue(s.payment_method_id)),
+      bundle: countBy(listFor({ ...filters, bundle: 'all' }), (s) => refValue(s.bundle_id)),
+      vendor: countBy(listFor({ ...filters, vendor: 'all' }), (s) => textValue(vendorKey(s.vendor))),
+      country: countBy(listFor({ ...filters, country: 'all' }), (s) => textValue(countryKey(s.country))),
     }
   }, [all, filters])
 
@@ -184,6 +186,7 @@ export default function SubscriptionsPage() {
     }),
     onToggleActive: (s) => setActive(s, !s.is_active),
     onDelete: (s) => setDeleting([s]),
+    onCarpool: (s) => navigate(carpoolHref(s)),
   }
 
   // ---------- 排序模式 ----------
@@ -290,7 +293,7 @@ export default function SubscriptionsPage() {
 
   // ---------- 渲染 ----------
   const loading = subsQ.isLoading
-  const hasFilters = filters.q || filters.status !== 'all' || filters.category !== 'all' || filters.payment !== 'all' || filters.bundle !== 'all'
+  const hasFilters = !!filters.q || filters.status !== 'all' || activeFilterCount(filters) > 0
   const exportCsv = async () => {
     try { await download('/api/subscriptions/export.csv', 'subscriptions.csv') } catch (e) { toast.error(e instanceof Error ? e.message : '导出失败') }
   }
@@ -359,6 +362,8 @@ export default function SubscriptionsPage() {
             categories={categories}
             payments={payments}
             bundles={bundles}
+            vendors={vendorOpts}
+            countries={countryOpts}
           />
         )}
       </div>
@@ -401,6 +406,7 @@ export default function SubscriptionsPage() {
         <SubList
           items={visible}
           groups={groups}
+          groupBy={groupBy}
           view={prefs.view}
           mode={mode}
           base={base}

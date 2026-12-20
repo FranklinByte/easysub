@@ -1,10 +1,12 @@
 // 列表行和卡片共用的小部件
 import {
-  CalendarX2, Copy, CopyPlus, Ellipsis, ExternalLink, Hourglass, Package, Pause, Pencil, Play, RefreshCw, StickyNote, Trash2, Users,
+  CalendarX2, CarFront, Copy, CopyPlus, Ellipsis, ExternalLink, Hourglass, Package, Pause, Pencil, Play, RefreshCw, StickyNote, Trash2, Users,
 } from 'lucide-react'
 import type { MouseEvent, ReactNode } from 'react'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 import type { Subscription } from '@/api/types'
+import { CountryTag } from '@/components/CountryTag'
 import { Button } from '@/components/ui/Button'
 import { Menu, Tip, type MenuItem } from '@/components/ui/misc'
 import { daysFromToday } from '@/lib/billing'
@@ -17,7 +19,12 @@ export interface SubHandlers {
   onDuplicate: (s: Subscription) => void
   onToggleActive: (s: Subscription) => void
   onDelete: (s: Subscription) => void
+  /** 去车队页管理这个订阅的车友 */
+  onCarpool: (s: Subscription) => void
 }
+
+/** 车队页里这个订阅的位置 */
+export const carpoolHref = (s: Pick<Subscription, 'id'>) => `/carpool?sub=${s.id}`
 
 export async function copyText(text: string, label = '已复制') {
   try {
@@ -70,9 +77,40 @@ export function IpChips({ sub, className }: { sub: Subscription; className?: str
   )
 }
 
-/** 名称旁的小标记：家庭成员、备注、组合、试用/取消截止 */
+/** 商家 + 国家/地区（代码小标签），都没填时返回 null。groupedByVendor 时不重复显示商家 */
+export function originNode(sub: Subscription, showVendor = true): ReactNode {
+  const vendor = showVendor ? sub.vendor?.trim() : ''
+  if (!vendor && !sub.country?.trim()) return null
+  return (
+    <span className="inline-flex max-w-full min-w-0 items-center gap-1">
+      {vendor && <span className="truncate">{vendor}</span>}
+      <CountryTag value={sub.country?.trim()} compact className="shrink-0" />
+    </span>
+  )
+}
+
+/** 车友数标记，点击去车队页 */
+export function CarpoolBadge({ sub }: { sub: Subscription }) {
+  const n = sub.member_count ?? 0
+  if (n <= 0) return null
+  return (
+    <Tip content="在车的车友，点击去车队管理">
+      <Link
+        to={carpoolHref(sub)}
+        onClick={stop}
+        aria-label={`${n} 位车友，去车队管理`}
+        className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md bg-accent-soft px-1 text-[11px] whitespace-nowrap text-accent-strong transition-colors hover:bg-accent/20"
+      >
+        <CarFront className="size-3" />车友 {n}
+      </Link>
+    </Tip>
+  )
+}
+
+/** 名称旁的小标记：车友、家庭成员、备注、组合、试用/取消截止 */
 export function Marks({ sub, bundleName, compact }: { sub: Subscription; bundleName?: string; compact?: boolean }) {
   const marks: ReactNode[] = []
+  if ((sub.member_count ?? 0) > 0) marks.push(<CarpoolBadge key="car" sub={sub} />)
   const fam = sub.family_members || []
   if (fam.length) {
     marks.push(
@@ -145,6 +183,7 @@ export function subMenuItems(sub: Subscription, h: SubHandlers): (MenuItem | 'se
     { label: '编辑', icon: <Pencil />, onSelect: () => h.onEdit(sub) },
   ]
   if (sub.billing_type === 'recurring') items.push({ label: '标记已续费', icon: <RefreshCw />, onSelect: () => h.onRenew(sub) })
+  items.push({ label: (sub.member_count ?? 0) > 0 ? '管理车友' : '添加车友', icon: <CarFront />, onSelect: () => h.onCarpool(sub) })
   items.push(
     { label: '复制一份', icon: <CopyPlus />, onSelect: () => h.onDuplicate(sub) },
     { label: sub.is_active ? '停用' : '恢复启用', icon: sub.is_active ? <Pause /> : <Play />, onSelect: () => h.onToggleActive(sub) },

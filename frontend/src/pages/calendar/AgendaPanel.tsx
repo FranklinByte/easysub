@@ -1,4 +1,5 @@
-import { CalendarDays, CalendarX2, Hourglass, RefreshCw, X } from 'lucide-react'
+import { CalendarDays, CalendarX2, HandCoins, Hourglass, RefreshCw, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import type { Category, Subscription } from '@/api/types'
 import { SubIcon } from '@/components/SubIcon'
 import { Button } from '@/components/ui/Button'
@@ -7,8 +8,12 @@ import { Badge, EmptyState, Tip } from '@/components/ui/misc'
 import { daysFromToday } from '@/lib/billing'
 import { cn } from '@/lib/cn'
 import { SOON_DAYS, cycleLabel, daysText, displayName, money, shortDate, weekdayName } from '@/lib/format'
-import { dotTone } from './MonthGrid'
-import { TONE_LABEL, isBilling, occTone, type Occurrence, type YM } from './occurrences'
+import { memberStatus } from '@/pages/carpool/model'
+import { MemberAvatar } from '@/pages/carpool/parts'
+import { PayDialog, type PayTarget } from '@/pages/carpool/PayDialog'
+import { CollectMark, dotTone } from './MonthGrid'
+import { TONE_LABEL, isBilling, mergeOccurrences, monthEnd, monthStart, occTone, type OccTone, type Occurrence, type YM } from './occurrences'
+import { useMemberOccurrences } from './useMemberOccurrences'
 
 /** 相对今天的说法：今天 / 明天 / 昨天 / 3 天后 / 5 天前 */
 export function relDay(date: string) {
@@ -88,6 +93,52 @@ function OccRow({ o, today, cat, base, onRenew }: { o: Occurrence; today: string
   )
 }
 
+/** 收车费：车友 + 母号，带「已收款」 */
+function CollectRow({ o, today, base, onPay }: { o: Occurrence; today: string; base: string; onPay: (o: Occurrence) => void }) {
+  const m = o.member!
+  const s = o.sub
+  const st = memberStatus(m, today)
+  const late = st === 'late'
+  return (
+    <div className="group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-surface-2">
+      <div className="relative shrink-0">
+        <MemberAvatar name={m.name} size={34} />
+        <CollectMark size={18} round className="absolute -right-1.5 -bottom-1 border-2 border-surface" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate text-sm font-medium text-fg">{m.name}</span>
+          <span className="shrink-0 text-[12px] text-series-7">收车费</span>
+        </div>
+        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
+          <SubIcon icon={s.icon} name={s.name} size={14} />
+          <span className="truncate">{s.name}</span>
+          <span className="hidden shrink-0 sm:inline">· {cycleLabel(m.cycle, m.cycle_count)}</span>
+        </div>
+        {m.contact && <div className="mt-0.5 truncate text-[12px] text-faint">{m.contact}</div>}
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <div className="num text-right text-sm font-medium text-fg">
+          {money(m.amount, m.currency)}
+          {m.currency !== base && o.amount > 0 && <span className="ml-1 hidden text-[11px] font-normal text-faint sm:inline xl:hidden">≈{money(o.amount, base)}</span>}
+        </div>
+        <Badge tone={late ? 'late' : st === 'soon' ? 'soon' : 'ok'} dot>{daysText(m.next_due_date)}</Badge>
+      </div>
+      <Tip content="已收款">
+        <Button
+          variant={late ? 'danger' : 'ghost'}
+          size="icon-sm"
+          aria-label={`${m.name} 已收款`}
+          onClick={() => onPay(o)}
+          className={cn(!late && 'sm:opacity-60 sm:group-hover:opacity-100 sm:focus-visible:opacity-100')}
+        >
+          <HandCoins className="size-3.5" />
+        </Button>
+      </Tip>
+    </div>
+  )
+}
+
 function Group({ date, today, children }: { date: string; today: string; children: React.ReactNode }) {
   const d = daysFromToday(date) ?? 0
   const isToday = date === today
@@ -104,7 +155,7 @@ function Group({ date, today, children }: { date: string; today: string; childre
 }
 
 /** 选中某天时列出当天事项；没选中时列出整月日程 */
-export function AgendaPanel({ ym, selected, items, today, base, catMap, onClear, onRenew }: {
+export function AgendaPanel({ ym, selected, items: renewals, today, base, catMap, onClear, onRenew }: {
   ym: YM
   selected: string | null
   items: Occurrence[]
@@ -114,16 +165,25 @@ export function AgendaPanel({ ym, selected, items, today, base, catMap, onClear,
   onClear: () => void
   onRenew: (s: Subscription) => void
 }) {
+  // 车友的下次缴费日（收车费）：选中某天时只取当天，否则取整月
+  const collectOcc = useMemberOccurrences(selected ?? monthStart(ym), selected ?? monthEnd(ym), base)
+  const items = useMemo(() => mergeOccurrences(renewals, collectOcc), [renewals, collectOcc])
+  const [paying, setPaying] = useState<PayTarget | null>(null)
+
   const billing = items.filter(isBilling)
   const sum = billing.reduce((n, o) => n + o.amount, 0)
-  const deadlines = items.length - billing.length
+  const collect = items.filter((o) => o.kind === 'collect')
+  const deadlines = items.length - billing.length - collect.length
   const title = selected ? `${shortDate(selected)} ${weekdayName(selected)}` : `${ym.month}月日程`
   const parts = [
     billing.length ? `${billing.length} 笔续费，合计 ${money(sum, base)}` : '',
+    collect.length ? `${collect.length} 笔车费待收` : '',
     deadlines ? `${deadlines} 个截止日` : '',
   ].filter(Boolean)
   const desc = parts.length ? parts.join(' · ') : undefined
-  const row = (o: Occurrence) => (
+  const row = (o: Occurrence) => o.kind === 'collect' && o.member ? (
+    <CollectRow key={o.id} o={o} today={today} base={base} onPay={(x) => setPaying({ member: x.member!, sub: x.sub })} />
+  ) : (
     <OccRow key={o.id} o={o} today={today} cat={o.sub.category_id != null ? catMap.get(o.sub.category_id) : undefined} base={base} onRenew={onRenew} />
   )
 
@@ -152,7 +212,7 @@ export function AgendaPanel({ ym, selected, items, today, base, catMap, onClear,
       </div>
       {items.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12px] text-muted">
-          {(['late', 'soon', 'ok', 'projected', 'past', 'deadline'] as const)
+          {(['late', 'soon', 'ok', 'projected', 'past', 'deadline', 'collect'] as OccTone[])
             .map((t) => [t, items.filter((o) => occTone(o, today) === t).length] as const)
             .filter(([, n]) => n > 0)
             .map(([t, n]) => (
@@ -164,6 +224,7 @@ export function AgendaPanel({ ym, selected, items, today, base, catMap, onClear,
             ))}
         </div>
       )}
+      <PayDialog key={paying?.member.id ?? 'none'} target={paying} onClose={() => setPaying(null)} />
     </Card>
   )
 }

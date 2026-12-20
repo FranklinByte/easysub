@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/Button'
 import { StatusBadge, Tip } from '@/components/ui/misc'
 import { cn } from '@/lib/cn'
 import { daysText, shortDate, subStatus, type SubStatus } from '@/lib/format'
-import { cycleProgress } from './model'
-import { Amount, Checkbox, IpChip, IpChips, Marks, RenewMode, SubMenu, type SubHandlers } from './parts'
+import { cycleProgress, subscribedAge } from './model'
+import { Amount, Checkbox, IpChip, IpChips, Marks, originNode, RenewMode, SubMenu, type SubHandlers } from './parts'
 
 export type ItemMode = 'normal' | 'select' | 'reorder'
 
@@ -27,6 +27,8 @@ export interface ItemProps {
   bundleName?: string
   /** 按分类分组时不重复显示分类 */
   showCategory: boolean
+  /** 按商家分组时不重复显示商家 */
+  showVendor: boolean
   h: SubHandlers
   mode: ItemMode
   selected?: boolean
@@ -97,8 +99,8 @@ export function ListHeader({ lead, showCategory }: { lead: boolean; showCategory
   )
 }
 
-function MetaLine({ parts, className }: { parts: ({ t?: string | null; soft?: boolean } | null)[]; className?: string }) {
-  const list = parts.filter((x): x is { t: string; soft?: boolean } => !!x && !!x.t)
+function MetaLine({ parts, className }: { parts: ({ t?: ReactNode; soft?: boolean } | null)[]; className?: string }) {
+  const list = parts.filter((x): x is { t: NonNullable<ReactNode>; soft?: boolean } => !!x && !!x.t)
   if (!list.length) return null
   return (
     <div className={cn('mt-0.5 truncate text-[12px] text-muted', className)}>
@@ -112,7 +114,7 @@ function MetaLine({ parts, className }: { parts: ({ t?: string | null; soft?: bo
 export function SubRow(p: ItemProps) {
   const { sub: s, h, mode, reorder: r } = p
   const st = subStatus(s)
-  const sub2 = [p.showCategory ? p.catLabel : null, s.plan].filter(Boolean).join(' · ')
+  const origin = originNode(s, p.showVendor)
   const lead = mode !== 'normal'
   const actions: ReactNode = mode === 'reorder' && r ? <MoveButtons r={r} name={s.name} /> : mode === 'normal' ? (
     <>
@@ -160,8 +162,8 @@ export function SubRow(p: ItemProps) {
               <span className={cn('truncate text-sm font-medium', s.is_active ? 'text-fg' : 'text-muted')}>{s.name}</span>
               <Marks sub={s} bundleName={p.bundleName} />
             </div>
-            <MetaLine parts={[p.showCategory ? { t: p.catLabel } : null, { t: s.plan }, { t: s.remark, soft: true }]} className={p.showCategory ? 'xl:hidden' : undefined} />
-            {p.showCategory && <MetaLine parts={[{ t: s.plan }, { t: s.remark, soft: true }]} className="hidden xl:block" />}
+            <MetaLine parts={[p.showCategory ? { t: p.catLabel } : null, { t: origin }, { t: s.plan }, { t: s.remark, soft: true }]} className={p.showCategory ? 'xl:hidden' : undefined} />
+            {p.showCategory && <MetaLine parts={[{ t: origin }, { t: s.plan }, { t: s.remark, soft: true }]} className="hidden xl:block" />}
             <IpChips sub={s} className="mt-1" />
           </div>
         </div>
@@ -190,7 +192,7 @@ export function SubRow(p: ItemProps) {
             <span className={cn('truncate text-[14px] font-medium', s.is_active ? 'text-fg' : 'text-muted')}>{s.name}</span>
             <Marks sub={s} compact />
           </div>
-          {sub2 && <div className="truncate text-[12px] text-muted">{sub2}</div>}
+          <MetaLine parts={[p.showCategory ? { t: p.catLabel } : null, { t: origin }, { t: s.plan }]} className="mt-0" />
           {s.remark && <div className="truncate text-[12px] text-soft">{s.remark}</div>}
           {(s.ipv4 || s.ipv6) && (
             <div className="mt-1 flex min-w-0 gap-1">
@@ -216,9 +218,14 @@ export function SubCard(p: ItemProps) {
   const { sub: s, h, mode, reorder: r } = p
   const st = subStatus(s)
   const pct = cycleProgress(s)
+  const origin = originNode(s, p.showVendor)
   const facts: { k: string; v: ReactNode }[] = []
   if (p.showCategory && p.catLabel) facts.push({ k: '分类', v: p.catLabel })
   if (p.payLabel) facts.push({ k: '付款', v: p.payLabel })
+  if (s.subscribed_on) {
+    const age = subscribedAge(s.subscribed_on)
+    facts.push({ k: '订阅于', v: <span className="num">{shortDate(s.subscribed_on)}{age && <span className="text-faint"> · {age}</span>}</span> })
+  }
   if (s.billing_type === 'recurring') facts.push({ k: '续费方式', v: s.auto_renew ? '自动续费' : <span className="text-soon">手动续费</span> })
   if (p.bundleName) facts.push({ k: '组合', v: p.bundleName })
   if (s.family_members?.length) facts.push({ k: '家庭成员', v: s.family_members.join('、') })
@@ -245,7 +252,7 @@ export function SubCard(p: ItemProps) {
         <div className="min-w-0 flex-1">
           <div className={cn('truncate text-[15px] font-semibold', s.is_active ? 'text-fg' : 'text-muted')}>{s.name}</div>
           <div className="flex min-w-0 items-center gap-1.5">
-            {s.plan && <span className="truncate text-[12.5px] text-muted">{s.plan}</span>}
+            <MetaLine parts={[{ t: origin }, { t: s.plan }]} className="mt-0 min-w-0 text-[12.5px]" />
             <Marks sub={s} compact />
           </div>
         </div>

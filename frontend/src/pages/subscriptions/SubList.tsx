@@ -1,4 +1,4 @@
-// 订阅列表主体：列表 / 网格两种视图，可按分类分组；排序模式下支持拖动和上下移动
+// 订阅列表主体：列表 / 网格两种视图，可按分类或商家分组；排序模式下支持拖动和上下移动
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Bundle, Category, PaymentMethod, Subscription } from '@/api/types'
@@ -13,6 +13,8 @@ import { ListHeader, SubCard, SubRow, type DragHandlers, type ItemMode, type Ite
 export interface SubListProps {
   items: Subscription[]
   groups: Group[] | null
+  /** groups 是按什么分的（决定行里还显示不显示分类 / 商家） */
+  groupBy: 'category' | 'vendor' | null
   view: ViewMode
   mode: ItemMode
   base: string
@@ -35,6 +37,8 @@ export function SubList(p: SubListProps) {
   const payMap = useMemo(() => new Map(p.payments.map((x) => [x.id, x])), [p.payments])
   const bundleMap = useMemo(() => new Map(p.bundles.map((b) => [b.id, b])), [p.bundles])
   const grouped = !!p.groups
+  const byCategory = grouped && p.groupBy === 'category'
+  const byVendor = grouped && p.groupBy === 'vendor'
   const groups: Group[] = p.groups || [{ key: '__all__', name: '', icon: null, items: p.items, monthly: 0 }]
   const movableGroups = groups.filter((g) => g.key !== NONE_KEY)
 
@@ -68,7 +72,8 @@ export function SubList(p: SubListProps) {
       catLabel: cat ? `${cat.icon ? `${cat.icon} ` : ''}${displayName(cat.name)}` : undefined,
       payLabel: pay ? `${pay.icon ? `${pay.icon} ` : ''}${displayName(pay.name)}` : undefined,
       bundleName: s.bundle_id != null ? bundleMap.get(s.bundle_id)?.name : undefined,
-      showCategory: !grouped,
+      showCategory: !byCategory,
+      showVendor: !byVendor,
       h: p.h,
       mode: p.mode,
       selected: p.selected.has(s.id),
@@ -92,7 +97,7 @@ export function SubList(p: SubListProps) {
     const mi = movableGroups.findIndex((x) => x.key === g.key)
     return (
       <div className={cn('flex items-center gap-2.5', inList ? 'border-b border-line bg-surface-2/50 px-4 py-2 first:rounded-t-[var(--radius-card)]' : 'mb-3 px-1')}>
-        {p.mode === 'select' && <Checkbox checked={allSel} indeterminate={someSel} onChange={(v) => p.onSelect(ids, v)} label={`${allSel ? '取消选择' : '选择'}「${g.name}」分类下的全部订阅`} />}
+        {p.mode === 'select' && <Checkbox checked={allSel} indeterminate={someSel} onChange={(v) => p.onSelect(ids, v)} label={`${allSel ? '取消选择' : '选择'}「${g.name}」下的全部订阅`} />}
         {g.icon && <span className="text-[15px] leading-none">{g.icon}</span>}
         <h3 className={cn('font-semibold text-fg', inList ? 'text-[13px]' : 'text-[15px]')}>{g.name}</h3>
         <span className="num rounded-md bg-surface-3 px-1.5 text-[11px] leading-[18px] text-muted">{g.items.length}</span>
@@ -126,7 +131,7 @@ export function SubList(p: SubListProps) {
 
   return (
     <Card className="overflow-hidden">
-      <ListHeader lead={p.mode !== 'normal'} showCategory={!grouped} />
+      <ListHeader lead={p.mode !== 'normal'} showCategory={!byCategory} />
       {groups.map((g) => (
         <section key={g.key} className="border-b border-line last:border-b-0">
           {groupHead(g, true)}

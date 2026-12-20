@@ -2,8 +2,8 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { BellOff, ChevronDown, Inbox, RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useSubscriptions } from '@/api/hooks'
-import type { Subscription } from '@/api/types'
+import { useMembers, useSubscriptions } from '@/api/hooks'
+import type { ShareMember, Subscription } from '@/api/types'
 import { SubIcon } from '@/components/SubIcon'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader } from '@/components/ui/Card'
@@ -22,8 +22,14 @@ export function parseServerTime(iso: string) {
   return new Date(iso.endsWith('Z') || /[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`)
 }
 
-/** days_before 的含义：>=0 提前天数；-1 试用结束；-2 取消截止；-3 付款卡到期 */
-function eventLabel(d: number): { text: string; tone: 'info' | 'soon' | 'late' | 'default' } {
+/** 车费催缴的记录：days_before = -(1000 + 车友 id)，返回车友 id；其它记录返回 null */
+export function memberIdOfLog(d: number): number | null {
+  return d <= -1000 ? -d - 1000 : null
+}
+
+/** days_before 的含义：>=0 提前天数；-1 试用结束；-2 取消截止；-3 付款卡到期；<= -1000 车费催缴（车队） */
+function eventLabel(d: number): { text: string; tone: 'info' | 'soon' | 'late' | 'accent' | 'default' } {
+  if (memberIdOfLog(d) !== null) return { text: '车费催缴', tone: 'accent' }
   if (d === -1) return { text: '试用结束', tone: 'soon' }
   if (d === -2) return { text: '取消截止', tone: 'soon' }
   if (d === -3) return { text: '付款卡到期', tone: 'soon' }
@@ -60,6 +66,8 @@ export function NotifyLogs({ q, limit, onMore }: {
 }) {
   const subs = useSubscriptions()
   const subMap = useMemo(() => new Map((subs.data || []).map((s) => [s.id, s])), [subs.data])
+  const members = useMembers()
+  const memberMap = useMemo(() => new Map((members.data || []).map((m) => [m.id, m])), [members.data])
   const [filter, setFilter] = useState<Filter>('all')
   const logs = q.data || []
   const counts = {
@@ -136,7 +144,13 @@ export function NotifyLogs({ q, limit, onMore }: {
                   <span className="font-medium text-soft">{Number.isNaN(g.date.getTime()) ? '未知日期' : dayTitle(g.date)}</span>
                   <span className="text-faint">· {g.items.length} 条</span>
                 </div>
-                {g.items.map((l) => <LogRow key={l.id} log={l} sub={subMap.get(l.subscription_id)} subsLoading={subs.isLoading} />)}
+                {g.items.map((l) => {
+                  const mid = memberIdOfLog(l.days_before)
+                  return (
+                    <LogRow key={l.id} log={l} sub={subMap.get(l.subscription_id)} subsLoading={subs.isLoading}
+                      member={mid !== null ? { id: mid, data: memberMap.get(mid), loading: members.isLoading } : undefined} />
+                  )
+                })}
               </div>
             ))}
           </div>
@@ -151,7 +165,13 @@ export function NotifyLogs({ q, limit, onMore }: {
   )
 }
 
-function LogRow({ log, sub, subsLoading }: { log: NotifyLog; sub?: Subscription; subsLoading: boolean }) {
+function LogRow({ log, sub, subsLoading, member }: {
+  log: NotifyLog
+  sub?: Subscription
+  subsLoading: boolean
+  /** 车费催缴的记录才有：车友 id 和查到的车友 */
+  member?: { id: number; data?: ShareMember; loading: boolean }
+}) {
   const [open, setOpen] = useState(false)
   const ok = log.status === 'sent'
   const ev = eventLabel(log.days_before)
@@ -175,6 +195,11 @@ function LogRow({ log, sub, subsLoading }: { log: NotifyLog; sub?: Subscription;
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className={cn('max-w-full truncate text-sm font-medium', sub ? 'text-fg' : 'text-muted')}>{name}</span>
           <Badge tone={ev.tone}>{ev.text}</Badge>
+          {member && (
+            member.data
+              ? <span className="max-w-full truncate text-[12.5px] text-soft">车友 {member.data.name}</span>
+              : !member.loading && <span className="text-[12.5px] text-faint">已删除的车友 #{member.id}</span>
+          )}
           {channelName && <Badge tone="muted">{channelName}</Badge>}
           <span className="ml-auto flex items-center gap-2">
             <Badge tone={ok ? 'ok' : 'late'} dot>{ok ? '已发送' : '失败'}</Badge>

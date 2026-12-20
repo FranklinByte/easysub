@@ -32,7 +32,7 @@ function buildCells(ym: YM): GridCell[] {
   })
 }
 
-const LEGEND: OccTone[] = ['late', 'soon', 'ok', 'projected', 'past', 'deadline']
+const LEGEND: OccTone[] = ['late', 'soon', 'ok', 'projected', 'past', 'deadline', 'collect']
 
 export default function CalendarPage() {
   const { user } = useAuth()

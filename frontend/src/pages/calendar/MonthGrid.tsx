@@ -1,8 +1,10 @@
+import { useMemo } from 'react'
 import { SubIcon } from '@/components/SubIcon'
 import { Tip } from '@/components/ui/misc'
 import { cn } from '@/lib/cn'
 import { money, shortDate, weekdayName } from '@/lib/format'
-import { KIND_LABEL, isBilling, occTone, type OccTone, type Occurrence, type YM } from './occurrences'
+import { KIND_LABEL, isBilling, mergeOccurrences, occTone, type OccTone, type Occurrence, type YM } from './occurrences'
+import { useMemberOccurrences } from './useMemberOccurrences'
 
 export const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
 
@@ -14,6 +16,8 @@ export const chipTone: Record<OccTone, string> = {
   projected: 'border-dashed border-line-strong text-soft',
   past: 'border-transparent bg-surface-2 text-muted',
   deadline: 'border-transparent bg-info-soft text-info',
+  // 收车费：用一个和状态色都不撞的颜色（图表分类色里的紫色）
+  collect: 'border-transparent bg-series-7/15 text-series-7',
 }
 
 export const dotTone: Record<OccTone, string> = {
@@ -23,6 +27,25 @@ export const dotTone: Record<OccTone, string> = {
   projected: 'border border-soft bg-transparent',
   past: 'bg-faint',
   deadline: 'bg-info',
+  collect: 'bg-series-7',
+}
+
+/** 「收」字小方块，收车费事项的标记 */
+export function CollectMark({ size = 16, round, className }: { size?: number; round?: boolean; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn('grid shrink-0 place-items-center bg-series-7 leading-none font-bold text-bg', className)}
+      style={{ width: size, height: size, borderRadius: round ? '9999px' : Math.round(size * 0.28), fontSize: Math.round(size * (round ? 0.5 : 0.62)) }}
+    >
+      收
+    </span>
+  )
+}
+
+/** 事项名称：收车费显示车友名，其它显示订阅名 */
+export function occName(o: Occurrence) {
+  return o.kind === 'collect' && o.member ? o.member.name : o.sub.name
 }
 
 export interface GridCell {
@@ -88,16 +111,17 @@ function Cell({ cell, items, today, selected, base, onSelect }: {
         {shown.map((o) => {
           const tone = occTone(o, today)
           return (
-            <span key={o.id} className={cn('flex min-w-0 items-center gap-1 rounded-md border py-px pr-1.5 pl-px text-[11.5px] leading-4 font-medium', chipTone[tone])}>
-              <SubIcon icon={o.sub.icon} name={o.sub.name} size={16} />
-              <span className="truncate">{o.sub.name}</span>
+            <span key={o.id} className={cn('flex min-w-0 items-center gap-1 rounded-md border py-px pr-1.5 pl-px text-[11.5px] leading-4 font-medium', chipTone[tone])}
+              title={o.kind === 'collect' ? `收 ${occName(o)} 的车费 · ${o.sub.name}` : undefined}>
+              {o.kind === 'collect' ? <CollectMark /> : <SubIcon icon={o.sub.icon} name={o.sub.name} size={16} />}
+              <span className="truncate">{occName(o)}</span>
             </span>
           )
         })}
         {hidden.length > 0 && (
           <Tip content={
             <div className="space-y-0.5">
-              {hidden.map((o) => <div key={o.id}>{o.sub.name}<span className="text-muted"> · {KIND_LABEL[o.kind]}</span></div>)}
+              {hidden.map((o) => <div key={o.id}>{occName(o)}<span className="text-muted"> · {o.kind === 'collect' ? `${KIND_LABEL[o.kind]} · ${o.sub.name}` : KIND_LABEL[o.kind]}</span></div>)}
             </div>
           }>
             <span className="self-start rounded-md px-1.5 py-0.5 text-[11.5px] font-medium text-soft hover:bg-surface-3 hover:text-fg">还有 {hidden.length} 项</span>
@@ -125,6 +149,14 @@ export function MonthGrid({ ym, cells, byDate, today, selected, base, onSelect }
   base: string
   onSelect: (date: string) => void
 }) {
+  // 车友的下次缴费日（收车费）：页面只传了订阅的续费事项，这里补上
+  const collect = useMemberOccurrences(cells[0]?.date ?? '', cells[cells.length - 1]?.date ?? '', base)
+  const merged = useMemo(() => {
+    if (!collect.length) return byDate
+    const m = new Map(byDate)
+    for (const o of collect) m.set(o.date, mergeOccurrences(m.get(o.date) || [], [o]))
+    return m
+  }, [byDate, collect])
   return (
     <div aria-label={`${ym.year}年${ym.month}月`}>
       <div className="grid grid-cols-7" aria-hidden>
@@ -136,7 +168,7 @@ export function MonthGrid({ ym, cells, byDate, today, selected, base, onSelect }
       </div>
       <div className="grid grid-cols-7">
         {cells.map((c) => (
-          <Cell key={c.date} cell={c} items={byDate.get(c.date) || []} today={today} selected={selected === c.date} base={base} onSelect={onSelect} />
+          <Cell key={c.date} cell={c} items={merged.get(c.date) || []} today={today} selected={selected === c.date} base={base} onSelect={onSelect} />
         ))}
       </div>
     </div>

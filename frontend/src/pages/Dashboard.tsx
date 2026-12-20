@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Clock3, Layers, Plus, RefreshCw, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Clock3, HandCoins, Layers, Plus, RefreshCw, Wallet } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '@/api/client'
-import { useCategories, useDashboard, useSubscriptions } from '@/api/hooks'
+import { useCategories, useDashboard, useMembers, useSubscriptions } from '@/api/hooks'
 import type { Category, Insights, Subscription } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
 import { RenewDialog } from '@/components/RenewDialog'
@@ -14,6 +14,9 @@ import { Badge, EmptyState, Skeleton, Tip } from '@/components/ui/misc'
 import { addCycle, daysFromToday, todayYMD } from '@/lib/billing'
 import { cn } from '@/lib/cn'
 import { SOON_DAYS, cycleSuffix, daysText, displayName, money, shortDate, subStatus, weekdayName } from '@/lib/format'
+import { memberBase, memberStatus, pendingMembers, round2, type PendingItem } from '@/pages/carpool/model'
+import { MemberAvatar } from '@/pages/carpool/parts'
+import { PayDialog, type PayTarget } from '@/pages/carpool/PayDialog'
 
 const HORIZON = 30
 
@@ -32,7 +35,9 @@ export default function DashboardPage() {
   const subsQ = useSubscriptions()
   const cats = useCategories()
   const insights = useQuery({ queryKey: ['reports', 'insights'], queryFn: () => api.get<Insights>('/api/reports/insights') })
+  const membersQ = useMembers()
   const [renewing, setRenewing] = useState<Subscription | null>(null)
+  const [paying, setPaying] = useState<PayTarget | null>(null)
 
   const base = dash.data?.base_currency || user?.base_currency || 'CNY'
   const catMap = useMemo(() => new Map((cats.data || []).map((c) => [c.id, c])), [cats.data])
@@ -60,6 +65,12 @@ export default function DashboardPage() {
     }
   }, [subsQ.data])
 
+  // 车队：逾期和 7 天内要收车费的车友
+  const collect = useMemo(() => {
+    const items = pendingMembers(membersQ.data || [], subsQ.data || [])
+    return { items, late: items.filter((it) => memberStatus(it.member) === 'late').length, hasMembers: !!membersQ.data?.length }
+  }, [membersQ.data, subsQ.data])
+
   const loading = dash.isLoading || subsQ.isLoading
 
   return (
@@ -68,10 +79,13 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight text-fg">{greeting()}，{user?.username}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
-            {loading ? '正在加载…' : view.late.length || view.soon.length ? (
+            {loading ? '正在加载…' : view.late.length || view.soon.length || collect.items.length ? (
               <>
                 {view.late.length > 0 && <span className="text-late">{view.late.length} 个已过期待处理</span>}
                 {view.soon.length > 0 && <span className="text-soon">{view.soon.length} 个 {SOON_DAYS} 天内续费</span>}
+                {collect.items.length > 0 && (
+                  <Link to="/carpool" className={cn('hover:underline', collect.late ? 'text-late' : 'text-soon')}>{collect.items.length} 位车友待收</Link>
+                )}
               </>
             ) : <span className="text-ok">近期没有要续费的项目，一切正常</span>}
           </p>
@@ -127,6 +141,7 @@ export default function DashboardPage() {
 
         {/* 右侧栏 */}
         <div className="flex flex-col gap-6">
+          {collect.hasMembers && <CollectCard items={collect.items} base={base} onPay={(it) => setPaying({ member: it.member, sub: it.sub })} />}
           <BudgetCard spent={dash.data?.month_spend ?? 0} budget={dash.data?.monthly_budget ?? null} base={base} loading={loading} />
           <CategoryCard data={insights.data} loading={insights.isLoading} />
           {view.deadlines.length > 0 && (
@@ -150,6 +165,7 @@ export default function DashboardPage() {
       </div>
 
       <RenewDialog key={renewing?.id} sub={renewing} onClose={() => setRenewing(null)} />
+      <PayDialog key={paying?.member.id ?? 'none'} target={paying} onClose={() => setPaying(null)} />
     </div>
   )
 }
@@ -246,6 +262,49 @@ function HorizonStrip({ subs }: { subs: Subscription[] }) {
         <span>今天</span><span>{SOON_DAYS} 天</span><span>{HORIZON} 天</span>
       </div>
     </div>
+  )
+}
+
+/** 待收车费：逾期和 7 天内到期的车友，每人一个「已收款」 */
+function CollectCard({ items, base, onPay }: { items: PendingItem[]; base: string; onPay: (it: PendingItem) => void }) {
+  const sum = round2(items.reduce((n, it) => n + memberBase(it.member, base), 0))
+  return (
+    <Card>
+      <CardHeader
+        title="待收车费"
+        desc={items.length ? `${items.length} 位车友，合计约 ${money(sum, base)}` : `近 ${SOON_DAYS} 天没有要收的车费`}
+        action={<Link to="/carpool" className="flex items-center gap-1 text-[13px] text-muted hover:text-fg">车队<ArrowRight className="size-3.5" /></Link>}
+      />
+      {items.length > 0 && (
+        <div className="space-y-1 px-3 pb-3">
+          {items.map((it) => {
+            const m = it.member
+            const late = memberStatus(m) === 'late'
+            return (
+              <div key={m.id} className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-surface-2">
+                <div className="relative shrink-0">
+                  <MemberAvatar name={m.name} size={32} />
+                  <SubIcon icon={it.sub.icon} name={it.sub.name} size={16} className="absolute -right-1 -bottom-1 border-2 border-surface" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 items-baseline gap-1.5">
+                    <span className="truncate text-[13px] font-medium text-fg">{m.name}</span>
+                    <span className="num shrink-0 text-[12px] text-soft">{money(m.amount, m.currency)}<span className="text-[11px] text-faint">{cycleSuffix(m.cycle, m.cycle_count)}</span></span>
+                  </div>
+                  <div className="truncate text-[12px]">
+                    <span className={late ? 'text-late' : 'text-soon'}>{daysText(m.next_due_date)}</span>
+                    <span className="text-muted"> · {it.sub.name}</span>
+                  </div>
+                </div>
+                <Button size="sm" variant={late ? 'primary' : 'secondary'} icon={<HandCoins className="size-3.5" />} onClick={() => onPay(it)} aria-label={`${m.name} 已收款`}>
+                  已收款
+                </Button>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </Card>
   )
 }
 
