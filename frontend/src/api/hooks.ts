@@ -1,11 +1,12 @@
 // 各页面共用的数据查询。页面专属的接口直接在页面里用 useQuery/useMutation + api 调用即可。
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
-import type { Bundle, Category, Currency, Dashboard, PaymentMethod, Subscription, User } from './types'
+import type { Bundle, Category, Currency, Dashboard, PaymentMethod, ShareMember, Subscription, User } from './types'
 
 export const qk = {
   me: ['me'] as const,
   subscriptions: ['subscriptions'] as const,
+  members: ['members'] as const,
   categories: ['categories'] as const,
   paymentMethods: ['payment-methods'] as const,
   currencies: ['currencies'] as const,
@@ -37,6 +38,11 @@ export function useBundles() {
   return useQuery({ queryKey: qk.bundles, queryFn: () => api.get<Bundle[]>('/api/bundles'), staleTime: 5 * 60_000 })
 }
 
+/** 当前用户的全部车友（所有母号），页面自己按 subscription_id 分组 */
+export function useMembers() {
+  return useQuery({ queryKey: qk.members, queryFn: () => api.get<ShareMember[]>('/api/members') })
+}
+
 export function useDashboard() {
   return useQuery({ queryKey: qk.dashboard, queryFn: () => api.get<Dashboard>('/api/dashboard') })
 }
@@ -46,6 +52,7 @@ export function useInvalidateSubscriptionData() {
   const qc = useQueryClient()
   return () => {
     qc.invalidateQueries({ queryKey: qk.subscriptions })
+    qc.invalidateQueries({ queryKey: qk.members })
     qc.invalidateQueries({ queryKey: qk.dashboard })
     qc.invalidateQueries({ queryKey: ['reports'] })
     qc.invalidateQueries({ queryKey: ['calendar'] })

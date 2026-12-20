@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app import bootstrap, database
 from app.routers import (
     admin,
+    shares,
     auth,
     backup,
     bundles,
@@ -86,6 +87,7 @@ for r in (
     payment_methods.router,
     currencies.router,
     subscriptions.router,
+    shares.router,
     bundles.router,
     dashboard.router,
     reports.router,

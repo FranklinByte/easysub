@@ -21,7 +21,7 @@ from app.config import settings
 from app.billing import compute_next_renewal, initial_anchor
 from app.database import get_db
 from app.deps import get_admin_user, get_current_user
-from app.models import Bundle, Category, Currency, ExchangeRate, NotificationLog, PaymentMethod, Subscription, User, new_auth_version
+from app.models import Bundle, Category, Currency, ExchangeRate, NotificationLog, PaymentMethod, SharePayment, ShareMember, Subscription, User, new_auth_version
 from app.schemas import SubscriptionIn
 from app.security import hash_password
 from app.services import notify
@@ -34,6 +34,7 @@ EXPORT_VERSION = 1
 
 def _sub_dict(s: Subscription, allowed: dict) -> dict:
     return {
+        "id": s.id,  # 本 fork：车友按它挂回订阅
         "name": s.name,
         "plan": s.plan,
         "icon": s.icon,
@@ -42,6 +43,9 @@ def _sub_dict(s: Subscription, allowed: dict) -> dict:
         "remark": s.remark,
         "ipv4": s.ipv4,
         "ipv6": s.ipv6,
+        "vendor": s.vendor,
+        "country": s.country,
+        "subscribed_on": s.subscribed_on.isoformat() if s.subscribed_on else None,
         **{key: getattr(s, key) if getattr(s, key) in ids else None for key, ids in allowed.items()},
         "amount": s.amount,
         "currency": s.currency,
@@ -64,6 +68,29 @@ def _sub_dict(s: Subscription, allowed: dict) -> dict:
         "card_last4": s.card_last4,
         "card_expiry": s.card_expiry,
         "created_at": s.created_at.isoformat() if s.created_at else None,
+    }
+
+
+def _iso(d):
+    return d.isoformat() if d else None
+
+
+def _member_dict(m: ShareMember) -> dict:
+    return {
+        "subscription_id": m.subscription_id,
+        "name": m.name, "contact": m.contact, "amount": m.amount, "currency": m.currency,
+        "cycle": m.cycle, "cycle_count": m.cycle_count, "next_due_date": _iso(m.next_due_date),
+        "billing_anchor_day": m.billing_anchor_day, "joined_on": _iso(m.joined_on),
+        "remind_days_before": m.remind_days_before, "is_active": m.is_active, "notes": m.notes,
+        "sort": m.sort, "created_at": _iso(m.created_at),
+        "payments": [
+            {
+                "amount": p.amount, "currency": p.currency, "paid_on": _iso(p.paid_on),
+                "prev_due_date": _iso(p.prev_due_date), "new_due_date": _iso(p.new_due_date),
+                "note": p.note, "created_at": _iso(p.created_at),
+            }
+            for p in m.payments
+        ],
     }
 
 
@@ -123,6 +150,7 @@ def _collect_entities(db: Session, user: User) -> dict:
             {"code": c.code, "name": c.name, "symbol": c.symbol} for c in currencies
         ],
         "subscriptions": [_sub_dict(s, allowed) for s in subs],
+        "share_members": [_member_dict(m) for s in subs for m in s.members],
         "rate_base": rate_base,
         "rates": {r.quote: r.rate for r in rates},
     }
@@ -163,7 +191,7 @@ class _BackupSubscription(SubscriptionIn):
     sort: int = 0
 
     @field_validator("start_date", "next_renewal_date", "end_date", "last_renewed_at",
-                     "trial_end", "cancel_by", "created_at", mode="before")
+                     "trial_end", "cancel_by", "subscribed_on", "created_at", mode="before")
     @classmethod
     def parse_iso(cls, value, info):
         if isinstance(value, str):
@@ -203,8 +231,77 @@ def _checked_block(block: dict, locale: str, path: str = "") -> dict:
             _invalid_backup(locale, location + "".join(f".{field}" for field in fields))
         except (ValueError, OverflowError):
             _invalid_backup(locale, location)
-        subs.append(sub.model_dump())
-    return {**block, "subscriptions": subs}
+        d = sub.model_dump()
+        raw_id = row.get("id") if isinstance(row, dict) else None
+        d["_id"] = raw_id if isinstance(raw_id, int) and not isinstance(raw_id, bool) else None
+        subs.append(d)
+    members = block.get("share_members") or []
+    if not isinstance(members, list):
+        _invalid_backup(locale, path + "share_members")
+    checked_members = []
+    for i, row in enumerate(members):
+        try:
+            checked_members.append(_checked_member(row))
+        except (ValueError, TypeError, KeyError):
+            _invalid_backup(locale, f"{path}share_members[{i}]")
+    return {**block, "subscriptions": subs, "share_members": checked_members}
+
+
+def _date_or_none(v):
+    if v in (None, ""):
+        return None
+    if isinstance(v, str):
+        return date.fromisoformat(v[:10])
+    raise ValueError("date")
+
+
+def _num(v) -> float:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
+        raise ValueError("amount")
+    return float(v)
+
+
+def _checked_member(row: dict) -> dict:
+    if not isinstance(row, dict) or not isinstance(row.get("name"), str) or not row["name"].strip():
+        raise ValueError("name")
+    sub_id = row.get("subscription_id")
+    if not isinstance(sub_id, int) or isinstance(sub_id, bool):
+        raise ValueError("subscription_id")
+    cycle = row.get("cycle") or "month"
+    if cycle not in ("day", "week", "month", "year"):
+        raise ValueError("cycle")
+    count = row.get("cycle_count", 1)
+    if not isinstance(count, int) or isinstance(count, bool) or not 1 <= count <= 120:
+        raise ValueError("cycle_count")
+    pays = row.get("payments") or []
+    if not isinstance(pays, list):
+        raise ValueError("payments")
+    return {
+        "subscription_id": sub_id,
+        "name": row["name"].strip()[:64],
+        "contact": _s(row.get("contact"), 128) if isinstance(row.get("contact"), str) else None,
+        "amount": _num(row.get("amount", 0)),
+        "currency": (row.get("currency") or "CNY")[:8] if isinstance(row.get("currency"), str) else "CNY",
+        "cycle": cycle,
+        "cycle_count": count,
+        "next_due_date": _date_or_none(row.get("next_due_date")),
+        "joined_on": _date_or_none(row.get("joined_on")),
+        "remind_days_before": _s(row.get("remind_days_before"), 64) if isinstance(row.get("remind_days_before"), str) else "3,1,0",
+        "is_active": bool(row.get("is_active", True)),
+        "notes": row.get("notes") if isinstance(row.get("notes"), str) else None,
+        "sort": row.get("sort") if isinstance(row.get("sort"), int) and not isinstance(row.get("sort"), bool) else 0,
+        "payments": [
+            {
+                "amount": _num(p.get("amount", 0)),
+                "currency": (p.get("currency") or "CNY")[:8] if isinstance(p.get("currency"), str) else "CNY",
+                "paid_on": _date_or_none(p.get("paid_on")) or date.today(),
+                "prev_due_date": _date_or_none(p.get("prev_due_date")),
+                "new_due_date": _date_or_none(p.get("new_due_date")),
+                "note": _s(p.get("note"), 255) if isinstance(p.get("note"), str) else None,
+            }
+            for p in pays if isinstance(p, dict)
+        ],
+    }
 
 
 def _restore_entities(db: Session, user: User, data: dict, replace: bool) -> int:
@@ -302,6 +399,7 @@ def _restore_entities(db: Session, user: User, data: dict, replace: bool) -> int
     db.flush()
 
     count = 0
+    sub_map_pending: list[tuple[int, Subscription]] = []
     if data.get("rates"):
         if data.get("rate_base") != settings.exchange_api_base.upper():
             raise ValueError("备份汇率基准与服务器不同，请先转换汇率")
@@ -327,6 +425,9 @@ def _restore_entities(db: Session, user: User, data: dict, replace: bool) -> int
             remark=_s(s.get("remark"), 255),
             ipv4=_s(s.get("ipv4"), 64),
             ipv6=_s(s.get("ipv6"), 64),
+            vendor=_s(s.get("vendor"), 128),
+            country=_s(s.get("country"), 64),
+            subscribed_on=s.get("subscribed_on"),
             category_id=cat_map.get(s.get("category_id")),
             payment_method_id=pm_map.get(s.get("payment_method_id")),
             bundle_id=bundle_map.get(s.get("bundle_id")),
@@ -354,7 +455,28 @@ def _restore_entities(db: Session, user: User, data: dict, replace: bool) -> int
         if s.get("created_at"):
             sub.created_at = s["created_at"]
         db.add(sub)
+        if s.get("_id") is not None:
+            sub_map_pending.append((s["_id"], sub))
         count += 1
+
+    # 车友：按备份里的订阅 id 挂回新建的订阅（旧备份没有这一段则跳过）
+    if data.get("share_members"):
+        db.flush()
+        sub_map = {old: sub.id for old, sub in sub_map_pending}
+        for mrow in data["share_members"]:
+            new_sub_id = sub_map.get(mrow["subscription_id"])
+            if new_sub_id is None:
+                continue
+            due = mrow["next_due_date"]
+            member = ShareMember(
+                user_id=user.id, subscription_id=new_sub_id,
+                **{k: v for k, v in mrow.items() if k not in ("subscription_id", "payments")},
+                billing_anchor_day=initial_anchor(mrow["cycle"], due, due) if due else None,
+            )
+            db.add(member)
+            db.flush()
+            for prow in mrow["payments"]:
+                db.add(SharePayment(user_id=user.id, member_id=member.id, **prow))
 
     meta = data.get("user") or {}
     for field in ("monthly_budget", "notify_settings", "base_currency", "locale", "theme"):

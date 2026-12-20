@@ -44,6 +44,10 @@ _COLUMNS = [
     ("subscriptions", "card_expiry", "VARCHAR(8) NULL"),
     ("users", "totp_secret", "VARCHAR(64) NULL"),
     ("users", "totp_enabled", "TINYINT(1) NOT NULL DEFAULT 0"),
+    # 本 fork 新增（车友表 share_members / share_payments 由 create_all 新建）
+    ("subscriptions", "vendor", "VARCHAR(128) NULL"),
+    ("subscriptions", "country", "VARCHAR(64) NULL"),
+    ("subscriptions", "subscribed_on", "DATE NULL"),
 ]
 
 

@@ -79,6 +79,12 @@ export interface Subscription {
   remark: string | null
   ipv4: string | null
   ipv6: string | null
+  /** 商家（本 fork） */
+  vendor: string | null
+  /** 国家/地区：通常是两位代码（JP、US…），也可能是自填文字，用 lib/countries 的 countryLabel() 显示 */
+  country: string | null
+  /** 订阅时间：用户手动填写的开通日期，续费不会改动（本 fork） */
+  subscribed_on: string | null
   category_id: number | null
   payment_method_id: number | null
   bundle_id: number | null
@@ -106,10 +112,81 @@ export interface Subscription {
   created_at: string
   /** 折算成基准货币后的金额（部分接口才有） */
   amount_in_base?: number | null
+  /** 在车的车友数（本 fork） */
+  member_count?: number
 }
 
 /** 新建/修改订阅时提交的字段 */
-export type SubscriptionInput = Partial<Omit<Subscription, 'id' | 'created_at' | 'last_renewed_at' | 'sort' | 'amount_in_base'>> & { name?: string }
+export type SubscriptionInput = Partial<Omit<Subscription, 'id' | 'created_at' | 'last_renewed_at' | 'sort' | 'amount_in_base' | 'member_count'>> & { name?: string }
+
+// ---------- 车友（合租成员）与收款记录，本 fork 新增，接口见 backend/app/routers/shares.py ----------
+export interface ShareMember {
+  id: number
+  subscription_id: number
+  name: string
+  /** 联系方式备注，例如微信名 */
+  contact: string | null
+  /** 每期应缴金额 */
+  amount: number
+  currency: string
+  cycle: Cycle
+  cycle_count: number
+  /** 下次缴费日 */
+  next_due_date: string | null
+  billing_anchor_day: number | null
+  joined_on: string | null
+  /** 提前几天提醒我去收，逗号分隔，默认 "3,1,0"；逾期后第 1、3、7 天及之后每 7 天自动再提醒 */
+  remind_days_before: string
+  /** false = 已下车 */
+  is_active: boolean
+  notes: string | null
+  sort: number
+  created_at: string
+  amount_in_base: number | null
+  total_paid_in_base: number
+  payment_count: number
+  last_paid_on: string | null
+}
+
+export interface ShareMemberInput {
+  name?: string
+  contact?: string | null
+  amount?: number
+  /** 留空用母号的货币 */
+  currency?: string | null
+  cycle?: Cycle
+  cycle_count?: number
+  /** 新建时留空用母号的下次续费日 */
+  next_due_date?: string | null
+  joined_on?: string | null
+  remind_days_before?: string
+  is_active?: boolean
+  notes?: string | null
+  sort?: number
+}
+
+export interface SharePayment {
+  id: number
+  member_id: number
+  amount: number
+  currency: string
+  paid_on: string
+  prev_due_date: string | null
+  new_due_date: string | null
+  note: string | null
+  created_at: string
+}
+
+/** POST /api/members/{id}/pay 的请求体 */
+export interface SharePayInput {
+  /** 留空按每期金额 */
+  amount?: number | null
+  /** 留空为今天 */
+  paid_on?: string | null
+  /** due：从原缴费日顺延一个周期（默认）；today：从今天起算 */
+  mode?: 'due' | 'today'
+  note?: string | null
+}
 
 export interface Dashboard {
   base_currency: string

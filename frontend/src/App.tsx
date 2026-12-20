@@ -14,6 +14,7 @@ import LoginPage from '@/pages/Login'
 
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Subscriptions = lazy(() => import('@/pages/subscriptions/SubscriptionsPage'))
+const Carpool = lazy(() => import('@/pages/carpool/CarpoolPage'))
 const Calendar = lazy(() => import('@/pages/Calendar'))
 const Reports = lazy(() => import('@/pages/Reports'))
 const Notifications = lazy(() => import('@/pages/notifications/NotificationsPage'))
@@ -102,6 +103,7 @@ export default function App() {
                     <Route index element={<Navigate to="/dashboard" replace />} />
                     <Route path="dashboard" element={<Suspense fallback={<PageFallback />}><Dashboard /></Suspense>} />
                     <Route path="subscriptions" element={<Suspense fallback={<PageFallback />}><Subscriptions /></Suspense>} />
+                    <Route path="carpool" element={<Suspense fallback={<PageFallback />}><Carpool /></Suspense>} />
                     <Route path="calendar" element={<Suspense fallback={<PageFallback />}><Calendar /></Suspense>} />
                     <Route path="reports" element={<Suspense fallback={<PageFallback />}><Reports /></Suspense>} />
                     <Route path="notifications" element={<Suspense fallback={<PageFallback />}><Notifications /></Suspense>} />

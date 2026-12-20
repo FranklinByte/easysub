@@ -150,6 +150,10 @@ class Subscription(Base):
     remark: Mapped[str | None] = mapped_column(String(255), nullable=True)  # 个性化备注（卡片上展示）
     ipv4: Mapped[str | None] = mapped_column(String(64), nullable=True)     # VPS：IPv4 地址
     ipv6: Mapped[str | None] = mapped_column(String(64), nullable=True)     # VPS：IPv6 地址
+    # 本 fork 新增：商家、国家/地区（服务器）、订阅时间（用户手动填写，续费时不会改动）
+    vendor: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    country: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    subscribed_on: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"), nullable=True)
     payment_method_id: Mapped[int | None] = mapped_column(
@@ -194,6 +198,57 @@ class Subscription(Base):
     user: Mapped["User"] = relationship(back_populates="subscriptions")
     category: Mapped["Category | None"] = relationship()
     payment_method: Mapped["PaymentMethod | None"] = relationship()
+    # 车友（合租成员）：删除订阅时一并删除车友及其收款记录
+    members: Mapped[list["ShareMember"]] = relationship(
+        back_populates="subscription", cascade="all, delete-orphan", order_by="ShareMember.sort"
+    )
+
+
+class ShareMember(Base):
+    """车友：和用户合租某个订阅（母号）的人，按自己的周期向用户缴费。本 fork 新增。"""
+    __tablename__ = "share_members"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    subscription_id: Mapped[int] = mapped_column(ForeignKey("subscriptions.id"), index=True)
+
+    name: Mapped[str] = mapped_column(String(64))
+    contact: Mapped[str | None] = mapped_column(String(128), nullable=True)   # 微信名 / 联系方式备注
+    amount: Mapped[float] = mapped_column(Float, default=0.0)                 # 每期应缴
+    currency: Mapped[str] = mapped_column(String(8), default="CNY")
+    cycle: Mapped[str] = mapped_column(String(16), default="month")           # day|week|month|year
+    cycle_count: Mapped[int] = mapped_column(Integer, default=1)
+    next_due_date: Mapped[date | None] = mapped_column(Date, nullable=True)   # 下次缴费日
+    billing_anchor_day: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    joined_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    remind_days_before: Mapped[str] = mapped_column(String(64), default="3,1,0")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)            # False = 已下车
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sort: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    subscription: Mapped["Subscription"] = relationship(back_populates="members")
+    payments: Mapped[list["SharePayment"]] = relationship(
+        back_populates="member", cascade="all, delete-orphan", order_by="SharePayment.id"
+    )
+
+
+class SharePayment(Base):
+    """车友的一次缴费记录。prev_due_date / new_due_date 用于撤销时把下次缴费日还原。"""
+    __tablename__ = "share_payments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("share_members.id"), index=True)
+    amount: Mapped[float] = mapped_column(Float, default=0.0)
+    currency: Mapped[str] = mapped_column(String(8), default="CNY")
+    paid_on: Mapped[date] = mapped_column(Date, default=date.today)
+    prev_due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    new_due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    note: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    member: Mapped["ShareMember"] = relationship(back_populates="payments")
 
 
 class Bundle(Base):

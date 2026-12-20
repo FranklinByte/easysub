@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app import activity, database
 from app.config import settings
-from app.models import Category, NotificationLog, PaymentMethod, Subscription, User
+from app.models import Category, NotificationLog, PaymentMethod, ShareMember, Subscription, User
 from app.services import exchange, notify
 from app.services.relations import visible_to
 
@@ -162,6 +162,64 @@ def run_date_reminders(retry_only=False) -> dict:
     return {"sent": sent}
 
 
+def _member_reminder_due(days_left: int, remind_raw: str) -> bool:
+    """车友催缴：缴费日前按车友设置的天数（默认 3,1,0）提醒；逾期后第 1、3、7 天，之后每 7 天再提醒。"""
+    if days_left >= 0:
+        return days_left in _parse_days(remind_raw or "3,1,0")
+    overdue = -days_left
+    return overdue in (1, 3, 7) or (overdue > 7 and overdue % 7 == 0)
+
+
+@_serialized
+def run_member_reminders(retry_only=False) -> dict:
+    """车友催缴提醒（本 fork 新增）：只提醒订阅的主人去收钱，不会联系车友本人。
+
+    去重沿用 NotificationLog：days_before 用 -(1000 + 车友 id) 作为事件代码，同一车友每天最多一条。
+    """
+    if database.SessionLocal is None:
+        return {"sent": 0, "failed": 0, "skipped": "数据库未配置"}
+    today = date.today()
+    sent, failed = 0, 0
+    db = database.SessionLocal()
+    try:
+        members = db.scalars(select(ShareMember).where(
+            ShareMember.is_active.is_(True), ShareMember.next_due_date.is_not(None)
+        )).all()
+        for m in members:
+            sub = m.subscription
+            if not sub or not sub.is_active:
+                continue
+            user = db.get(User, m.user_id)
+            if not user or sub.user_id != user.id:
+                continue
+            cfg = notify.load_config(user)
+            if not any(cfg.get(c, {}).get("enabled") for c in notify.CHANNELS):
+                continue
+            days_left = (m.next_due_date - today).days
+            if not _member_reminder_due(days_left, m.remind_days_before):
+                continue
+            if days_left >= 2 and notify.in_quiet_hours(user):
+                continue
+            amount = f"{m.amount:g} {m.currency}"
+            if days_left > 0:
+                when, subject = f"还有 {days_left} 天到期（{m.next_due_date}）", f"车费将到期：{m.name} · {sub.name}"
+            elif days_left == 0:
+                when, subject = f"今天到期（{m.next_due_date}）", f"车费今天到期：{m.name} · {sub.name}"
+            else:
+                when, subject = f"已逾期 {-days_left} 天（应于 {m.next_due_date} 缴费）", f"车费已逾期：{m.name} · {sub.name}"
+            body = f"「{sub.name}」的车友「{m.name}」的车费 {amount} {when}。"
+            if m.contact:
+                body += f"\n联系方式：{m.contact}"
+            body += "\n收到后在「车队」页点「已收款」，下次缴费日会自动顺延。"
+            ok, err = _send_event(db, sub, user, -(1000 + m.id), subject, body, retry_only=retry_only)
+            sent += ok
+            failed += err
+        db.commit()
+    finally:
+        db.close()
+    return {"sent": sent, "failed": failed}
+
+
 def _card_expiring(mmyy: str, today: date) -> bool:
     """卡有效期 MM/YY，若在本月或下月到期则返回 True。"""
     try:
@@ -299,6 +357,7 @@ def _build_text(db, sub: Subscription, user: User, days_left: int) -> str:
 def retry_failed_notifications():
     run_reminder_scan(retry_only=True)
     run_date_reminders(retry_only=True)
+    run_member_reminders(retry_only=True)
 
 
 def start_scheduler() -> None:
@@ -337,6 +396,13 @@ def start_scheduler() -> None:
         run_date_reminders,
         CronTrigger(hour=hour, minute=minute),
         id="daily_date_reminders",
+        replace_existing=True,
+    )
+    # 每天与提醒同一时间检查车友催缴（本 fork）
+    _scheduler.add_job(
+        run_member_reminders,
+        CronTrigger(hour=hour, minute=minute),
+        id="daily_member_reminders",
         replace_existing=True,
     )
     # 每天 08:00 检查是否到用户设定的每周汇总日

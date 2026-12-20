@@ -151,7 +151,11 @@ def telegram_test(
 @router.post("/run-scan")
 def run_scan(user: User = Depends(get_current_user)):
     """手动触发一次到期扫描（用于测试）。"""
-    return scheduler.run_reminder_scan()
+    result = scheduler.run_reminder_scan()
+    members = scheduler.run_member_reminders()  # 本 fork：同时检查车友催缴
+    result["sent"] = result.get("sent", 0) + members.get("sent", 0)
+    result["failed"] = result.get("failed", 0) + members.get("failed", 0)
+    return result
 
 
 @router.get("/logs")

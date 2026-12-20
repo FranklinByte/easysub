@@ -117,6 +117,9 @@ class SubscriptionIn(BaseModel):
     remark: str | None = None
     ipv4: str | None = None
     ipv6: str | None = None
+    vendor: str | None = None
+    country: str | None = None
+    subscribed_on: date | None = None
     category_id: int | None = None
     payment_method_id: int | None = None
     bundle_id: int | None = None
@@ -149,6 +152,9 @@ class SubscriptionUpdate(BaseModel):
     remark: str | None = None
     ipv4: str | None = None
     ipv6: str | None = None
+    vendor: str | None = None
+    country: str | None = None
+    subscribed_on: date | None = None
     category_id: int | None = None
     payment_method_id: int | None = None
     bundle_id: int | None = None
@@ -183,6 +189,9 @@ class SubscriptionOut(BaseModel):
     remark: str | None = None
     ipv4: str | None = None
     ipv6: str | None = None
+    vendor: str | None = None
+    country: str | None = None
+    subscribed_on: date | None = None
     category_id: int | None
     payment_method_id: int | None
     bundle_id: int | None
@@ -208,6 +217,7 @@ class SubscriptionOut(BaseModel):
     created_at: datetime
     # 派生字段
     amount_in_base: float | None = None
+    member_count: int = 0   # 在车的车友数（本 fork）
 
 
 # ---------- Bundle ----------
@@ -265,3 +275,79 @@ class AdminUserUpdate(BaseModel):
     is_active: bool | None = None
     is_approved: bool | None = None
     password: str | None = None
+
+
+# ---------- 车友 / 收款记录（本 fork 新增） ----------
+class ShareMemberIn(BaseModel):
+    name: str = Field(min_length=1, max_length=64)
+    contact: str | None = Field(default=None, max_length=128)
+    amount: float = Field(default=0.0, ge=0)
+    currency: str | None = Field(default=None, max_length=8)   # 为空时用母号的货币
+    cycle: str = "month"                                      # day | week | month | year
+    cycle_count: int = Field(default=1, ge=1, le=120)
+    next_due_date: date | None = None                         # 为空时用母号的下次续费日
+    joined_on: date | None = None
+    remind_days_before: str = Field(default="3,1,0", max_length=64)
+    is_active: bool = True
+    notes: str | None = None
+    sort: int = 0
+
+
+class ShareMemberUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=64)
+    contact: str | None = Field(default=None, max_length=128)
+    amount: float | None = Field(default=None, ge=0)
+    currency: str | None = Field(default=None, max_length=8)
+    cycle: str | None = None
+    cycle_count: int | None = Field(default=None, ge=1, le=120)
+    next_due_date: date | None = None
+    joined_on: date | None = None
+    remind_days_before: str | None = Field(default=None, max_length=64)
+    is_active: bool | None = None
+    notes: str | None = None
+    sort: int | None = None
+
+
+class ShareMemberOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    subscription_id: int
+    name: str
+    contact: str | None
+    amount: float
+    currency: str
+    cycle: str
+    cycle_count: int
+    next_due_date: date | None
+    billing_anchor_day: int | None = None
+    joined_on: date | None
+    remind_days_before: str
+    is_active: bool
+    notes: str | None
+    sort: int
+    created_at: datetime
+    # 派生字段
+    amount_in_base: float | None = None
+    total_paid_in_base: float = 0.0
+    payment_count: int = 0
+    last_paid_on: date | None = None
+
+
+class SharePayIn(BaseModel):
+    amount: float | None = Field(default=None, ge=0)   # 为空时按车友每期金额
+    paid_on: date | None = None                        # 为空时为今天
+    mode: str = "due"                                  # due：从原缴费日顺延；today：从今天起算
+    note: str | None = Field(default=None, max_length=255)
+
+
+class SharePaymentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    member_id: int
+    amount: float
+    currency: str
+    paid_on: date
+    prev_due_date: date | None
+    new_due_date: date | None
+    note: str | None
+    created_at: datetime
