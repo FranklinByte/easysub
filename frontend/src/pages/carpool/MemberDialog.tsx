@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button'
 import { Dialog, useConfirm } from '@/components/ui/Dialog'
 import { Field, Input, NativeSelect, Textarea } from '@/components/ui/Field'
 import { SwitchRow } from '@/components/ui/Switch'
+import { todayYMD } from '@/lib/billing'
 import { cycleLabel, cycleSuffix, daysText, money, monthlyAmount, shortDate } from '@/lib/format'
 import { useInvalidateMembers } from './hooks'
 import {
@@ -19,8 +20,8 @@ import {
 import { RemindChips, Segmented } from './parts'
 
 export type MemberTarget =
-  | { mode: 'create'; sub: Subscription }
-  | { mode: 'edit'; sub: Subscription; member: ShareMember }
+  | { mode: 'create'; sub: Subscription; /** 添加空位 */ vacant?: boolean }
+  | { mode: 'edit'; sub: Subscription; member: ShareMember; /** 空位有人上车：清掉占位名字，填车友信息 */ fill?: boolean }
 
 const CYCLES: { value: Cycle; label: string }[] = [
   { value: 'day', label: '天' }, { value: 'week', label: '周' }, { value: 'month', label: '月' }, { value: 'year', label: '年' },
@@ -33,7 +34,14 @@ export function MemberDialog({ target, onClose, onSaved }: {
 }) {
   const isEdit = target.mode === 'edit'
   const sub = target.sub
-  const initial = useRef<MemberForm>(isEdit ? memberFormFrom(target.member) : blankMemberForm(sub))
+  const filling = target.mode === 'edit' && !!target.fill
+  const initial = useRef<MemberForm>(
+    target.mode === 'edit'
+      ? filling
+        ? { ...memberFormFrom(target.member), vacant: false, name: '', next_due_date: sub.billing_type === 'recurring' ? sub.next_renewal_date || '' : '', joined_on: todayYMD() }
+        : memberFormFrom(target.member)
+      : blankMemberForm(sub, !!target.vacant),
+  )
   const [f, setF] = useState<MemberForm>(initial.current)
   const [errors, setErrors] = useState<MemberFormErrors>({})
   const [apiError, setApiError] = useState('')
@@ -57,7 +65,9 @@ export function MemberDialog({ target, onClose, onSaved }: {
         : api.post<ShareMember>(`/api/subscriptions/${sub.id}/members`, body)
     },
     onSuccess: (m) => {
-      toast.success(isEdit ? `已保存车友「${m.name}」` : `「${m.name}」已上车，下次缴费 ${shortDate(m.next_due_date)}`)
+      toast.success(m.vacant
+        ? (isEdit ? '已保存空位' : `已添加空位（${money(m.amount, m.currency)}${cycleSuffix(m.cycle, m.cycle_count)}）`)
+        : filling || !isEdit ? `「${m.name}」已上车，下次缴费 ${shortDate(m.next_due_date)}` : `已保存车友「${m.name}」`)
       invalidate(true)
       onSaved?.(m)
       onClose()
@@ -99,7 +109,7 @@ export function MemberDialog({ target, onClose, onSaved }: {
     <Dialog
       open
       onOpenChange={(o) => { if (!o) requestClose() }}
-      title={isEdit ? '编辑车友' : '添加车友'}
+      title={filling ? '有人上车' : f.vacant ? (isEdit ? '编辑空位' : '添加空位') : isEdit ? '编辑车友' : '添加车友'}
       desc={
         <span className="flex min-w-0 items-center gap-1.5">
           <SubIcon icon={sub.icon} name={sub.name} size={16} />
@@ -110,15 +120,15 @@ export function MemberDialog({ target, onClose, onSaved }: {
       footer={
         <>
           <Button variant="ghost" onClick={requestClose}>取消</Button>
-          <Button variant="primary" loading={save.isPending} onClick={submit}>{isEdit ? '保存修改' : '添加车友'}</Button>
+          <Button variant="primary" loading={save.isPending} onClick={submit}>{filling ? '上车' : isEdit ? '保存修改' : f.vacant ? '添加空位' : '添加车友'}</Button>
         </>
       }
     >
       <form ref={formRef} onSubmit={(e) => { e.preventDefault(); submit() }} className="space-y-4" noValidate>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="名字" required htmlFor="mf-name" error={errors.name}>
-            <Input id="mf-name" value={f.name} autoFocus={!isEdit} autoComplete="off" maxLength={64} invalid={!!errors.name}
-              onChange={(e) => update({ name: e.target.value })} placeholder="如 老张、小美" />
+          <Field label={f.vacant ? '名称' : '名字'} required htmlFor="mf-name" error={errors.name}>
+            <Input id="mf-name" value={f.name} autoFocus={!isEdit || filling} autoComplete="off" maxLength={64} invalid={!!errors.name}
+              onChange={(e) => update({ name: e.target.value })} placeholder={f.vacant ? '空位' : '如 老张、小美'} />
           </Field>
           <Field label="联系方式" htmlFor="mf-contact" error={errors.contact} hint="方便催缴时找人，只有你能看到">
             <Input id="mf-contact" value={f.contact} autoComplete="off" maxLength={128} onChange={(e) => update({ contact: e.target.value })} placeholder="如 微信 zhang_88" />
@@ -151,6 +161,11 @@ export function MemberDialog({ target, onClose, onSaved }: {
           </Field>
         </div>
 
+        {f.vacant ? (
+          <p className="rounded-xl border border-info/25 bg-info-soft px-3 py-2.5 text-[12.5px] text-info">
+            空位没有缴费日，不会提醒，也不算进每月应收；车队卡片上会显示坐满后每月能多收多少。有人上车时点「有人上车」填上名字和缴费日。
+          </p>
+        ) : (<>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="下次缴费日" htmlFor="mf-next_due_date" error={errors.next_due_date} hint={nextHint}>
             <Input id="mf-next_due_date" type="date" value={f.next_due_date} invalid={!!errors.next_due_date}
@@ -164,12 +179,23 @@ export function MemberDialog({ target, onClose, onSaved }: {
         <Field label="提醒我去收" hint={remindHint(f.remind)}>
           <RemindChips value={f.remind} onChange={(v) => update({ remind: v })} />
         </Field>
+        </>)}
 
         <Field label="备注" htmlFor="mf-notes">
           <Textarea id="mf-notes" value={f.notes} rows={2} onChange={(e) => update({ notes: e.target.value })} placeholder="如 用的是哪个席位、怎么付款" />
         </Field>
 
-        <div className="rounded-xl border border-line bg-surface-2/50 px-3.5">
+        <div className="divide-y divide-line rounded-xl border border-line bg-surface-2/50 px-3.5">
+          {!filling && (
+            <SwitchRow
+              label="空位"
+              desc={f.vacant ? '还没人上车：不提醒、不算进应收' : '打开表示这个车位还没人坐'}
+              checked={f.vacant}
+              onChange={(v) => update(v
+                ? { vacant: true, name: f.name.trim() ? f.name : '空位' }
+                : { vacant: false, name: f.name === '空位' ? '' : f.name, next_due_date: f.next_due_date || (sub.billing_type === 'recurring' ? sub.next_renewal_date || '' : '') })}
+            />
+          )}
           <SwitchRow
             label="在车"
             desc={f.is_active ? '正常提醒，计入每月应收' : '已下车：不再提醒，也不计入应收，收款记录会保留'}

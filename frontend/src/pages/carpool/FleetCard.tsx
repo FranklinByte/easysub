@@ -1,7 +1,7 @@
 // 一个母号一张卡：母号续费 + 订阅时间 + 收支 + 车友列表（桌面表格 / 手机卡片）
 import { useMutation } from '@tanstack/react-query'
 import {
-  CalendarHeart, CalendarPlus, Ellipsis, HandCoins, History, Pencil, RefreshCw, Trash2, UserCheck, UserMinus, UserPlus,
+  Armchair, CalendarHeart, CalendarPlus, Ellipsis, HandCoins, History, Pencil, RefreshCw, Trash2, UserCheck, UserMinus, UserPlus, UserRoundPlus,
 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
@@ -17,7 +17,7 @@ import { Badge, Menu, StatusBadge, Tip, type MenuItem } from '@/components/ui/mi
 import { todayYMD } from '@/lib/billing'
 import { cn } from '@/lib/cn'
 import { cycleSuffix, daysText, money, shortDate, subStatus, type SubStatus } from '@/lib/format'
-import { fullDate, memberStatus, sinceText, type Fleet, type MemberStatus } from './model'
+import { fullDate, memberStatus, round2, sinceText, type Fleet, type MemberStatus } from './model'
 import { MemberAmount, MemberAvatar, MemberBadge, MemberDue, memberDueText } from './parts'
 
 export interface MemberHandlers {
@@ -26,6 +26,8 @@ export interface MemberHandlers {
   onEdit: (m: ShareMember, sub: Subscription) => void
   onToggle: (m: ShareMember) => void
   onDelete: (m: ShareMember) => void
+  /** 空位有人上车：填上车友信息 */
+  onFill: (m: ShareMember, sub: Subscription) => void
 }
 
 const subDayTone: Record<SubStatus, string> = {
@@ -35,13 +37,14 @@ const subDayTone: Record<SubStatus, string> = {
 // 车友表格列：md 不含「已收」列（并到名字下面），xl 单独一列
 const COLS = 'md:grid-cols-[minmax(0,1fr)_100px_172px_188px] xl:grid-cols-[minmax(0,1fr)_100px_172px_128px_188px]'
 
-export function FleetCard({ fleet, base, highlight, h, onRenew, onAdd }: {
+export function FleetCard({ fleet, base, highlight, h, onRenew, onAdd, onAddVacant }: {
   fleet: Fleet
   base: string
   highlight?: boolean
   h: MemberHandlers
   onRenew: (s: Subscription) => void
   onAdd: (s: Subscription) => void
+  onAddVacant: (s: Subscription) => void
 }) {
   const { sub, members } = fleet
   const today = todayYMD()
@@ -64,7 +67,11 @@ export function FleetCard({ fleet, base, highlight, h, onRenew, onAdd }: {
               {sub.plan && <span className="max-w-full truncate text-[13px] text-muted">{sub.plan}</span>}
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-faint">
-              <span>{fleet.active.length} 位在车{members.length > fleet.active.length ? ` · ${members.length - fleet.active.length} 位已下车` : ''}</span>
+              <span>
+                {fleet.active.length} 位在车
+                {fleet.vacant.length > 0 && <span className="text-info"> · {fleet.vacant.length} 个空位</span>}
+                {members.length > fleet.active.length + fleet.vacant.length ? ` · ${members.length - fleet.active.length - fleet.vacant.length} 位已下车` : ''}
+              </span>
               {!sub.is_active && <Badge tone="muted">母号已停用，不发车费提醒</Badge>}
             </div>
             <SubscribedOn sub={sub} today={today} />
@@ -109,12 +116,17 @@ export function FleetCard({ fleet, base, highlight, h, onRenew, onAdd }: {
           <span className="text-right">操作</span>
         </div>
         <div className="divide-y divide-line">
-          {members.map((m) => <MemberRow key={m.id} m={m} sub={sub} base={base} today={today} h={h} />)}
+          {members.map((m) => (m.vacant && m.is_active
+            ? <VacantRow key={m.id} m={m} sub={sub} base={base} h={h} />
+            : <MemberRow key={m.id} m={m} sub={sub} base={base} today={today} h={h} />))}
         </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 sm:px-4">
-        <Button variant="ghost" size="sm" icon={<UserPlus className="size-3.5" />} onClick={() => onAdd(sub)}>添加车友</Button>
+        <div className="flex flex-wrap items-center gap-1">
+          <Button variant="ghost" size="sm" icon={<UserPlus className="size-3.5" />} onClick={() => onAdd(sub)}>添加车友</Button>
+          <Button variant="ghost" size="sm" icon={<Armchair className="size-3.5" />} onClick={() => onAddVacant(sub)}>添加空位</Button>
+        </div>
         <Link to={`/subscriptions?edit=${sub.id}`} className="rounded-lg px-2 py-1 text-[12px] text-muted hover:bg-surface-3 hover:text-fg">编辑母号</Link>
       </div>
     </Card>
@@ -201,6 +213,15 @@ function Balance({ fleet, base }: { fleet: Fleet; base: string }) {
             <span className="num shrink-0 text-[11.5px] text-faint">回本 {Math.round(pct)}%</span>
           </div>
         </Tip>
+      )}
+      {fleet.potential > 0 && (
+        <p className="mt-2 flex items-start gap-1.5 text-[12px] text-muted">
+          <Armchair className="mt-px size-3.5 shrink-0 text-info" />
+          <span>
+            还有 {fleet.vacant.length} 个空位，坐满后每月再多收 <span className="num text-soft">{money(fleet.potential, base)}</span>
+            {cost > 0 && <>，{net + fleet.potential >= 0 ? '结余' : '自付'} <span className="num text-soft">{money(Math.abs(round2(net + fleet.potential)), base)}</span></>}
+          </span>
+        </p>
       )}
     </div>
   )
@@ -323,3 +344,66 @@ function MemberRow({ m, sub, base, today, h }: { m: ShareMember; sub: Subscripti
   )
 }
 
+
+/** 空位：定好了车费、还没人上车。没有缴费日、不提醒、不计入应收 */
+function VacantRow({ m, sub, base, h }: { m: ShareMember; sub: Subscription; base: string; h: MemberHandlers }) {
+  const fill = (
+    <Button size="sm" variant="secondary" icon={<UserRoundPlus className="size-3.5" />} onClick={() => h.onFill(m, sub)}>有人上车</Button>
+  )
+  const icons = (
+    <>
+      <Tip content="编辑空位">
+        <Button variant="ghost" size="icon-sm" aria-label="编辑空位" onClick={() => h.onEdit(m, sub)}><Pencil className="size-3.5" /></Button>
+      </Tip>
+      <Menu
+        items={[{ label: '删除空位', icon: <Trash2 />, danger: true, onSelect: () => h.onDelete(m) }]}
+        trigger={<Button variant="ghost" size="icon-sm" aria-label="空位的更多操作"><Ellipsis className="size-4" /></Button>}
+      />
+    </>
+  )
+  const seat = (size: number) => (
+    <span className="grid shrink-0 place-items-center rounded-full border border-dashed border-line-strong text-faint" style={{ width: size, height: size }}>
+      <Armchair className="size-[45%]" />
+    </span>
+  )
+  const label = (
+    <div className="min-w-0">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span className="truncate text-sm font-medium text-soft">{m.name}</span>
+        <Badge tone="info">空位</Badge>
+      </div>
+      <div className="truncate text-[12px] text-faint">{m.notes || '还没人上车，不提醒、不算进应收'}</div>
+    </div>
+  )
+
+  return (
+    <div className="bg-[repeating-linear-gradient(135deg,transparent_0_10px,rgb(255_255_255/0.015)_10px_20px)]">
+      <div className={cn('hidden items-center gap-3 px-5 py-2.5 md:grid', COLS)}>
+        <div className="flex min-w-0 items-center gap-3">{seat(32)}{label}</div>
+        <MemberAmount m={m} base={base} className="opacity-80" />
+        <div className="text-[12.5px] text-faint">等人上车</div>
+        <div className="hidden xl:block" />
+        <div className="flex items-center justify-end gap-0.5">
+          <span className="mr-1">{fill}</span>
+          {icons}
+        </div>
+      </div>
+      <div className="px-4 py-3 md:hidden">
+        <div className="flex items-start gap-3">
+          {seat(36)}
+          <div className="min-w-0 flex-1">
+            {label}
+            <div className="num mt-1 text-[12.5px] font-semibold text-soft">
+              {m.amount > 0 ? money(m.amount, m.currency) : '免费'}
+              <span className="text-[11px] font-normal text-faint">{cycleSuffix(m.cycle, m.cycle_count)}</span>
+            </div>
+          </div>
+        </div>
+        <div className="mt-2.5 flex items-center gap-1 pl-12">
+          <span className="min-w-0 flex-1 [&>button]:w-full [&>button]:justify-center">{fill}</span>
+          {icons}
+        </div>
+      </div>
+    </div>
+  )
+}

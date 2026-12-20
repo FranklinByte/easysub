@@ -67,6 +67,31 @@ class ShareTests(unittest.TestCase):
         today = self.client.post(f"/api/members/{m['id']}/pay", json={"mode": "today"}).json()
         self.assertGreater(today["next_due_date"], date.today().isoformat())
 
+    def test_vacant_seats(self):
+        sub = self.make_sub(name="Ultra车2")
+        url = f"/api/subscriptions/{sub['id']}/members"
+        self.client.post(url, json={"name": "dora04", "amount": 630})
+        seat = self.client.post(url, json={"name": "空位", "amount": 100, "vacant": True, "next_due_date": "2027-01-18"}).json()
+        self.assertEqual((seat["vacant"], seat["next_due_date"]), (True, None))  # 空位没有缴费日
+        listed = self.client.get(f"/api/subscriptions/{sub['id']}").json()
+        self.assertEqual((listed["member_count"], listed["vacant_count"]), (1, 1))
+        self.assertEqual(self.client.post(f"/api/members/{seat['id']}/pay").status_code, 400)
+
+        # 有人上车：填上名字和缴费日
+        filled = self.client.put(f"/api/members/{seat['id']}", json={"vacant": False, "name": "新车友", "next_due_date": "2027-01-18"}).json()
+        self.assertEqual((filled["vacant"], filled["name"], filled["next_due_date"], filled["billing_anchor_day"]),
+                         (False, "新车友", "2027-01-18", 18))
+        listed = self.client.get(f"/api/subscriptions/{sub['id']}").json()
+        self.assertEqual((listed["member_count"], listed["vacant_count"]), (2, 0))
+        # 再变回空位会清掉缴费日
+        back = self.client.put(f"/api/members/{seat['id']}", json={"vacant": True}).json()
+        self.assertEqual((back["vacant"], back["next_due_date"]), (True, None))
+
+        exported = self.client.get("/api/backup/export").json()
+        self.assertEqual(sorted(m["vacant"] for m in exported["share_members"]), [False, True])
+        self.assertEqual(self.client.post("/api/backup/import", json={"data": exported, "replace": True}).status_code, 200)
+        self.assertEqual(sorted(m["vacant"] for m in self.client.get("/api/members").json()), [False, True])
+
     def test_validation_and_isolation(self):
         sub = self.make_sub()
         url = f"/api/subscriptions/{sub['id']}/members"

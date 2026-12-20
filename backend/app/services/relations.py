@@ -52,7 +52,8 @@ class Relations:
 
     def subscription_out(self, sub):
         out = SubscriptionOut.model_validate(sub)
-        out.member_count = sum(1 for m in sub.members if m.is_active)
+        out.member_count = sum(1 for m in sub.members if m.is_active and not m.vacant)
+        out.vacant_count = sum(1 for m in sub.members if m.is_active and m.vacant)
         for field, model in FIELDS.items():
             value = getattr(out, field)
             if value is not None and value not in self.ids(model):

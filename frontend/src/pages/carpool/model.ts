@@ -5,25 +5,28 @@ import { addCycle, daysInMonth, diffDays, initialAnchor, parseYMD, todayYMD } fr
 import { SOON_DAYS, monthlyAmount, type SubStatus } from '@/lib/format'
 
 // ---------- 车友状态 ----------
-/** late 逾期未收 / soon 7 天内到期 / ok 正常 / off 已下车 / none 没填缴费日 */
-export type MemberStatus = 'late' | 'soon' | 'ok' | 'off' | 'none'
+/** late 逾期未收 / soon 7 天内到期 / ok 正常 / off 已下车 / none 没填缴费日 / vacant 空位（还没人上车） */
+export type MemberStatus = 'late' | 'soon' | 'ok' | 'off' | 'none' | 'vacant'
 
 export const MEMBER_STATUS_LABEL: Record<MemberStatus, string> = {
-  late: '逾期未收', soon: '即将到期', ok: '正常', off: '已下车', none: '未设日期',
+  late: '逾期未收', soon: '即将到期', ok: '正常', off: '已下车', none: '未设日期', vacant: '空位',
 }
 
 /** 对应到 <StatusBadge> 的颜色 */
 export const MEMBER_BADGE: Record<MemberStatus, SubStatus> = {
-  late: 'late', soon: 'soon', ok: 'ok', off: 'paused', none: 'none',
+  late: 'late', soon: 'soon', ok: 'ok', off: 'paused', none: 'none', vacant: 'none',
 }
 
 /** 缴费日文字颜色 */
 export const MEMBER_DAY_TONE: Record<MemberStatus, string> = {
-  late: 'text-late', soon: 'text-soon', ok: 'text-muted', off: 'text-faint', none: 'text-faint',
+  late: 'text-late', soon: 'text-soon', ok: 'text-muted', off: 'text-faint', none: 'text-faint', vacant: 'text-faint',
 }
 
-export function memberStatus(m: Pick<ShareMember, 'is_active' | 'next_due_date'>, today = todayYMD()): MemberStatus {
+type StatusFields = Pick<ShareMember, 'is_active' | 'next_due_date'> & { vacant?: boolean }
+
+export function memberStatus(m: StatusFields, today = todayYMD()): MemberStatus {
   if (!m.is_active) return 'off'
+  if (m.vacant) return 'vacant'
   if (!m.next_due_date) return 'none'
   let d: number
   try { d = diffDays(today, m.next_due_date) } catch { return 'none' }
@@ -33,7 +36,7 @@ export function memberStatus(m: Pick<ShareMember, 'is_active' | 'next_due_date'>
 }
 
 /** 需要去收钱的：已逾期，或 7 天内（含今天）到期 */
-export function isPending(m: Pick<ShareMember, 'is_active' | 'next_due_date'>, today = todayYMD()) {
+export function isPending(m: StatusFields, today = todayYMD()) {
   const st = memberStatus(m, today)
   return st === 'late' || st === 'soon'
 }
@@ -65,17 +68,27 @@ export interface Fleet {
   sub: Subscription
   /** 全部车友：在车的在前，然后按 sort、id */
   members: ShareMember[]
+  /** 在车车友（不含空位） */
   active: ShareMember[]
+  /** 空位（在用的车位，还没人上车） */
+  vacant: ShareMember[]
   /** 在车车友每月车费合计（基准货币） */
   income: number
+  /** 空位都坐满后每月能多收多少（基准货币） */
+  potential: number
   /** 母号每月成本（基准货币） */
   cost: number
   /** income - cost：正数是结余，负数是自付 */
   net: number
 }
 
+/** 在车的在前，然后空位，已下车的最后 */
+function memberRank(m: ShareMember) {
+  return !m.is_active ? 2 : m.vacant ? 1 : 0
+}
+
 function compareMembers(a: ShareMember, b: ShareMember) {
-  return Number(b.is_active) - Number(a.is_active) || a.sort - b.sort || a.id - b.id
+  return memberRank(a) - memberRank(b) || a.sort - b.sort || a.id - b.id
 }
 
 /** 有车友的订阅才是母号；按母号的下次续费日排序（没日期的排最后） */
@@ -90,10 +103,12 @@ export function buildFleets(subs: Subscription[], members: ShareMember[], base: 
     const list = bySub.get(sub.id)
     if (!list?.length) continue
     const sorted = [...list].sort(compareMembers)
-    const active = sorted.filter((m) => m.is_active)
+    const active = sorted.filter((m) => m.is_active && !m.vacant)
+    const vacant = sorted.filter((m) => m.is_active && m.vacant)
     const income = round2(active.reduce((n, m) => n + memberMonthly(m, base), 0))
+    const potential = round2(vacant.reduce((n, m) => n + memberMonthly(m, base), 0))
     const cost = round2(subMonthlyCost(sub, base))
-    out.push({ sub, members: sorted, active, income, cost, net: round2(income - cost) })
+    out.push({ sub, members: sorted, active, vacant, income, potential, cost, net: round2(income - cost) })
   }
   return out.sort((a, b) => {
     const da = a.sub.next_renewal_date
@@ -121,6 +136,9 @@ export interface CarpoolStats {
   fleets: number
   activeMembers: number
   offMembers: number
+  /** 空位数和坐满后每月能多收的车费 */
+  vacantSeats: number
+  vacantIncome: number
   /** 在车车友每月车费合计 */
   monthlyIncome: number
   /** 母号每月成本合计 */
@@ -133,13 +151,15 @@ export interface CarpoolStats {
 }
 
 export function carpoolStats(fleets: Fleet[], base: string, today = todayYMD()): CarpoolStats {
-  const s: CarpoolStats = { fleets: fleets.length, activeMembers: 0, offMembers: 0, monthlyIncome: 0, monthlyCost: 0, overdueCount: 0, overdueAmount: 0, soonCount: 0, soonAmount: 0 }
+  const s: CarpoolStats = { fleets: fleets.length, activeMembers: 0, offMembers: 0, vacantSeats: 0, vacantIncome: 0, monthlyIncome: 0, monthlyCost: 0, overdueCount: 0, overdueAmount: 0, soonCount: 0, soonAmount: 0 }
   for (const f of fleets) {
     s.monthlyIncome += f.income
     s.monthlyCost += f.cost
+    s.vacantIncome += f.potential
     for (const m of f.members) {
       const st = memberStatus(m, today)
       if (st === 'off') { s.offMembers++; continue }
+      if (st === 'vacant') { s.vacantSeats++; continue }
       s.activeMembers++
       if (st === 'late') { s.overdueCount++; s.overdueAmount += memberBase(m, base) }
       if (st === 'soon') { s.soonCount++; s.soonAmount += memberBase(m, base) }
@@ -147,6 +167,7 @@ export function carpoolStats(fleets: Fleet[], base: string, today = todayYMD()):
   }
   s.monthlyIncome = round2(s.monthlyIncome)
   s.monthlyCost = round2(s.monthlyCost)
+  s.vacantIncome = round2(s.vacantIncome)
   s.overdueAmount = round2(s.overdueAmount)
   s.soonAmount = round2(s.soonAmount)
   return s
@@ -264,25 +285,28 @@ export interface MemberForm {
   remind: number[]
   notes: string
   is_active: boolean
+  /** 空位：还没人上车 */
+  vacant: boolean
 }
 
 export type MemberFormErrors = Partial<Record<keyof MemberForm, string>>
 
-/** 新车友：货币、周期、下次缴费日默认跟母号一致 */
-export function blankMemberForm(sub: Pick<Subscription, 'currency' | 'cycle' | 'cycle_count' | 'billing_type' | 'next_renewal_date'>): MemberForm {
+/** 新车友：货币、周期、下次缴费日默认跟母号一致；空位叫「空位」，没有缴费日 */
+export function blankMemberForm(sub: Pick<Subscription, 'currency' | 'cycle' | 'cycle_count' | 'billing_type' | 'next_renewal_date'>, vacant = false): MemberForm {
   const recurring = sub.billing_type === 'recurring'
   return {
-    name: '',
+    name: vacant ? '空位' : '',
     contact: '',
     amount: '',
     currency: sub.currency,
     cycle: recurring ? sub.cycle : 'month',
     cycle_count: String(recurring ? Math.max(1, sub.cycle_count || 1) : 1),
-    next_due_date: sub.next_renewal_date || '',
+    next_due_date: vacant ? '' : sub.next_renewal_date || '',
     joined_on: '',
     remind: [...MEMBER_REMIND_DEFAULT],
     notes: '',
     is_active: true,
+    vacant,
   }
 }
 
@@ -299,6 +323,7 @@ export function memberFormFrom(m: ShareMember): MemberForm {
     remind: parseRemind(m.remind_days_before),
     notes: m.notes || '',
     is_active: m.is_active,
+    vacant: !!m.vacant,
   }
 }
 
@@ -336,6 +361,8 @@ export function memberPayload(f: MemberForm): ShareMemberInput {
     joined_on: f.joined_on || null,
     remind_days_before: formatRemind(f.remind),
     is_active: f.is_active,
+    vacant: f.vacant,
     notes: f.notes.trim() || null,
+    ...(f.vacant ? { next_due_date: null } : {}),
   }
 }

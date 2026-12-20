@@ -97,7 +97,7 @@ def _member_dict(m: ShareMember) -> dict:
         "name": m.name, "contact": m.contact, "amount": m.amount, "currency": m.currency,
         "cycle": m.cycle, "cycle_count": m.cycle_count, "next_due_date": _iso(m.next_due_date),
         "billing_anchor_day": m.billing_anchor_day, "joined_on": _iso(m.joined_on),
-        "remind_days_before": m.remind_days_before, "is_active": m.is_active, "notes": m.notes,
+        "remind_days_before": m.remind_days_before, "is_active": m.is_active, "vacant": m.vacant, "notes": m.notes,
         "sort": m.sort, "created_at": _iso(m.created_at),
         "payments": [
             {
@@ -341,6 +341,7 @@ def _checked_member(row: dict) -> dict:
         "joined_on": _date_or_none(row.get("joined_on")),
         "remind_days_before": _s(row.get("remind_days_before"), 64) if isinstance(row.get("remind_days_before"), str) else "3,1,0",
         "is_active": bool(row.get("is_active", True)),
+        "vacant": bool(row.get("vacant", False)),
         "notes": row.get("notes") if isinstance(row.get("notes"), str) else None,
         "sort": row.get("sort") if isinstance(row.get("sort"), int) and not isinstance(row.get("sort"), bool) else 0,
         "payments": [

@@ -92,16 +92,17 @@ export function originNode(sub: Subscription, showVendor = true): ReactNode {
 /** 车友数标记，点击去车队页 */
 export function CarpoolBadge({ sub }: { sub: Subscription }) {
   const n = sub.member_count ?? 0
-  if (n <= 0) return null
+  const seats = sub.vacant_count ?? 0
+  if (n <= 0 && seats <= 0) return null
   return (
-    <Tip content="在车的车友，点击去车队管理">
+    <Tip content={seats ? `${n} 位车友在车，${seats} 个空位，点击去车队管理` : '在车的车友，点击去车队管理'}>
       <Link
         to={carpoolHref(sub)}
         onClick={stop}
-        aria-label={`${n} 位车友，去车队管理`}
+        aria-label={`${n} 位车友${seats ? `、${seats} 个空位` : ''}，去车队管理`}
         className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md bg-accent-soft px-1 text-[11px] whitespace-nowrap text-accent-strong transition-colors hover:bg-accent/20"
       >
-        <CarFront className="size-3" />车友 {n}
+        <CarFront className="size-3" />车友 {n}{seats > 0 && <span className="text-info">+{seats} 空</span>}
       </Link>
     </Tip>
   )
@@ -110,7 +111,7 @@ export function CarpoolBadge({ sub }: { sub: Subscription }) {
 /** 名称旁的小标记：车友、家庭成员、备注、组合、试用/取消截止 */
 export function Marks({ sub, bundleName, compact }: { sub: Subscription; bundleName?: string; compact?: boolean }) {
   const marks: ReactNode[] = []
-  if ((sub.member_count ?? 0) > 0) marks.push(<CarpoolBadge key="car" sub={sub} />)
+  if ((sub.member_count ?? 0) > 0 || (sub.vacant_count ?? 0) > 0) marks.push(<CarpoolBadge key="car" sub={sub} />)
   const fam = sub.family_members || []
   if (fam.length) {
     marks.push(

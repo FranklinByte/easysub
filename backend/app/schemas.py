@@ -246,6 +246,7 @@ class SubscriptionOut(BaseModel):
     # 派生字段
     amount_in_base: float | None = None
     member_count: int = 0   # 在车的车友数（本 fork）
+    vacant_count: int = 0   # 空位数（本 fork）
 
 
 # ---------- Bundle ----------
@@ -317,6 +318,7 @@ class ShareMemberIn(BaseModel):
     joined_on: date | None = None
     remind_days_before: str = Field(default="3,1,0", max_length=64)
     is_active: bool = True
+    vacant: bool = False                                      # 空位：还没人上车，不提醒、不计入应收
     notes: str | None = None
     sort: int = 0
 
@@ -332,6 +334,7 @@ class ShareMemberUpdate(BaseModel):
     joined_on: date | None = None
     remind_days_before: str | None = Field(default=None, max_length=64)
     is_active: bool | None = None
+    vacant: bool | None = None
     notes: str | None = None
     sort: int | None = None
 
@@ -351,6 +354,7 @@ class ShareMemberOut(BaseModel):
     joined_on: date | None
     remind_days_before: str
     is_active: bool
+    vacant: bool = False
     notes: str | None
     sort: int
     created_at: datetime

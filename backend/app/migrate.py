@@ -56,6 +56,8 @@ _COLUMNS = [
     ("subscriptions", "grace_days", "INTEGER NULL"),
     ("subscriptions", "balance", "DOUBLE NULL"),
     ("subscriptions", "balance_on", "DATE NULL"),
+    # 本 fork 2.1.4-local.5：车队空位
+    ("share_members", "vacant", "TINYINT(1) NOT NULL DEFAULT 0"),
 ]
 
 

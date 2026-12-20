@@ -92,7 +92,9 @@ def create_member(
     data = payload.model_dump()
     data["name"] = data["name"].strip()
     data["currency"] = (data.get("currency") or sub.currency or user.base_currency).strip().upper()
-    if data.get("next_due_date") is None:
+    if data.get("vacant"):
+        data["next_due_date"] = None  # 空位没有缴费日，有人上车时再填
+    elif data.get("next_due_date") is None:
         data["next_due_date"] = sub.next_renewal_date
     due = data["next_due_date"]
     data["billing_anchor_day"] = initial_anchor(data["cycle"], due, due) if due else None
@@ -120,9 +122,11 @@ def update_member(
     if "currency" in changes:
         changes["currency"] = (changes["currency"] or m.currency).strip().upper()
     for k, v in changes.items():
-        if k in ("name", "amount", "cycle", "cycle_count", "remind_days_before", "is_active", "sort") and v is None:
+        if k in ("name", "amount", "cycle", "cycle_count", "remind_days_before", "is_active", "vacant", "sort") and v is None:
             continue  # 这些列不允许为空，传 null 视为不改
         setattr(m, k, v)
+    if m.vacant:
+        m.next_due_date = None  # 变回空位：不再有缴费日
     if "next_due_date" in changes or "cycle" in changes:
         m.billing_anchor_day = initial_anchor(m.cycle, m.next_due_date, m.next_due_date) if m.next_due_date else None
     db.commit()
@@ -148,6 +152,8 @@ def pay_member(
     db: Session = Depends(get_db),
 ):
     m = _own_member(db, user, member_id)
+    if m.vacant:
+        raise HTTPException(400, "这是空位，还没人上车，先把车友信息填上")
     payload = payload or SharePayIn()
     if payload.mode not in ("due", "today"):
         raise HTTPException(422, "mode 只能是 due 或 today")

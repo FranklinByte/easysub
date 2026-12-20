@@ -127,10 +127,12 @@ export interface Subscription {
   amount_in_base?: number | null
   /** 在车的车友数（本 fork） */
   member_count?: number
+  /** 空位数（本 fork） */
+  vacant_count?: number
 }
 
 /** 新建/修改订阅时提交的字段 */
-export type SubscriptionInput = Partial<Omit<Subscription, 'id' | 'created_at' | 'sort' | 'amount_in_base' | 'member_count'>> & { name?: string }
+export type SubscriptionInput = Partial<Omit<Subscription, 'id' | 'created_at' | 'sort' | 'amount_in_base' | 'member_count' | 'vacant_count'>> & { name?: string }
 
 // ---------- 保号卡与保号记录，本 fork 新增，接口见 backend/app/routers/keeps.py ----------
 export type KeepAction = 'topup' | 'sms' | 'call' | 'data' | 'spend' | 'other'
@@ -183,6 +185,8 @@ export interface ShareMember {
   remind_days_before: string
   /** false = 已下车 */
   is_active: boolean
+  /** true = 空位：车位定好了价，还没人上车（没有缴费日、不提醒、不计入应收） */
+  vacant: boolean
   notes: string | null
   sort: number
   created_at: string
@@ -205,6 +209,7 @@ export interface ShareMemberInput {
   joined_on?: string | null
   remind_days_before?: string
   is_active?: boolean
+  vacant?: boolean
   notes?: string | null
   sort?: number
 }

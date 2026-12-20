@@ -194,7 +194,7 @@ def run_member_reminders(retry_only=False) -> dict:
     db = database.SessionLocal()
     try:
         members = db.scalars(select(ShareMember).where(
-            ShareMember.is_active.is_(True), ShareMember.next_due_date.is_not(None)
+            ShareMember.is_active.is_(True), ShareMember.vacant.is_(False), ShareMember.next_due_date.is_not(None)
         )).all()
         for m in members:
             sub = m.subscription

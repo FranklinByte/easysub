@@ -57,6 +57,7 @@ export default function CarpoolPage() {
   }
 
   const openAdd = (sub: Subscription) => setMemberForm({ key: Date.now(), target: { mode: 'create', sub } })
+  const openAddVacant = (sub: Subscription) => setMemberForm({ key: Date.now(), target: { mode: 'create', sub, vacant: true } })
   const openEdit = (member: ShareMember, sub: Subscription) => setMemberForm({ key: Date.now(), target: { mode: 'edit', sub, member } })
 
   // ---------- /carpool?sub=<id>：滚到这个母号并高亮；还没有车友的订阅直接打开「添加车友」 ----------
@@ -105,7 +106,12 @@ export default function CarpoolPage() {
   }
 
   const remove = async (m: ShareMember) => {
-    const ok = await confirm({
+    const ok = await confirm(m.vacant && !m.payment_count ? {
+      title: '删除这个空位？',
+      desc: `车队里会少一个 ${money(m.amount, m.currency)}${cycleSuffix(m.cycle, m.cycle_count)} 的车位。`,
+      confirmText: '删除',
+      danger: true,
+    } : {
       title: `删除车友「${m.name}」？`,
       desc: m.payment_count
         ? `这位车友的 ${m.payment_count} 笔收款记录也会一起删除，无法恢复。只是不再合租的话，用「下车」就好，记录会保留。`
@@ -116,7 +122,7 @@ export default function CarpoolPage() {
     if (!ok) return
     try {
       await api.del(`/api/members/${m.id}`)
-      toast.success(`已删除车友「${m.name}」`)
+      toast.success(m.vacant ? '已删除空位' : `已删除车友「${m.name}」`)
     } catch (e) {
       toast.error(e instanceof Error ? e.message : '删除失败')
     } finally {
@@ -130,6 +136,7 @@ export default function CarpoolPage() {
     onEdit: openEdit,
     onToggle: (m) => setActive(m, !m.is_active),
     onDelete: remove,
+    onFill: (member, sub) => setMemberForm({ key: Date.now(), target: { mode: 'edit', sub, member, fill: true } }),
   }
 
   const loading = subsQ.isLoading || membersQ.isLoading
@@ -179,7 +186,8 @@ export default function CarpoolPage() {
           {/* 统计 */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <StatCard label="母号" value={stats.fleets} icon={<CarFront />} hint={stats.monthlyCost > 0 ? `每月成本约 ${money(Math.round(stats.monthlyCost), base)}` : undefined} />
-            <StatCard label="在车车友" value={stats.activeMembers} icon={<UsersRound />} tone="info" hint={stats.offMembers ? `另有 ${stats.offMembers} 位已下车` : '全部在车'} />
+            <StatCard label="在车车友" value={stats.activeMembers} icon={<UsersRound />} tone="info"
+              hint={[stats.vacantSeats ? `${stats.vacantSeats} 个空位` : '', stats.offMembers ? `${stats.offMembers} 位已下车` : ''].filter(Boolean).join('，') || '全部在车'} />
             <StatCard
               label="本月应收"
               value={money(stats.monthlyIncome, base)}
@@ -200,7 +208,7 @@ export default function CarpoolPage() {
 
           <div className="mt-6 space-y-5">
             {fleets.map((f) => (
-              <FleetCard key={f.sub.id} fleet={f} base={base} highlight={highlight === f.sub.id} h={h} onRenew={setRenewing} onAdd={openAdd} />
+              <FleetCard key={f.sub.id} fleet={f} base={base} highlight={highlight === f.sub.id} h={h} onRenew={setRenewing} onAdd={openAdd} onAddVacant={openAddVacant} />
             ))}
           </div>
         </>

@@ -19,7 +19,7 @@ function sub(over: Partial<Subscription> = {}): Subscription {
 function member(over: Partial<ShareMember> = {}): ShareMember {
   return {
     id: 1, subscription_id: 1, name: '老张', contact: null, amount: 200, currency: 'CNY', cycle: 'month', cycle_count: 1,
-    next_due_date: '2026-12-22', billing_anchor_day: 22, joined_on: null, remind_days_before: '3,1,0', is_active: true,
+    next_due_date: '2026-12-22', billing_anchor_day: 22, joined_on: null, remind_days_before: '3,1,0', is_active: true, vacant: false,
     notes: null, sort: 0, created_at: '2026-12-01T00:00:00', amount_in_base: 200, total_paid_in_base: 0, payment_count: 0, last_paid_on: null,
     ...over,
   }

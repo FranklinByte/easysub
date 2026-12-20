@@ -236,6 +236,7 @@ class ShareMember(Base):
     joined_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     remind_days_before: Mapped[str] = mapped_column(String(64), default="3,1,0")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)            # False = 已下车
+    vacant: Mapped[bool] = mapped_column(Boolean, default=False)              # True = 空位：车位定好了价，还没人上车
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     sort: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

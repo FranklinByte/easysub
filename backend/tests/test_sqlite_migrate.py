@@ -10,6 +10,7 @@ class SQLiteMigrationTests(unittest.TestCase):
             with engine.begin() as conn:
                 conn.execute(text('create table subscriptions (id integer primary key, name text)'))
                 conn.execute(text('create table users (id integer primary key, username text)'))
+                conn.execute(text('create table share_members (id integer primary key, name text)'))  # 本 fork 2.1.4-local.2 的表
                 conn.execute(text("insert into subscriptions values (1, '旧数据')"))
             run_migrations(engine)
             run_migrations(engine)

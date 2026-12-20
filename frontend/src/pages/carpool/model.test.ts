@@ -24,7 +24,7 @@ function sub(over: Partial<Subscription> = {}): Subscription {
 function member(over: Partial<ShareMember> = {}): ShareMember {
   return {
     id: 1, subscription_id: 1, name: '老张', contact: null, amount: 200, currency: 'CNY', cycle: 'month', cycle_count: 1,
-    next_due_date: '2027-01-10', billing_anchor_day: 10, joined_on: null, remind_days_before: '3,1,0', is_active: true,
+    next_due_date: '2027-01-10', billing_anchor_day: 10, joined_on: null, remind_days_before: '3,1,0', is_active: true, vacant: false,
     notes: null, sort: 0, created_at: '2026-12-01T00:00:00', amount_in_base: 200, total_paid_in_base: 0, payment_count: 0, last_paid_on: null,
     ...over,
   }
@@ -109,6 +109,21 @@ describe('buildFleets / carpoolStats', () => {
     const list = pendingMembers(members, subs, TODAY)
     expect(list.map((x) => x.member.name)).toEqual(['甲', '丁'])
     expect(list[1].sub.name).toBe('B')
+  })
+
+  it('空位：排在在车车友后面，不算在车、不算应收，单独算坐满后能多收多少', () => {
+    const withSeats = [
+      ...members,
+      member({ id: 6, subscription_id: 2, name: '空位', vacant: true, amount: 100, amount_in_base: 100, next_due_date: null }),
+      member({ id: 7, subscription_id: 2, name: '空位', vacant: true, amount: 100, amount_in_base: 100, next_due_date: null, sort: -5 }),
+    ]
+    const b = buildFleets(subs, withSeats, 'CNY').find((f) => f.sub.id === 2)!
+    expect(b.members.map((m) => m.id)).toEqual([4, 7, 6])
+    expect([b.active.length, b.vacant.length, b.income, b.potential]).toEqual([1, 2, 400, 200])
+    const s = carpoolStats(buildFleets(subs, withSeats, 'CNY'), 'CNY', TODAY)
+    expect(s).toMatchObject({ activeMembers: 4, vacantSeats: 2, vacantIncome: 200, monthlyIncome: 760 })
+    expect(memberStatus({ is_active: true, vacant: true, next_due_date: null }, TODAY)).toBe('vacant')
+    expect(pendingMembers(withSeats, subs, TODAY).map((x) => x.member.id)).toEqual([1, 4])
   })
 
   it('新建车队只能选还没有车友的订阅，启用的周期订阅在前', () => {
