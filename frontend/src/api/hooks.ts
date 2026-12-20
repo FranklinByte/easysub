@@ -1,0 +1,53 @@
+// 各页面共用的数据查询。页面专属的接口直接在页面里用 useQuery/useMutation + api 调用即可。
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { api } from './client'
+import type { Bundle, Category, Currency, Dashboard, PaymentMethod, Subscription, User } from './types'
+
+export const qk = {
+  me: ['me'] as const,
+  subscriptions: ['subscriptions'] as const,
+  categories: ['categories'] as const,
+  paymentMethods: ['payment-methods'] as const,
+  currencies: ['currencies'] as const,
+  bundles: ['bundles'] as const,
+  dashboard: ['dashboard'] as const,
+}
+
+export function useMe(enabled = true) {
+  return useQuery({ queryKey: qk.me, queryFn: () => api.get<User>('/api/auth/me'), enabled, staleTime: 60_000 })
+}
+
+export function useSubscriptions() {
+  return useQuery({ queryKey: qk.subscriptions, queryFn: () => api.get<Subscription[]>('/api/subscriptions') })
+}
+
+export function useCategories() {
+  return useQuery({ queryKey: qk.categories, queryFn: () => api.get<Category[]>('/api/categories'), staleTime: 5 * 60_000 })
+}
+
+export function usePaymentMethods() {
+  return useQuery({ queryKey: qk.paymentMethods, queryFn: () => api.get<PaymentMethod[]>('/api/payment-methods'), staleTime: 5 * 60_000 })
+}
+
+export function useCurrencies() {
+  return useQuery({ queryKey: qk.currencies, queryFn: () => api.get<Currency[]>('/api/currencies'), staleTime: 10 * 60_000 })
+}
+
+export function useBundles() {
+  return useQuery({ queryKey: qk.bundles, queryFn: () => api.get<Bundle[]>('/api/bundles'), staleTime: 5 * 60_000 })
+}
+
+export function useDashboard() {
+  return useQuery({ queryKey: qk.dashboard, queryFn: () => api.get<Dashboard>('/api/dashboard') })
+}
+
+/** 订阅有增删改后，刷新所有依赖订阅数据的查询 */
+export function useInvalidateSubscriptionData() {
+  const qc = useQueryClient()
+  return () => {
+    qc.invalidateQueries({ queryKey: qk.subscriptions })
+    qc.invalidateQueries({ queryKey: qk.dashboard })
+    qc.invalidateQueries({ queryKey: ['reports'] })
+    qc.invalidateQueries({ queryKey: ['calendar'] })
+  }
+}

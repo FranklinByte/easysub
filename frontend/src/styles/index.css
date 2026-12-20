@@ -1,0 +1,98 @@
+@import "tailwindcss";
+@import "@fontsource-variable/onest";
+
+/* =========================================================================
+   省心订阅 · 深色仪表盘设计系统
+   - 只有一套深色主题。所有颜色都从这里的变量来，页面里不要写死色值。
+   - 状态色语义固定：ok 充裕 / soon 即将到期 / late 已过期 / info 提示。
+   - Tailwind 工具类直接可用：bg-surface、text-muted、border-line、text-ok……
+   ========================================================================= */
+
+@theme {
+  --color-bg: #0b0d12;
+  --color-surface: #12151c;
+  --color-surface-2: #181c25;
+  --color-surface-3: #1f2430;
+  --color-line: #252b38;
+  --color-line-strong: #343c4d;
+
+  --color-fg: #e7e9ef;
+  --color-soft: #b4bac8;
+  --color-muted: #8a91a3;
+  --color-faint: #5d6477;
+
+  --color-accent: #10b981;
+  --color-accent-strong: #34d399;
+  --color-accent-soft: rgb(16 185 129 / 0.14);
+  --color-on-accent: #04130d;
+
+  --color-ok: #34d399;
+  --color-ok-soft: rgb(52 211 153 / 0.12);
+  --color-soon: #fbbf24;
+  --color-soon-soft: rgb(251 191 36 / 0.12);
+  --color-late: #fb7185;
+  --color-late-soft: rgb(251 113 133 / 0.12);
+  --color-info: #60a5fa;
+  --color-info-soft: rgb(96 165 250 / 0.12);
+
+  /* 图表分类色：按顺序取用，不要循环、不要自己生成新色（已在 #12151c 底色上通过色觉校验）。
+     排序条形图、进度条这类单一数据用 accent 一个颜色即可。 */
+  --color-series-1: #338ced;
+  --color-series-2: #e76624;
+  --color-series-3: #00a888;
+  --color-series-4: #d28e05;
+  --color-series-5: #e24d8b;
+  --color-series-6: #0aac23;
+  --color-series-7: #9887ef;
+  --color-series-8: #eb6263;
+
+  --font-sans: "Onest Variable", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "SFMono-Regular", Consolas, ui-monospace, monospace;
+
+  --radius-card: 16px;
+  --radius-ctl: 10px;
+
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -18px rgb(0 0 0 / 0.7);
+  --shadow-pop: 0 20px 48px -12px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.06);
+
+  --animate-fade-in: fade-in 0.18s ease-out;
+  --animate-pop-in: pop-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-bg);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgb(16 185 129 / 0.06), transparent 60%),
+      var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: rgb(16 185 129 / 0.35); }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  input, select, textarea, button { font: inherit; color: inherit; }
+  /* 数字统一用等宽数字，金额和日期对齐更整齐 */
+  .num { font-variant-numeric: tabular-nums; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--color-line-strong); border-radius: 8px; border: 2px solid var(--color-bg); }
+  ::-webkit-scrollbar-track { background: transparent; }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.75); cursor: pointer; }
+}
