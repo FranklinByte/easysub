@@ -1,5 +1,5 @@
 import {
-  BarChart3, Bell, CalendarDays, CarFront, LayoutDashboard, ListChecks, LogOut, MoreHorizontal, ScrollText, Settings, ShieldAlert, Users,
+  BarChart3, Bell, CalendarDays, CarFront, LayoutDashboard, ListChecks, LogOut, MoreHorizontal, ScrollText, Settings, ShieldAlert, Smartphone, Users,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
@@ -13,6 +13,7 @@ const NAV: NavItem[] = [
   { to: '/dashboard', label: '仪表盘', icon: <LayoutDashboard />, tab: true },
   { to: '/subscriptions', label: '订阅', icon: <ListChecks />, tab: true },
   { to: '/carpool', label: '车队', icon: <CarFront />, tab: true },
+  { to: '/sims', label: '保号', icon: <Smartphone />, tab: true },
   { to: '/calendar', label: '日历', icon: <CalendarDays />, tab: true },
   { to: '/reports', label: '报表', icon: <BarChart3 /> },
   { to: '/notifications', label: '通知', icon: <Bell /> },
@@ -99,7 +100,7 @@ export function AppShell() {
       </main>
 
       {/* 手机底部标签栏 */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden" aria-label="底部导航">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden" aria-label="底部导航">
         {items.filter((i) => i.tab).map((it) => (
           <NavLink key={it.to} to={it.to} className={({ isActive }) => cn('flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] [&>svg]:size-5', isActive ? 'text-accent-strong' : 'text-muted')}>
             {it.icon}

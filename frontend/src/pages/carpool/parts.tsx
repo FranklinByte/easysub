@@ -37,7 +37,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
 }
 
 /** 提前提醒天数：常用天数点选 + 自定义 */
-export function RemindChips({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
+export function RemindChips({ value, onChange, presets = MEMBER_REMIND_PRESETS }: { value: number[]; onChange: (v: number[]) => void; presets?: number[] }) {
   const [custom, setCustom] = useState('')
   const set = new Set(value)
   const toggle = (n: number) => {
@@ -53,7 +53,7 @@ export function RemindChips({ value, onChange }: { value: number[]; onChange: (v
       setCustom('')
     }
   }
-  const chips = [...new Set([...MEMBER_REMIND_PRESETS, ...value])].sort((a, b) => b - a)
+  const chips = [...new Set([...presets, ...value])].sort((a, b) => b - a)
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {chips.map((n) => {

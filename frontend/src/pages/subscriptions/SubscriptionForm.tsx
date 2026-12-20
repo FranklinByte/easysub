@@ -1,9 +1,10 @@
 // 新建 / 编辑订阅
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  AlertTriangle, Bell, CalendarRange, ChevronDown, CreditCard, Info, Server, SlidersHorizontal, Trash2, WandSparkles,
+  AlertTriangle, Bell, CalendarRange, ChevronDown, CreditCard, Info, Server, SlidersHorizontal, Smartphone, Trash2, WandSparkles,
 } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import { qk, useBundles, useCategories, useCurrencies, useInvalidateSubscriptionData, usePaymentMethods, useSubscriptions } from '@/api/hooks'
@@ -171,6 +172,12 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
       }
     >
       <form ref={bodyRef} onSubmit={(e) => { e.preventDefault(); submit() }} className="space-y-5" noValidate>
+        {target.mode === 'edit' && target.sub.keep_action && (
+          <Link to={`/sims?sim=${target.sub.id}`} className="flex items-center gap-2 rounded-xl border border-info/30 bg-info-soft px-3 py-2.5 text-[12.5px] text-info hover:border-info/50">
+            <Smartphone className="size-4 shrink-0" />
+            <span>这是一张保号卡：号码、保号方法、宽限期和余额在「保号」页编辑，点这里过去</span>
+          </Link>
+        )}
         {/* ---------- 基本信息 ---------- */}
         <Section icon={<Info />} title="基本信息">
           <div className="flex items-start gap-3">

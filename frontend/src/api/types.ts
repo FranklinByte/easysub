@@ -85,6 +85,19 @@ export interface Subscription {
   country: string | null
   /** 订阅时间：用户手动填写的开通日期，续费不会改动（本 fork） */
   subscribed_on: string | null
+  /** 保号卡（本 fork）：号码 */
+  phone_number?: string | null
+  /** 保号方式；有值 = 这条订阅是一张保号卡。截止日 = next_renewal_date，每次延长 = cycle × cycle_count，每次费用 = amount */
+  keep_action?: KeepAction | null
+  /** 具体怎么做，例如「发 1 条短信到任意号码」 */
+  keep_detail?: string | null
+  /** 延期起算：today 从操作当天起算 / due 从原截止日顺延 */
+  keep_from?: KeepFrom | null
+  /** 过期后多少天号码会被回收 */
+  grace_days?: number | null
+  /** 卡内余额（手填，币种同 currency） */
+  balance?: number | null
+  balance_on?: string | null
   category_id: number | null
   payment_method_id: number | null
   bundle_id: number | null
@@ -117,7 +130,38 @@ export interface Subscription {
 }
 
 /** 新建/修改订阅时提交的字段 */
-export type SubscriptionInput = Partial<Omit<Subscription, 'id' | 'created_at' | 'last_renewed_at' | 'sort' | 'amount_in_base' | 'member_count'>> & { name?: string }
+export type SubscriptionInput = Partial<Omit<Subscription, 'id' | 'created_at' | 'sort' | 'amount_in_base' | 'member_count'>> & { name?: string }
+
+// ---------- 保号卡与保号记录，本 fork 新增，接口见 backend/app/routers/keeps.py ----------
+export type KeepAction = 'topup' | 'sms' | 'call' | 'data' | 'spend' | 'other'
+export type KeepFrom = 'today' | 'due'
+
+export interface KeepLog {
+  id: number
+  subscription_id: number
+  done_on: string
+  action: KeepAction | null
+  amount: number
+  currency: string
+  prev_due: string | null
+  new_due: string | null
+  /** 保号后的余额（当时填了才有） */
+  balance: number | null
+  note: string | null
+  created_at: string
+}
+
+export interface KeepInput {
+  /** 哪天做的，默认今天 */
+  done_on?: string
+  /** 默认按卡片的 keep_from */
+  mode?: KeepFrom
+  /** 默认按每次费用 */
+  amount?: number
+  /** 填了就更新卡内余额 */
+  balance?: number | null
+  note?: string
+}
 
 // ---------- 车友（合租成员）与收款记录，本 fork 新增，接口见 backend/app/routers/shares.py ----------
 export interface ShareMember {
