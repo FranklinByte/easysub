@@ -100,7 +100,7 @@ export function Menu({ trigger, items, align = 'end' }: { trigger: ReactNode; it
     <RDropdown.Root modal={false}>
       <RDropdown.Trigger asChild>{trigger}</RDropdown.Trigger>
       <RDropdown.Portal>
-        <RDropdown.Content align={align} sideOffset={6} className="z-50 min-w-40 rounded-xl border border-line bg-surface-2 p-1 shadow-[var(--shadow-pop)] data-[state=open]:animate-fade-in">
+        <RDropdown.Content align={align} sideOffset={6} collisionPadding={8} className="z-50 max-h-[min(60vh,var(--radix-dropdown-menu-content-available-height))] min-w-40 overflow-y-auto rounded-xl border border-line bg-surface-2 p-1 shadow-[var(--shadow-pop)] data-[state=open]:animate-fade-in">
           {items.map((it, i) =>
             it === 'sep' ? (
               <RDropdown.Separator key={i} className="my-1 h-px bg-line" />

@@ -80,7 +80,7 @@ export default function DashboardPage() {
       </div>
 
       {/* 统计卡片 */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {loading ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[118px] rounded-2xl" />) : (
           <>
             <StatCard label="月均支出" value={money(dash.data?.month_spend, base)} hint={`按当前汇率折算 · 一年约 ${money(dash.data?.year_spend, base, { compact: true })}`} icon={<Wallet />} />
@@ -256,7 +256,7 @@ function BudgetCard({ spent, budget, base, loading }: { spent: number; budget: n
       <Card className="p-5">
         <div className="text-[15px] font-semibold text-fg">月度预算</div>
         <p className="mt-1 text-[13px] text-muted">设置一个每月订阅预算，超支时这里会提醒你。</p>
-        <Link to="/settings"><Button size="sm" className="mt-3">去设置</Button></Link>
+        <Link to="/settings?tab=preferences"><Button size="sm" className="mt-3">去设置</Button></Link>
       </Card>
     )
   }

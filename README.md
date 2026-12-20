@@ -1,3 +1,5 @@
+> **本仓库是 [suyijun8182/easysub](https://github.com/suyijun8182/easysub) 的 fork**：前端用 React 重写成深色仪表盘界面，只保留中文。与上游的差异和构建方式见 [LOCAL.md](LOCAL.md)。以下为上游 README 原文。
+
 <div align="center">
 
 # 省心订阅 EasySub

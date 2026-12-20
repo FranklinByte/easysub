@@ -156,7 +156,8 @@ export const api = {
   post: <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body: body ?? {} }),
   put: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PUT', body: body ?? {} }),
   patch: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PATCH', body: body ?? {} }),
-  del: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
+  /** 部分删除接口需要请求体（例如删订阅要带 { password }） */
+  del: <T>(path: string, body?: unknown) => request<T>(path, { method: 'DELETE', body }),
 }
 
 /** 带登录令牌下载文件（CSV、备份等） */

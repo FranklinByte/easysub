@@ -1,6 +1,6 @@
 # 前端（React 重写版）
 
-本 fork 的前端用 React 19 + TypeScript + Vite + Tailwind CSS 4 重写，替换了上游的 Vue 前端（旧代码暂存在 `../frontend-vue/` 供对照，发布前删除）。后端（`../backend/`）不改，所有功能都通过 `/api` 接口实现，接口文档在后端的 `/docs`。
+本 fork 的前端用 React 19 + TypeScript + Vite + Tailwind CSS 4 重写，替换了上游的 Vue 前端（需要对照旧实现时看上游仓库）。后端（`../backend/`）不改，所有功能都通过 `/api` 接口实现，接口文档在后端的 `/docs`。
 
 ## 开发
 

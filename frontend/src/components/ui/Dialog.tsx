@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useRef, useState, type ReactNod
 import { cn } from '@/lib/cn'
 import { Button } from './Button'
 
-export function Dialog({ open, onOpenChange, title, desc, children, footer, size = 'md', className }: {
+export function Dialog({ open, onOpenChange, title, desc, children, footer, size = 'md', className, onEscapeKeyDown }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: ReactNode
@@ -13,6 +13,8 @@ export function Dialog({ open, onOpenChange, title, desc, children, footer, size
   footer?: ReactNode
   size?: 'sm' | 'md' | 'lg' | 'xl'
   className?: string
+  /** 按 Esc 时先调用；调用 e.preventDefault() 可以阻止关闭弹窗（例如先收起弹窗里的下拉建议） */
+  onEscapeKeyDown?: (e: KeyboardEvent) => void
 }) {
   const width = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' }[size]
   return (
@@ -20,7 +22,7 @@ export function Dialog({ open, onOpenChange, title, desc, children, footer, size
       <RDialog.Portal>
         <RDialog.Overlay className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
         <RDialog.Content
-          aria-describedby={desc ? undefined : undefined}
+          onEscapeKeyDown={onEscapeKeyDown}
           className={cn(
             'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full flex-col rounded-t-2xl border border-line bg-surface shadow-[var(--shadow-pop)]',
             'sm:inset-x-4 sm:top-[6vh] sm:bottom-auto sm:max-h-[88dvh] sm:rounded-2xl data-[state=open]:animate-pop-in',

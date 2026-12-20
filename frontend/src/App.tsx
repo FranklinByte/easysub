@@ -1,9 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as RTooltip from '@radix-ui/react-tooltip'
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { Toaster } from 'sonner'
-import { ApiError } from '@/api/client'
+import { ApiError, api } from '@/api/client'
 import { useCurrencies } from '@/api/hooks'
 import { AuthProvider, useAuth } from '@/auth/AuthContext'
 import { AppShell } from '@/components/layout/AppShell'
@@ -56,12 +56,34 @@ function RequireAdmin({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
-/** 拿到货币列表后登记货币符号，金额格式化时用 */
+/** 拿到货币列表后登记货币符号，金额格式化时用；登录后让后端在汇率过期时刷新一次（和旧版一样） */
 function CurrencySymbols() {
   const { loggedIn } = useAuth()
   const q = useCurrencies()
+  const qc = useQueryClient()
   useEffect(() => { if (loggedIn && q.data) setCurrencySymbols(q.data) }, [loggedIn, q.data])
+  useEffect(() => {
+    if (!loggedIn) return
+    api.post<{ refreshed?: boolean }>('/api/currencies/rates/auto-refresh')
+      .then((r) => { if (r?.refreshed) qc.invalidateQueries() })
+      .catch(() => {})
+  }, [loggedIn, qc])
   return null
+}
+
+/** 数据库还没配置（首次安装、且磁盘上没有配置文件）时，把除 /setup 以外的页面都引到安装向导 */
+function SetupGate({ children }: { children: ReactNode }) {
+  const loc = useLocation()
+  const q = useQuery({
+    queryKey: ['setup-status'],
+    queryFn: () => api.get<{ configured: boolean; config_present: boolean }>('/api/setup/status'),
+    staleTime: Infinity,
+    retry: 1,
+  })
+  if (loc.pathname !== '/setup' && q.data && !q.data.configured && !q.data.config_present) {
+    return <Navigate to="/setup" replace />
+  }
+  return <>{children}</>
 }
 
 export default function App() {
@@ -72,6 +94,7 @@ export default function App() {
           <AuthProvider>
             <ConfirmProvider>
               <Suspense fallback={<div className="p-8"><PageFallback /></div>}>
+                <SetupGate>
                 <Routes>
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/setup" element={<Setup />} />
@@ -88,6 +111,7 @@ export default function App() {
                   </Route>
                   <Route path="*" element={<Navigate to="/dashboard" replace />} />
                 </Routes>
+                </SetupGate>
               </Suspense>
             </ConfirmProvider>
           </AuthProvider>

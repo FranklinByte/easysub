@@ -37,14 +37,14 @@ export function StatCard({ label, value, hint, icon, tone = 'default', className
     late: 'bg-late-soft text-late', info: 'bg-info-soft text-info',
   }[tone]
   return (
-    <Card className={cn('relative overflow-hidden p-5', className)}>
+    <Card className={cn('relative overflow-hidden p-4 sm:p-5', className)}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-[13px] text-muted">{label}</div>
-          <div className={cn('num mt-2 truncate text-[26px] leading-none font-semibold tracking-tight', toneText)}>{value}</div>
-          {hint && <div className="mt-2 text-[12px] text-faint">{hint}</div>}
+          <div className={cn('num mt-2 truncate text-[22px] leading-none font-semibold tracking-tight sm:text-[26px]', toneText)}>{value}</div>
+          {hint && <div className="mt-2 line-clamp-2 text-[12px] text-faint">{hint}</div>}
         </div>
-        {icon && <div className={cn('grid size-10 shrink-0 place-items-center rounded-xl [&>svg]:size-5', toneIcon)}>{icon}</div>}
+        {icon && <div className={cn('hidden size-10 shrink-0 place-items-center rounded-xl sm:grid [&>svg]:size-5', toneIcon)}>{icon}</div>}
       </div>
     </Card>
   )
