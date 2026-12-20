@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from app import activity, database
 from app.config import settings
+from app.countries import country_name
 from app.models import Category, NotificationLog, PaymentMethod, ShareMember, Subscription, User
 from app.services import exchange, notify
 from app.services.relations import visible_to
@@ -97,6 +98,16 @@ def run_reminder_scan(retry_only=False) -> dict:
             # 免打扰时段：非紧急（>=2 天）提醒暂缓，紧急（今天/明天）仍照常发；
             # 暂缓的提醒不写已发记录，次日扫描会再次评估。
             if days_left >= 2 and notify.in_quiet_hours(user):
+                continue
+            if sub.keep_action:
+                # 本 fork：保号卡单独的提醒节奏和文案（过期后宽限期内也会提醒）
+                code = _keep_reminder_code(days_left, sub.remind_days_before, sub.grace_days)
+                if code is not None:
+                    text_md = _build_keep_text(db, sub, user, days_left)
+                    ok, err = _send_event(db, sub, user, code, _keep_subject(sub, days_left),
+                        notify._strip_md(text_md), text_md=text_md, retry_only=retry_only)
+                    sent += ok
+                    failed += err
                 continue
             for n in _parse_days(sub.remind_days_before):
                 if days_left == n:
@@ -218,6 +229,85 @@ def run_member_reminders(retry_only=False) -> dict:
     finally:
         db.close()
     return {"sent": sent, "failed": failed}
+
+
+KEEP_DEFAULT_DAYS = "14,7,3,1,0"
+_KEEP_ACTION_CN = {"topup": "充值", "sms": "发短信", "call": "打电话", "data": "用流量", "spend": "消费一次", "other": "其它"}
+
+
+def _keep_reminder_code(days_left: int, remind_raw: str, grace_days: int | None) -> int | None:
+    """保号卡提醒节奏，返回 NotificationLog 事件代码（None = 今天不提醒）。
+
+    截止日前按卡片设置的天数（空则 14,7,3,1,0）；过期后第 1、3、7 天，之后每 7 天，再加宽限期最后一天，
+    一直到宽限期结束（没填宽限期按 30 天）。过期提醒的代码用 -(100 + 过期天数)，避开 -1/-2/-3 和车友的 -1000 段。
+    """
+    if days_left >= 0:
+        days = _parse_days(remind_raw) or _parse_days(KEEP_DEFAULT_DAYS)
+        return days_left if days_left in days else None
+    overdue = -days_left
+    limit = max(1, grace_days if grace_days is not None else 30)
+    if overdue > limit:
+        return None
+    if overdue in (1, 3, 7) or overdue % 7 == 0 or overdue == limit:
+        return -(100 + min(overdue, 899))
+    return None
+
+
+def _keep_subject(sub: Subscription, days_left: int) -> str:
+    if days_left > 0:
+        return f"保号提醒：{sub.name} 还有 {days_left} 天到期"
+    if days_left == 0:
+        return f"保号提醒：{sub.name} 今天到期"
+    return f"保号已过期：{sub.name} 已过期 {-days_left} 天"
+
+
+def _build_keep_text(db, sub: Subscription, user: User, days_left: int) -> str:
+    """保号卡提醒：截止日、要做什么、费用、每次延长多久、余额、宽限期。"""
+    unit = _CYCLE_CN.get(sub.cycle, sub.cycle)
+    extend = f"{sub.cycle_count or 1} {unit}"
+    extend += "（从操作当天起算）" if (sub.keep_from or "today") == "today" else "（从原截止日顺延）"
+    if days_left > 0:
+        head = f"📱 *保号提醒*｜还有 {days_left} 天到期"
+        when = f"还有 *{days_left}* 天"
+    elif days_left == 0:
+        head = "📱 *保号提醒*｜今天就是截止日"
+        when = "⚠️ *今天截止*"
+    else:
+        head = f"🚨 *保号已过期*｜已过期 {-days_left} 天"
+        when = f"⚠️ *已过期 {-days_left} 天*"
+
+    lines = [head, ""]
+    lines.append(f"📦 卡：*{_escape_md(sub.name)}*")
+    where = " · ".join(x for x in (country_name(sub.country), sub.vendor) if x)
+    if where:
+        lines.append(f"🌍 {_escape_md(where)}")
+    if sub.phone_number:
+        lines.append(f"☎️ 号码：{_escape_md(sub.phone_number)}")
+    lines.append(f"📅 截止：*{sub.next_renewal_date}*（{when}）")
+    action = _KEEP_ACTION_CN.get(sub.keep_action or "", "保号")
+    if sub.keep_detail:
+        action += f"：{sub.keep_detail}"
+    lines.append(f"✅ 怎么保号：{_escape_md(action)}")
+    if sub.amount:
+        in_base = exchange.convert(db, sub.amount, sub.currency, user.base_currency)
+        base_str = f"（≈ {in_base:.2f} {user.base_currency}）" if sub.currency != user.base_currency else ""
+        lines.append(f"💰 每次费用：*{sub.amount:g} {sub.currency}*{base_str}")
+    lines.append(f"⏩ 每次延长：{extend}")
+    if sub.balance is not None:
+        on = f"（{sub.balance_on} 更新）" if sub.balance_on else ""
+        lines.append(f"💳 余额：{sub.balance:g} {sub.currency}{on}")
+    if sub.grace_days is not None:
+        if days_left < 0:
+            left = sub.grace_days + days_left
+            lines.append(f"⏳ 宽限期：还剩 *{max(left, 0)}* 天，之后号码可能被回收" if left > 0
+                         else "⏳ 宽限期：*今天是最后一天*，之后号码可能被回收")
+        else:
+            lines.append(f"⏳ 宽限期：过期后 {sub.grace_days} 天号码会被回收")
+    if sub.remark:
+        lines.append(f"📝 备注：{_escape_md(sub.remark)}")
+    lines.append("")
+    lines.append("👉 做完后在「保号」页点「已保号」，截止日会自动顺延。")
+    return "\n".join(lines)
 
 
 def _card_expiring(mmyy: str, today: date) -> bool:

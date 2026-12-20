@@ -100,7 +100,26 @@ def main():
         dict(name="Spotify 家庭", amount=15, currency="CNY", cycle="month", category="音乐", pm="微信支付", next=d(28), start=d(28 - 30 * 30)),
         dict(name="iCloud+ 200G", amount=21, currency="CNY", cycle="month", category="云存储", pm="Apple Pay", next=d(9), start=d(9 - 30 * 26)),
         dict(name="example.com 域名", amount=10.44, currency="USD", cycle="year", category="域名", pm="信用卡", next=d(-6), start=d(-6 - 365)),
-        dict(name="联通保号卡", plan="8 元月租", amount=8, currency="CNY", cycle="month", category="电信运营商", pm="支付宝", next=d(4), start=d(4 - 30 * 40), remind="3,1"),
+        dict(name="联通保号卡", plan="8 元月租", amount=8, currency="CNY", cycle="month", category="电信运营商", pm="支付宝", next=d(4), start=d(4 - 30 * 40), remind="3,1",
+             country="CN", vendor="中国联通", phone="+86 186 0000 0000", keep="topup", keep_detail="每月 8 元月租，余额不足会停机", keep_from="due", balance=23.5, auto_renew=False),
+        # 保号卡（eSIM）：keep 有值 = 保号卡；kept = 历史保号（距今天数, 余额）
+        dict(name="英国 giffgaff", amount=0.06, currency="GBP", cycle="day", count=180, category="电信运营商", next=d(-160), start=d(-400),
+             country="GB", vendor="giffgaff", phone="+44 7700 900123", keep="sms", keep_detail="发 1 条短信到任意号码（6 个月内有一次消费即可）",
+             keep_from="today", grace=30, remind="14,7,3,1,0", auto_renew=False, kept=[(-171, 4.26)], notes="卡在备用机 Pixel 上"),
+        dict(name="香港 3HK 储值卡", amount=50, currency="HKD", cycle="month", count=6, category="电信运营商", next=d(-5), start=d(-185),
+             country="HK", vendor="3HK", phone="+852 5123 4567", keep="topup", keep_detail="充值 50 港币，有效期顺延 180 天", keep_from="due",
+             grace=60, remind="14,7,3,1,0", auto_renew=False, balance=12.3),
+        dict(name="日本 povo 2.0", amount=330, currency="JPY", cycle="day", count=180, category="电信运营商", next=d(42), start=d(-138),
+             country="JP", vendor="povo", phone="+81 70 1234 5678", keep="topup", keep_detail="买任意一个付费 topping（最便宜的 24 小时流量）",
+             keep_from="today", grace=0, remind="30,14,7,1", auto_renew=False, kept=[(-318, None), (-138, None)]),
+        dict(name="美国 Ultra Mobile PayGo", amount=3, currency="USD", cycle="month", count=1, category="电信运营商", next=d(12), start=d(-18),
+             country="US", vendor="Ultra Mobile", phone="+1 213 555 0147", keep="topup", keep_detail="每月 3 美元套餐自动扣费，保持余额 ≥ 3 美元",
+             keep_from="due", grace=30, remind="7,3,1", auto_renew=False, balance=7.1),
+        dict(name="泰国 AIS", amount=10, currency="THB", cycle="day", count=365, category="电信运营商", next=d(-80), start=d(-445),
+             country="TH", vendor="AIS", keep="topup", keep_detail="充值任意金额，有效期延长 365 天", keep_from="today", grace=60, auto_renew=False),
+        dict(name="新加坡 Singtel", amount=0, currency="SGD", cycle="day", count=180, category="电信运营商", next=d(120), start=d(-60),
+             country="SG", vendor="Singtel", keep="call", keep_detail="拨打任意号码接通即可", keep_from="today", grace=30, is_active=False,
+             auto_renew=False, notes="暂时不用了，先停提醒"),
         dict(name="京东 PLUS", amount=99, currency="CNY", cycle="year", category="会员", pm="微信支付", next=d(210), start=d(210 - 365)),
         dict(name="1Password 家庭", amount=59.88, currency="USD", cycle="year", category="软件", pm="信用卡", next=d(64), start=d(64 - 365), is_active=False,
              notes="已改用 Bitwarden，暂时停用"),
@@ -111,7 +130,7 @@ def main():
     for it in items:
         body = {
             "name": it["name"], "plan": it.get("plan"), "amount": it["amount"], "currency": it["currency"],
-            "billing_type": it.get("billing_type", "recurring"), "cycle": it.get("cycle", "month"), "cycle_count": 1,
+            "billing_type": it.get("billing_type", "recurring"), "cycle": it.get("cycle", "month"), "cycle_count": it.get("count", 1),
             "start_date": it.get("start"), "next_renewal_date": it.get("next"),
             "category_id": cats.get(it.get("category")), "payment_method_id": pms.get(it.get("pm")),
             "auto_renew": it.get("auto_renew", True), "is_active": it.get("is_active", True),
@@ -119,8 +138,12 @@ def main():
             "ipv4": it.get("ipv4"), "ipv6": it.get("ipv6"), "family_members": it.get("family"),
             "cancel_by": it.get("cancel_by"), "trial_end": it.get("trial_end"),
             "vendor": it.get("vendor"), "country": it.get("country"), "subscribed_on": it.get("subscribed"),
+            "phone_number": it.get("phone"), "keep_action": it.get("keep"), "keep_detail": it.get("keep_detail"),
+            "keep_from": it.get("keep_from"), "grace_days": it.get("grace"), "balance": it.get("balance"),
         }
         created = call("POST", "/api/subscriptions", body, token=tok)
+        for off, bal in it.get("kept", []):
+            call("POST", f"/api/subscriptions/{created['id']}/keep", {"done_on": d(off), "balance": bal}, token=tok)
         for m in it.get("members", []):
             member = call("POST", f"/api/subscriptions/{created['id']}/members", {
                 "name": m["name"], "contact": m.get("contact"), "amount": m["amount"], "currency": "CNY",

@@ -48,6 +48,14 @@ _COLUMNS = [
     ("subscriptions", "vendor", "VARCHAR(128) NULL"),
     ("subscriptions", "country", "VARCHAR(64) NULL"),
     ("subscriptions", "subscribed_on", "DATE NULL"),
+    # 本 fork 2.1.4-local.3：保号卡（保号记录表 keep_logs 由 create_all 新建）
+    ("subscriptions", "phone_number", "VARCHAR(32) NULL"),
+    ("subscriptions", "keep_action", "VARCHAR(16) NULL"),
+    ("subscriptions", "keep_detail", "VARCHAR(255) NULL"),
+    ("subscriptions", "keep_from", "VARCHAR(8) NULL"),
+    ("subscriptions", "grace_days", "INTEGER NULL"),
+    ("subscriptions", "balance", "DOUBLE NULL"),
+    ("subscriptions", "balance_on", "DATE NULL"),
 ]
 
 

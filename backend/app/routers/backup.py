@@ -21,7 +21,7 @@ from app.config import settings
 from app.billing import compute_next_renewal, initial_anchor
 from app.database import get_db
 from app.deps import get_admin_user, get_current_user
-from app.models import Bundle, Category, Currency, ExchangeRate, NotificationLog, PaymentMethod, SharePayment, ShareMember, Subscription, User, new_auth_version
+from app.models import Bundle, Category, Currency, ExchangeRate, KeepLog, NotificationLog, PaymentMethod, SharePayment, ShareMember, Subscription, User, new_auth_version
 from app.schemas import SubscriptionIn
 from app.security import hash_password
 from app.services import notify
@@ -46,6 +46,14 @@ def _sub_dict(s: Subscription, allowed: dict) -> dict:
         "vendor": s.vendor,
         "country": s.country,
         "subscribed_on": s.subscribed_on.isoformat() if s.subscribed_on else None,
+        "phone_number": s.phone_number,
+        "keep_action": s.keep_action,
+        "keep_detail": s.keep_detail,
+        "keep_from": s.keep_from,
+        "grace_days": s.grace_days,
+        "balance": s.balance,
+        "balance_on": s.balance_on.isoformat() if s.balance_on else None,
+        "keep_logs": [_keep_log_dict(k) for k in s.keep_logs],
         **{key: getattr(s, key) if getattr(s, key) in ids else None for key, ids in allowed.items()},
         "amount": s.amount,
         "currency": s.currency,
@@ -73,6 +81,14 @@ def _sub_dict(s: Subscription, allowed: dict) -> dict:
 
 def _iso(d):
     return d.isoformat() if d else None
+
+
+def _keep_log_dict(k: KeepLog) -> dict:
+    return {
+        "done_on": _iso(k.done_on), "action": k.action, "amount": k.amount, "currency": k.currency,
+        "prev_due": _iso(k.prev_due), "new_due": _iso(k.new_due), "balance": k.balance, "note": k.note,
+        "undo": k.undo, "created_at": _iso(k.created_at),
+    }
 
 
 def _member_dict(m: ShareMember) -> dict:
@@ -191,7 +207,7 @@ class _BackupSubscription(SubscriptionIn):
     sort: int = 0
 
     @field_validator("start_date", "next_renewal_date", "end_date", "last_renewed_at",
-                     "trial_end", "cancel_by", "subscribed_on", "created_at", mode="before")
+                     "trial_end", "cancel_by", "subscribed_on", "balance_on", "created_at", mode="before")
     @classmethod
     def parse_iso(cls, value, info):
         if isinstance(value, str):
@@ -232,6 +248,10 @@ def _checked_block(block: dict, locale: str, path: str = "") -> dict:
         except (ValueError, OverflowError):
             _invalid_backup(locale, location)
         d = sub.model_dump()
+        try:
+            d["_keep_logs"] = _checked_keep_logs(row.get("keep_logs"))
+        except (ValueError, TypeError):
+            _invalid_backup(locale, location + ".keep_logs")
         raw_id = row.get("id") if isinstance(row, dict) else None
         d["_id"] = raw_id if isinstance(raw_id, int) and not isinstance(raw_id, bool) else None
         subs.append(d)
@@ -259,6 +279,39 @@ def _num(v) -> float:
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
         raise ValueError("amount")
     return float(v)
+
+
+_UNDO_KEYS = ("billing_anchor_day", "start_date", "last_renewed_at", "balance", "balance_on")
+
+
+def _checked_keep_logs(rows) -> list[dict]:
+    """保号记录（本 fork 2.1.4-local.3 起导出在每条订阅的 keep_logs 里；旧备份没有）。"""
+    if rows is None:
+        return []
+    if not isinstance(rows, list):
+        raise ValueError("keep_logs")
+    out = []
+    for r in rows:
+        if not isinstance(r, dict):
+            raise ValueError("keep_log")
+        bal = r.get("balance")
+        if bal is not None and (isinstance(bal, bool) or not isinstance(bal, (int, float)) or not math.isfinite(bal)):
+            raise ValueError("balance")
+        undo = r.get("undo")
+        undo = {k: undo[k] for k in _UNDO_KEYS if k in undo and isinstance(undo[k], (str, int, float, type(None)))} \
+            if isinstance(undo, dict) else None
+        out.append({
+            "done_on": _date_or_none(r.get("done_on")) or date.today(),
+            "action": r.get("action")[:16] if isinstance(r.get("action"), str) else None,
+            "amount": _num(r.get("amount", 0)),
+            "currency": (r.get("currency") or "CNY")[:8] if isinstance(r.get("currency"), str) else "CNY",
+            "prev_due": _date_or_none(r.get("prev_due")),
+            "new_due": _date_or_none(r.get("new_due")),
+            "balance": float(bal) if bal is not None else None,
+            "note": _s(r.get("note"), 255) if isinstance(r.get("note"), str) else None,
+            "undo": undo,
+        })
+    return out
 
 
 def _checked_member(row: dict) -> dict:
@@ -451,7 +504,15 @@ def _restore_entities(db: Session, user: User, data: dict, replace: bool) -> int
             cancel_by=s["cancel_by"],
             card_last4=_s(s.get("card_last4"), 8),
             card_expiry=_s(s.get("card_expiry"), 7),
+            phone_number=_s(s.get("phone_number"), 32),
+            keep_action=s.get("keep_action"),
+            keep_detail=_s(s.get("keep_detail"), 255),
+            keep_from=s.get("keep_from"),
+            grace_days=s.get("grace_days"),
+            balance=s.get("balance"),
+            balance_on=s.get("balance_on"),
         )
+        sub.keep_logs = [KeepLog(user_id=user.id, **k) for k in s.get("_keep_logs") or []]
         if s.get("created_at"):
             sub.created_at = s["created_at"]
         db.add(sub)

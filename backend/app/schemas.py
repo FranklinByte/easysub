@@ -1,6 +1,11 @@
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+# 本 fork：保号卡
+KeepAction = Literal["topup", "sms", "call", "data", "spend", "other"]
+KeepFrom = Literal["today", "due"]
 
 
 # ---------- Auth ----------
@@ -120,6 +125,14 @@ class SubscriptionIn(BaseModel):
     vendor: str | None = None
     country: str | None = None
     subscribed_on: date | None = None
+    phone_number: str | None = Field(default=None, max_length=32)
+    keep_action: KeepAction | None = None
+    keep_detail: str | None = Field(default=None, max_length=255)
+    keep_from: KeepFrom | None = None
+    grace_days: int | None = Field(default=None, ge=0, le=3650)
+    balance: float | None = Field(default=None, allow_inf_nan=False)
+    balance_on: date | None = None
+    last_renewed_at: date | None = None   # 本 fork：保号卡的上次保号日（表单里手填）
     category_id: int | None = None
     payment_method_id: int | None = None
     bundle_id: int | None = None
@@ -155,6 +168,14 @@ class SubscriptionUpdate(BaseModel):
     vendor: str | None = None
     country: str | None = None
     subscribed_on: date | None = None
+    phone_number: str | None = Field(default=None, max_length=32)
+    keep_action: KeepAction | None = None
+    keep_detail: str | None = Field(default=None, max_length=255)
+    keep_from: KeepFrom | None = None
+    grace_days: int | None = Field(default=None, ge=0, le=3650)
+    balance: float | None = Field(default=None, allow_inf_nan=False)
+    balance_on: date | None = None
+    last_renewed_at: date | None = None
     category_id: int | None = None
     payment_method_id: int | None = None
     bundle_id: int | None = None
@@ -192,6 +213,13 @@ class SubscriptionOut(BaseModel):
     vendor: str | None = None
     country: str | None = None
     subscribed_on: date | None = None
+    phone_number: str | None = None
+    keep_action: str | None = None
+    keep_detail: str | None = None
+    keep_from: str | None = None
+    grace_days: int | None = None
+    balance: float | None = None
+    balance_on: date | None = None
     category_id: int | None
     payment_method_id: int | None
     bundle_id: int | None
@@ -349,5 +377,29 @@ class SharePaymentOut(BaseModel):
     paid_on: date
     prev_due_date: date | None
     new_due_date: date | None
+    note: str | None
+    created_at: datetime
+
+
+# ---------- 保号记录（本 fork 新增） ----------
+class KeepIn(BaseModel):
+    done_on: date | None = None                        # 哪天做的保号操作，为空时为今天
+    mode: KeepFrom | None = None                       # 为空时按卡片设置（keep_from，默认 today）
+    amount: float | None = Field(default=None, ge=0, allow_inf_nan=False)   # 为空时按每次费用
+    balance: float | None = Field(default=None, allow_inf_nan=False)        # 填了就更新卡内余额
+    note: str | None = Field(default=None, max_length=255)
+
+
+class KeepLogOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    subscription_id: int
+    done_on: date
+    action: str | None
+    amount: float
+    currency: str
+    prev_due: date | None
+    new_due: date | None
+    balance: float | None
     note: str | None
     created_at: datetime

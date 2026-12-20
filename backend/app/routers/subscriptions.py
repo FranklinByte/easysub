@@ -73,6 +73,8 @@ def create_sub(
     if data["billing_type"] == "one_time":
         data["next_renewal_date"] = None
         data["auto_renew"] = False
+    if data.get("balance") is not None and not data.get("balance_on"):
+        data["balance_on"] = date.today()
     sub = Subscription(**data, user_id=user.id)
     db.add(sub)
     db.commit()
@@ -200,6 +202,8 @@ def update_sub(
     changes = payload.model_dump(exclude_unset=True)
     Relations(db, user).validate(changes, sub)
     changes["billing_anchor_day"] = updated_anchor(sub, changes)
+    if "balance" in changes and changes["balance"] != sub.balance and "balance_on" not in changes:
+        changes["balance_on"] = date.today() if changes["balance"] is not None else None
     for k, v in changes.items():
         setattr(sub, k, v)
     if sub.billing_type == "one_time":
@@ -239,7 +243,11 @@ def renew_sub(
     if payload and payload.reset_start_date is True:
         mode = "today"  # 兼容旧前端
 
-    if mode == "due":
+    if sub.keep_action:
+        # 本 fork：保号卡从订阅列表「续费」也记一条保号记录
+        from app.routers.keeps import apply_keep
+        apply_keep(db, sub, user, mode="due" if mode == "due" else "today")
+    elif mode == "due":
         base = sub.next_renewal_date or today
         sub.next_renewal_date = add_cycle(base, sub.cycle, sub.cycle_count, sub.billing_anchor_day)
     else:  # today
@@ -247,7 +255,8 @@ def renew_sub(
         sub.billing_anchor_day = initial_anchor(sub.cycle, today, today)
         sub.next_renewal_date = add_cycle(today, sub.cycle, sub.cycle_count, sub.billing_anchor_day)
 
-    sub.last_renewed_at = today
+    if not sub.keep_action:
+        sub.last_renewed_at = today
     db.commit()
     db.refresh(sub)
     activity.log(

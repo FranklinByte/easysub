@@ -154,6 +154,15 @@ class Subscription(Base):
     vendor: Mapped[str | None] = mapped_column(String(128), nullable=True)
     country: Mapped[str | None] = mapped_column(String(64), nullable=True)
     subscribed_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # 本 fork：保号卡（eSIM / 实体卡）。keep_action 有值 = 这条订阅是一张保号卡，
+    # 截止日用 next_renewal_date，每次保号延长多久用 cycle / cycle_count，每次费用用 amount。
+    phone_number: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    keep_action: Mapped[str | None] = mapped_column(String(16), nullable=True)   # topup|sms|call|data|spend|other
+    keep_detail: Mapped[str | None] = mapped_column(String(255), nullable=True)  # 具体怎么做：发 1 条短信到…
+    keep_from: Mapped[str | None] = mapped_column(String(8), nullable=True)      # today=从操作当天起算 | due=从原截止日顺延
+    grace_days: Mapped[int | None] = mapped_column(Integer, nullable=True)       # 过期后多少天号码被回收
+    balance: Mapped[float | None] = mapped_column(Float, nullable=True)          # 卡内余额（手填，币种同 currency）
+    balance_on: Mapped[date | None] = mapped_column(Date, nullable=True)         # 余额更新日期
 
     category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"), nullable=True)
     payment_method_id: Mapped[int | None] = mapped_column(
@@ -201,6 +210,10 @@ class Subscription(Base):
     # 车友（合租成员）：删除订阅时一并删除车友及其收款记录
     members: Mapped[list["ShareMember"]] = relationship(
         back_populates="subscription", cascade="all, delete-orphan", order_by="ShareMember.sort"
+    )
+    # 保号记录：删除订阅时一并删除
+    keep_logs: Mapped[list["KeepLog"]] = relationship(
+        back_populates="subscription", cascade="all, delete-orphan", order_by="KeepLog.id"
     )
 
 
@@ -338,3 +351,24 @@ class SyncReceipt(Base):
     operation_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     fingerprint: Mapped[str] = mapped_column(String(64))
     payload: Mapped[str] = mapped_column(Text().with_variant(LONGTEXT(), "mysql"))
+
+
+class KeepLog(Base):
+    """一次保号操作（本 fork）。prev_due / new_due 用于展示和撤销；undo 存撤销时要还原的其它字段。"""
+    __tablename__ = "keep_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    subscription_id: Mapped[int] = mapped_column(ForeignKey("subscriptions.id"), index=True)
+    done_on: Mapped[date] = mapped_column(Date, default=date.today)
+    action: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    amount: Mapped[float] = mapped_column(Float, default=0.0)
+    currency: Mapped[str] = mapped_column(String(8), default="CNY")
+    prev_due: Mapped[date | None] = mapped_column(Date, nullable=True)
+    new_due: Mapped[date | None] = mapped_column(Date, nullable=True)
+    balance: Mapped[float | None] = mapped_column(Float, nullable=True)   # 保号后的余额（填了才有）
+    note: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    undo: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    subscription: Mapped["Subscription"] = relationship(back_populates="keep_logs")
