@@ -3,6 +3,7 @@
 图标按需从公共 favicon 服务下载并缓存到本地 data/icons/library/，
 之后由本地静态目录提供，不依赖外网。
 """
+import re
 
 # 分类 key -> 显示标签（用于「按分类浏览」服务库）
 CATEGORY_LABELS = [
@@ -56,6 +57,7 @@ SERVICES = [
     ("ChatGPT", "openai.com", "ai"),
     ("Claude", "claude.ai", "ai"),
     ("Google Gemini", "gemini.google.com", "ai"),
+    ("Google AI Ultra", "google.com", "ai"),   # 本 fork：谷歌 G 图标（Ultra 母号用）
     ("Perplexity", "perplexity.ai", "ai"),
     ("Midjourney", "midjourney.com", "ai"),
     ("GitHub Copilot", "github.com", "ai"),
@@ -460,6 +462,36 @@ def website_for_name(name: str) -> str | None:
     for n, domain, _ in SERVICES:
         if q and (q in n.lower() or n.lower() in q):
             return f"https://{domain}"
+    return None
+
+
+# 本 fork：名称里带这些词时用对应图标（合租母号常叫「Ultra车1」「GPT 母号 A」，对不上服务库的名字）
+ICON_KEYWORDS = [
+    (re.compile(r"ultra|gemini|谷歌|google", re.I), "google.com"),
+    (re.compile(r"gpt|openai", re.I), "openai.com"),
+    (re.compile(r"claude", re.I), "claude.ai"),
+]
+
+
+def _icon_path(domain: str) -> str:
+    return f"/api/icons/library/{_slug(domain)}.png"
+
+
+def icon_for_name(name: str) -> str | None:
+    """按订阅名猜图标（本 fork）：服务库精确同名 → 名称里含服务库的服务名（5 个字符以上、按词边界）→ 关键词。"""
+    q = (name or "").strip().lower()
+    if not q:
+        return None
+    for n, domain, _ in SERVICES:
+        if n.lower() == q:
+            return _icon_path(domain)
+    for n, domain, _ in sorted(SERVICES, key=lambda x: -len(x[0])):
+        n = n.lower()
+        if len(n) >= 5 and re.search(rf"(?<![a-z0-9]){re.escape(n)}(?![a-z0-9])", q):
+            return _icon_path(domain)
+    for pattern, domain in ICON_KEYWORDS:
+        if pattern.search(q):
+            return _icon_path(domain)
     return None
 
 

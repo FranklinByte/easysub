@@ -61,3 +61,29 @@ export function suggest(lib: LibraryItem[], q: string, limit = 6): LibraryItem[]
   }
   return [...exact, ...starts, ...contains].slice(0, limit)
 }
+
+// 本 fork：名称里带这些词时用对应图标（和后端 icon_library.ICON_KEYWORDS 一致）
+const ICON_KEYWORDS: [RegExp, string][] = [
+  [/ultra|gemini|谷歌|google/i, 'google.com'],
+  [/gpt|openai/i, 'openai.com'],
+  [/claude/i, 'claude.ai'],
+]
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** 没选图标时按名称猜一个（和后端 icon_for_name 一致）：同名 → 含服务名（5 个字符以上、按词边界）→ 关键词 */
+export function guessIcon(lib: LibraryItem[], name: string): LibraryItem | null {
+  const q = name.trim().toLowerCase()
+  if (!q || !lib.length) return null
+  const exact = lib.find((it) => it.name.toLowerCase() === q)
+  if (exact) return exact
+  const byLength = [...lib].sort((a, b) => b.name.length - a.name.length)
+  for (const it of byLength) {
+    const n = it.name.toLowerCase()
+    if (n.length >= 5 && new RegExp(`(?<![a-z0-9])${escapeRe(n)}(?![a-z0-9])`).test(q)) return it
+  }
+  for (const [re, domain] of ICON_KEYWORDS) {
+    if (re.test(q)) return lib.find((it) => it.domain === domain) || null
+  }
+  return null
+}

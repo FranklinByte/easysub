@@ -9,6 +9,7 @@ BUNDLED = Path(__file__).resolve().parents[2] / 'frontend' / 'public' / 'preview
 EXEMPT = {
     '10010_com', '1pmobile_com', 'bandwagonhost_com', 'cht_com_tw', 'docomo_ne_jp',
     'frantech_ca', 'lycamobile_com', 'nexusbytes_com', 'quadranet_com',
+    'google_com',  # 本 fork 新增的「Google AI Ultra」，首次使用时由服务器下载缓存
 }
 
 

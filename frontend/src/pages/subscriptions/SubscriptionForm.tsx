@@ -18,7 +18,7 @@ import { cn } from '@/lib/cn'
 import { cycleLabel, daysText, displayName, money, monthlyAmount, shortDate } from '@/lib/format'
 import { autoNext, toPayload, validate, type FormErrors, type FormState } from './formModel'
 import { IconPicker } from './IconPicker'
-import { categoryForLibrary, suggest, useIconLibrary, type LibraryItem } from './iconLibrary'
+import { categoryForLibrary, guessIcon, suggest, useIconLibrary, type LibraryItem } from './iconLibrary'
 import { CountryPicker, DangerTextButton, isInOpenPopup, RemindChips, Section, Segmented, SuggestInput, TagInput } from './inputs'
 import { isVpsCategory, vendorOptions } from './model'
 
@@ -67,6 +67,8 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
   const vendorSuggestions = useMemo(() => vendorOptions(subs.data || []).map((o) => o.label), [subs.data])
   const recurring = f.billing_type === 'recurring'
   const suggestions = useMemo(() => (suggestOpen ? suggest(lib.data || [], f.name) : []), [suggestOpen, lib.data, f.name])
+  /** 新建且没选图标时，按名称猜的图标（保存时后端会用同样的规则补上） */
+  const autoIcon = useMemo(() => (!isEdit && !f.icon ? guessIcon(lib.data || [], f.name) : null), [isEdit, f.icon, lib.data, f.name])
 
   /** 更新字段；新建时开始日期/周期变了会自动重算下次续费日（用户手动改过就不再动） */
   const update = (patch: Partial<FormState>) => {
@@ -188,7 +190,7 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
               aria-label="更换图标"
               className={cn('group relative mt-[26px] shrink-0 rounded-[16px] ring-offset-2 ring-offset-surface transition', iconOpen ? 'ring-2 ring-accent' : 'hover:ring-2 hover:ring-line-strong')}
             >
-              <SubIcon icon={f.icon} name={f.name || '?'} size={56} />
+              <SubIcon icon={f.icon || autoIcon?.icon} name={f.name || '?'} size={56} />
               <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full border border-line bg-surface-3 text-soft">
                 <ChevronDown className={cn('size-3 transition-transform', iconOpen && 'rotate-180')} />
               </span>

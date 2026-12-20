@@ -61,6 +61,9 @@ def create_sub(
     Relations(db, user).validate(data)
     data["start_date"] = data.get("start_date") or date.today()
     data["billing_anchor_day"] = initial_anchor(data["cycle"], data["start_date"], data.get("next_renewal_date"), data.get("billing_anchor_day"))
+    # 本 fork：没选图标时按名称猜一个（如「Ultra车1」→ 谷歌、「GPT 母号」→ OpenAI）
+    if not data.get("icon"):
+        data["icon"] = icon_library.icon_for_name(data.get("name", ""))
     # 附加信息：常用订阅名自动补全官方网站
     if not data.get("url"):
         site = icon_library.website_for_name(data.get("name", ""))

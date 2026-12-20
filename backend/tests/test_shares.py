@@ -36,6 +36,13 @@ class ShareTests(unittest.TestCase):
         changed = self.client.put(f"/api/subscriptions/{sub['id']}", json={"country": "JP", "vendor": None})
         self.assertEqual((changed.json()["country"], changed.json()["vendor"]), ("JP", None))
 
+    def test_new_subscription_gets_icon_from_name(self):
+        self.assertEqual(self.make_sub(name="Ultra车1")["icon"], "/api/icons/library/google_com.png")
+        self.assertEqual(self.make_sub(name="GPT 母号 B")["icon"], "/api/icons/library/openai_com.png")
+        self.assertEqual(self.make_sub(name="Netflix 高级")["icon"], "/api/icons/library/netflix_com.png")
+        self.assertIsNone(self.make_sub(name="联通保号卡")["icon"])
+        self.assertEqual(self.make_sub(name="Ultra车2", icon="🚗")["icon"], "🚗")  # 自己选的图标不动
+
     def test_member_defaults_pay_and_undo(self):
         sub = self.make_sub()
         r = self.client.post(f"/api/subscriptions/{sub['id']}/members", json={"name": " 小王 ", "amount": 50})

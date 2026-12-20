@@ -11,6 +11,7 @@
 | 2.1.4-local.1 | 前端整套用 React 重写（`frontend/`），深色仪表盘风格，只保留中文；上游的 Vue 前端已删除（需要对照时看上游仓库，或本仓库 `810e57e` 里的 `frontend/`）。去掉安卓客户端和离线同步（后端的同步接口保留未动）。后端只改了版本号。删除了上游的 GitHub Actions 发布流程（Docker Hub / Linux 安装包 / Release，我们不用）。新增 `scripts/dev-backend.py`、`scripts/dev-seed.py` 方便本地开发。 |
 | 2.1.4-local.2 | **车队（合租）**：订阅可以挂多个车友（新表 `share_members`、`share_payments`），每个车友单独设金额、周期、下次缴费日；「已收款」记一笔收款并顺延缴费日，可撤销；每天按车友设置的天数（默认 3/1/0）和逾期第 1、3、7 天及之后每 7 天提醒主人去收（只提醒主人）。接口在 `backend/app/routers/shares.py`。订阅新增 `vendor`（商家）、`country`（国家/地区）、`subscribed_on`（订阅时间，手动填写，续费不改）。备份导出/恢复包含车友和收款记录（按订阅旧 id 挂回）。恢复了上游随镜像发布的 348 个商家图标（`frontend/public/preview-icons/`，local.1 漏拷）。前端新增「车队」页。 |
 | 2.1.4-local.3 | **保号卡（eSIM / 实体卡）**：订阅新增 `phone_number`、`keep_action`（保号方式：充值/发短信/打电话/用流量/消费/其它，有值即为保号卡）、`keep_detail`、`keep_from`（延长从操作当天起算或从原截止日顺延）、`grace_days`（宽限期）、`balance` / `balance_on`（余额）；截止日、每次延长、每次费用沿用 `next_renewal_date`、`cycle × cycle_count`、`amount`。新表 `keep_logs` 记每次保号（日期、费用、截止日前后、余额），撤销最近一条会把截止日等字段改回去；保号卡从订阅页「续费」也会记一条。接口在 `backend/app/routers/keeps.py`。保号卡提醒用单独的文案和节奏：截止日前按卡片设置（默认 14/7/3/1/0 天），过期后在宽限期内第 1、3、7 天及之后每 7 天、以及宽限期最后一天提醒（没填宽限期按 30 天）。订阅创建和修改时可以手填 `last_renewed_at`（上次保号日）。备份导出/恢复包含保号字段和记录。前端新增「保号」页（手机底栏也有）。 |
+| 2.1.4-local.4 | **按名称自动配图标**：新建订阅没选图标时按名称猜（`icon_library.icon_for_name`，前端表单 `guessIcon` 同规则实时预览）：服务库同名 → 名称里含服务名（5 个字符以上、按词边界）→ 关键词（Ultra/Gemini/谷歌 → 谷歌，GPT/OpenAI → OpenAI，Claude → Claude）。服务库新增「Google AI Ultra」（google.com，图标首次使用时由服务器下载缓存，没有随镜像打包）。 |
 
 ## 本地开发
 
