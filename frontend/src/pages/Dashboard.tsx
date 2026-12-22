@@ -133,7 +133,7 @@ function Station({ tone, big, small, when, events, h, base, empty, showDate }: {
     <div className="grid grid-cols-[44px_20px_minmax(0,1fr)] gap-x-2.5 sm:grid-cols-[76px_26px_minmax(0,1fr)] sm:gap-x-4">
       <div className="pb-8 text-right">
         <div className={cn('num text-[34px] leading-[0.95] font-semibold sm:text-[46px]', tone === 'late' ? 'text-late' : 'text-fg')}>{big}</div>
-        <div className={cn('mt-1 text-[13px] leading-tight sm:text-[14px]', tone === 'late' ? 'text-late' : 'text-muted')}>{small}</div>
+        <div className={cn('mt-1 text-[13px] leading-tight sm:text-[14px]', tone === 'late' ? 'text-late' : 'text-muted')}>{small.split(' ').map((w) => <span key={w} className="ml-1 inline-block whitespace-nowrap">{w}</span>)}</div>
       </div>
       <div className="relative" aria-hidden>
         <span className={cn('absolute top-0 bottom-0 left-1/2 w-[3px] -translate-x-1/2', tone === 'late' ? 'bg-late' : 'bg-line-strong')} />
