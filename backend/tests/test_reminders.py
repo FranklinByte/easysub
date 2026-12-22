@@ -39,7 +39,7 @@ class DailyReminderTests(unittest.TestCase):
         self.engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
         Base.metadata.create_all(self.engine)
         self.sessions = sessionmaker(self.engine)
-        self.sent, self.fail = [], set()
+        self.sent, self.down = [], set()
         for p in (patch.object(reminders.database, "SessionLocal", self.sessions), patch.object(notify, "dispatch", self.dispatch)):
             p.start(); self.addCleanup(p.stop)
         self.addCleanup(self.engine.dispose)
@@ -50,7 +50,7 @@ class DailyReminderTests(unittest.TestCase):
     def dispatch(self, user, subject, plain, text_md=None, only_channels=None, event="reminder"):
         out = []
         for ch in only_channels or {"telegram"}:
-            ok = ch not in self.fail
+            ok = ch not in self.down
             if ok:
                 self.sent.append((ch, subject, text_md))
             out.append({"channel": ch, "ok": ok})
@@ -61,7 +61,7 @@ class DailyReminderTests(unittest.TestCase):
             db.add_all(rows); db.commit()
 
     def sub(self, **kw):
-        base = dict(id=1, user_id=1, name="Ultra车1", amount=1160, currency="CNY", cycle="month", cycle_count=1, auto_renew=False,
+        base = dict(id=1, user_id=1, name="合租车1", amount=1000, currency="CNY", cycle="month", cycle_count=1, auto_renew=False,
                     start_date=D(2026, 12, 12), next_renewal_date=D(2027, 1, 12), billing_anchor_day=12, remind_days_before="7,3,1,0")
         return Subscription(**{**base, **kw})
 
@@ -78,15 +78,15 @@ class DailyReminderTests(unittest.TestCase):
         return out
 
     def test_everything_for_a_day_is_one_message(self):
-        self.add(self.sub(), *[ShareMember(user_id=1, subscription_id=1, name=n, amount=340, currency="CNY", next_due_date=D(2027, 1, 12))
+        self.add(self.sub(), *[ShareMember(user_id=1, subscription_id=1, name=n, amount=300, currency="CNY", next_due_date=D(2027, 1, 12))
                                for n in ("amy01", "ben02", "cat_03")],
                  ShareMember(user_id=1, subscription_id=1, name="空位", amount=100, vacant=True, next_due_date=None))
         reminders.tick(at(D(2027, 1, 9)))
         reminders.tick(at(D(2027, 1, 9), 9, 5))
         self.assertEqual(len(self.sent), 1)
         text = self.sent[0][2]
-        self.assertIn("付 Ultra车1 ¥1,160，要手动续费", text)
-        self.assertIn("amy01 ¥340、ben02 ¥340、cat\\_03 ¥340，共 ¥1,020", text)
+        self.assertIn("付 合租车1 ¥1,000，要手动续费", text)
+        self.assertIn("amy01 ¥300、ben02 ¥300、cat\\_03 ¥300，共 ¥900", text)
         self.assertNotIn("空位", text)
 
     def test_manual_subscription_keeps_reminding_until_renewed(self):
@@ -109,25 +109,25 @@ class DailyReminderTests(unittest.TestCase):
         with patch.object(notify, "in_quiet_hours", lambda user: quiet[0]):
             reminders.tick(at(D(2027, 1, 5)))                       # VPS 明天到期照常发，Ultra 先压着
             self.assertEqual(len(self.sent), 1)
-            self.assertNotIn("Ultra", self.sent[0][2])
+            self.assertNotIn("合租车1", self.sent[0][2])
             reminders.tick(at(D(2027, 1, 5), 9, 30)); self.assertEqual(len(self.sent), 1)
             quiet[0] = False
             reminders.tick(at(D(2027, 1, 5), 12)); reminders.tick(at(D(2027, 1, 5), 12, 5))
         self.assertEqual(len(self.sent), 2)
-        self.assertIn("Ultra", self.sent[1][2])
+        self.assertIn("合租车1", self.sent[1][2])
         self.assertNotIn("VPS", self.sent[1][2])
 
     def test_failed_channel_retries_with_backoff_without_resending_others(self):
         with self.sessions() as db:
             db.get(User, 1).notify_config = {"telegram": {"enabled": True}, "email": {"enabled": True}}; db.commit()
         self.add(self.sub(next_renewal_date=D(2027, 1, 5)))
-        self.fail = {"email"}
+        self.down = {"email"}
         reminders.tick(at(D(2027, 1, 5))); reminders.tick(at(D(2027, 1, 5), 9, 0))
         self.assertEqual([c for c, *_ in self.sent], ["telegram"])
-        self.fail = set()
+        self.down = set()
         reminders.tick(at(D(2027, 1, 5), 9, 5)); reminders.tick(at(D(2027, 1, 5), 9, 10))
         self.assertEqual([c for c, *_ in self.sent], ["telegram", "email"])
-        self.fail = {"telegram", "email"}
+        self.down = {"telegram", "email"}
         with self.sessions() as db:
             db.get(Subscription, 1).next_renewal_date = D(2027, 1, 6); db.commit()
         for minute in range(0, 24 * 60 - 9 * 60, 5):
@@ -139,7 +139,7 @@ class DailyReminderTests(unittest.TestCase):
         self.add(self.sub(auto_renew=True, start_date=D(2026, 10, 31), next_renewal_date=D(2027, 1, 31), billing_anchor_day=31))
         self.assertEqual(self.days(D(2027, 1, 31), D(2027, 2, 20)), ["01-31", "02-01"])
         self.assertIn("自动扣款", self.sent[0][2])
-        self.assertIn("已自动扣款 ¥1,160，下次 2月28日", self.sent[1][2])
+        self.assertIn("已自动扣款 ¥1,000，下次 2月28日", self.sent[1][2])
         reminders.tick(at(D(2027, 4, 2)))                                # 停机两个月也会一期一期补齐
         with self.sessions() as db:
             logs = db.scalars(select(RenewalLog).order_by(RenewalLog.id)).all()
@@ -210,18 +210,18 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(reminders.roll_forward(db, date.today()), 0)
 
     def test_dashboard_and_cashflow_count_income(self):
-        sub = self.make_sub(name="Ultra车1", amount=1160)
+        sub = self.make_sub(name="合租车1", amount=1000)
         url = f"/api/subscriptions/{sub['id']}/members"
         a = self.client.post(url, json={"name": "a", "amount": 340}).json()
         self.client.post(url, json={"name": "b", "amount": 1000, "cycle_count": 2})
         self.client.post(url, json={"name": "空位", "amount": 100, "vacant": True})
         dash = self.client.get("/api/dashboard").json()
-        self.assertEqual((dash["month_spend"], dash["month_income"], dash["month_net"], dash["channels_enabled"]), (1160, 840, -320, 0))
+        self.assertEqual((dash["month_spend"], dash["month_income"], dash["month_net"], dash["channels_enabled"]), (1000, 840, -160, 0))
         self.client.post(f"/api/members/{a['id']}/pay", json={"mode": "due"})
         self.client.post(f"/api/subscriptions/{sub['id']}/renew", json={"mode": "due"})
         flow = self.client.get("/api/reports/cashflow", params={"months": 3}).json()
-        self.assertEqual((flow["monthly_net"], len(flow["months"])), (-320, 3))
-        self.assertEqual({k: flow["months"][-1][k] for k in ("paid", "received", "net")}, {"paid": 1160, "received": 340, "net": -820})
+        self.assertEqual((flow["monthly_net"], len(flow["months"])), (-160, 3))
+        self.assertEqual({k: flow["months"][-1][k] for k in ("paid", "received", "net")}, {"paid": 1000, "received": 340, "net": -660})
 
     def test_backup_keeps_renewals_and_admin_can_delete_user_with_members(self):
         sub = self.make_sub()

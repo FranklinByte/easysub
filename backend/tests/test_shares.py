@@ -69,7 +69,7 @@ class ShareTests(unittest.TestCase):
     def test_vacant_seats(self):
         sub = self.make_sub(name="Ultra车2")
         url = f"/api/subscriptions/{sub['id']}/members"
-        self.client.post(url, json={"name": "dora04", "amount": 630})
+        self.client.post(url, json={"name": "dora04", "amount": 500})
         seat = self.client.post(url, json={"name": "空位", "amount": 100, "vacant": True, "next_due_date": "2027-01-18"}).json()
         self.assertEqual((seat["vacant"], seat["next_due_date"]), (True, None))  # 空位没有缴费日
         listed = self.client.get(f"/api/subscriptions/{sub['id']}").json()

@@ -3,8 +3,8 @@ import type { ShareMember, Subscription } from '@/api/types'
 import { agendaDays, buildAgenda } from './agenda'
 
 const TODAY = '2026-12-22'
-const sub = (p: Partial<Subscription>) => ({ id: 1, name: 'Ultra车1', is_active: true, billing_type: 'recurring', amount: 1160, currency: 'CNY', next_renewal_date: '2027-01-12', trial_end: null, cancel_by: null, ...p }) as Subscription
-const mem = (p: Partial<ShareMember>) => ({ id: 1, subscription_id: 1, name: 'a', amount: 340, currency: 'CNY', is_active: true, vacant: false, next_due_date: '2027-01-12', sort: 0, amount_in_base: 340, ...p }) as ShareMember
+const sub = (p: Partial<Subscription>) => ({ id: 1, name: '合租车1', is_active: true, billing_type: 'recurring', amount: 1000, currency: 'CNY', next_renewal_date: '2027-01-12', trial_end: null, cancel_by: null, ...p }) as Subscription
+const mem = (p: Partial<ShareMember>) => ({ id: 1, subscription_id: 1, name: 'a', amount: 300, currency: 'CNY', is_active: true, vacant: false, next_due_date: '2027-01-12', sort: 0, amount_in_base: 300, ...p }) as ShareMember
 
 describe('今天页时刻表', () => {
   const events = buildAgenda(
@@ -15,7 +15,7 @@ describe('今天页时刻表', () => {
   it('同一辆车同一天的车友合成一件事，付在收前面，停用和空位不排', () => {
     expect(events.map((e) => [e.date.slice(5), e.kind, e.sub.name, e.members.length, e.amountBase])).toEqual([
       ['12-20', 'keep', '英国 giffgaff', 0, 0], ['12-25', 'deadline', '试用', 0, 0],
-      ['01-12', 'pay', 'Ultra车1', 0, 1160], ['01-12', 'collect', 'Ultra车1', 2, 680], ['01-18', 'collect', 'Ultra车1', 1, 100],
+      ['01-12', 'pay', '合租车1', 0, 1000], ['01-12', 'collect', '合租车1', 2, 600], ['01-18', 'collect', '合租车1', 1, 100],
     ])
   })
 

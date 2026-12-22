@@ -120,8 +120,8 @@ export default function LoginPage() {
         <Logo />
         <div className="mt-auto max-w-[520px]" aria-hidden>
           {[
-            ['12', '1月 周二', '付', '母号续费', '−¥1,160'],
-            ['12', '1月 周二', '收', '4 人车费', '+¥1,360'],
+            ['12', '1月 周二', '付', '母号续费', '−¥240'],
+            ['12', '1月 周二', '收', '4 人车费', '+¥320'],
             ['18', '1月 周一', '保', '英国手机卡，发 1 条短信', ''],
           ].map(([d, m, k, t, v], i) => (
             <div key={i} className="grid grid-cols-[84px_26px_1fr_auto] items-center gap-x-4">
