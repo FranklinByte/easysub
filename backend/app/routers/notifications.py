@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -8,7 +10,7 @@ from app.database import get_db
 from app.deps import get_current_user
 from app.models import NotificationLog, User
 from app.schemas import TelegramTestIn
-from app.services import notify, scheduler, telegram
+from app.services import notify, reminders, scheduler, telegram
 
 router = APIRouter(prefix="/api/notifications", tags=["notifications"])
 
@@ -150,12 +152,17 @@ def telegram_test(
 
 @router.post("/run-scan")
 def run_scan(user: User = Depends(get_current_user)):
-    """手动触发一次到期扫描（用于测试）。"""
-    result = scheduler.run_reminder_scan()
-    members = scheduler.run_member_reminders()  # 本 fork：同时检查车友催缴
-    result["sent"] = result.get("sent", 0) + members.get("sent", 0)
-    result["failed"] = result.get("failed", 0) + members.get("failed", 0)
-    return result
+    """立即检查并发送当前用户今天该收到的提醒（合并成一条，已经发过的不重发）。"""
+    return scheduler.run_now(user.id)
+
+
+@router.get("/preview")
+def preview(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """预览：今天这条合并提醒会是什么内容（不发送、不记录）。没有要提醒的事时 items 为 0。"""
+    today = date.today()
+    items = reminders.collect(db, user, today)
+    subject, text = reminders.compose(items, today) if items else ("", "")
+    return {"items": len(items), "subject": subject, "text": reminders.plain(text)}
 
 
 @router.get("/logs")
@@ -171,6 +178,8 @@ def logs(limit: int = 50, user: User = Depends(get_current_user), db: Session = 
             "id": r.id,
             "subscription_id": r.subscription_id,
             "days_before": r.days_before,
+            "event_key": r.event_key,
+            "channel": r.channel,
             "status": r.status,
             "message": r.message,
             "sent_at": r.sent_at,

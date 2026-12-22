@@ -16,12 +16,12 @@ from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.backup_crypto import encrypt_backup, decrypt_backup
-from app import activity
+from app import activity, crypto
 from app.config import settings
 from app.billing import compute_next_renewal, initial_anchor
 from app.database import get_db
 from app.deps import get_admin_user, get_current_user
-from app.models import Bundle, Category, Currency, ExchangeRate, KeepLog, NotificationLog, PaymentMethod, SharePayment, ShareMember, Subscription, User, new_auth_version
+from app.models import Bundle, Category, Currency, ExchangeRate, KeepLog, NotificationLog, PaymentMethod, RenewalLog, SharePayment, ShareMember, Subscription, User, new_auth_version
 from app.schemas import SubscriptionIn
 from app.security import hash_password
 from app.services import notify
@@ -54,6 +54,7 @@ def _sub_dict(s: Subscription, allowed: dict) -> dict:
         "balance": s.balance,
         "balance_on": s.balance_on.isoformat() if s.balance_on else None,
         "keep_logs": [_keep_log_dict(k) for k in s.keep_logs],
+        "renewals": [_renewal_dict(r) for r in s.renewals],
         **{key: getattr(s, key) if getattr(s, key) in ids else None for key, ids in allowed.items()},
         "amount": s.amount,
         "currency": s.currency,
@@ -81,6 +82,13 @@ def _sub_dict(s: Subscription, allowed: dict) -> dict:
 
 def _iso(d):
     return d.isoformat() if d else None
+
+
+def _renewal_dict(r: RenewalLog) -> dict:
+    return {
+        "paid_on": _iso(r.paid_on), "amount": r.amount, "currency": r.currency, "prev_due": _iso(r.prev_due),
+        "new_due": _iso(r.new_due), "source": r.source, "note": r.note, "undo": r.undo, "created_at": _iso(r.created_at),
+    }
 
 
 def _keep_log_dict(k: KeepLog) -> dict:
@@ -252,6 +260,10 @@ def _checked_block(block: dict, locale: str, path: str = "") -> dict:
             d["_keep_logs"] = _checked_keep_logs(row.get("keep_logs"))
         except (ValueError, TypeError):
             _invalid_backup(locale, location + ".keep_logs")
+        try:
+            d["_renewals"] = _checked_renewals(row.get("renewals"))
+        except (ValueError, TypeError):
+            _invalid_backup(locale, location + ".renewals")
         raw_id = row.get("id") if isinstance(row, dict) else None
         d["_id"] = raw_id if isinstance(raw_id, int) and not isinstance(raw_id, bool) else None
         subs.append(d)
@@ -282,6 +294,30 @@ def _num(v) -> float:
 
 
 _UNDO_KEYS = ("billing_anchor_day", "start_date", "last_renewed_at", "balance", "balance_on")
+
+
+def _checked_undo(undo) -> dict | None:
+    if not isinstance(undo, dict):
+        return None
+    return {k: undo[k] for k in _UNDO_KEYS if k in undo and isinstance(undo[k], (str, int, float, type(None)))}
+
+
+def _checked_renewals(rows) -> list[dict]:
+    """续费记录（2.2.0-local.1 起；旧备份没有）。"""
+    if rows is None:
+        return []
+    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+        raise ValueError("renewals")
+    return [{
+        "paid_on": _date_or_none(r.get("paid_on")) or date.today(),
+        "amount": _num(r.get("amount", 0)),
+        "currency": (r.get("currency") or "CNY")[:8] if isinstance(r.get("currency"), str) else "CNY",
+        "prev_due": _date_or_none(r.get("prev_due")),
+        "new_due": _date_or_none(r.get("new_due")),
+        "source": "auto" if r.get("source") == "auto" else "manual",
+        "note": _s(r.get("note"), 255) if isinstance(r.get("note"), str) else None,
+        "undo": _checked_undo(r.get("undo")),
+    } for r in rows]
 
 
 def _checked_keep_logs(rows) -> list[dict]:
@@ -500,7 +536,7 @@ def _restore_entities(db: Session, user: User, data: dict, replace: bool) -> int
             show_in_calendar=s.get("show_in_calendar", True),
             sort=s.get("sort", 0) or 0,
             family_members=s.get("family_members"),
-            remind_days_before=s.get("remind_days_before", "7,6,5,4,3,2,1") or "7,6,5,4,3,2,1",
+            remind_days_before=s.get("remind_days_before", "7,3,1,0") or "7,3,1,0",
             trial_end=s["trial_end"],
             cancel_by=s["cancel_by"],
             card_last4=_s(s.get("card_last4"), 8),
@@ -514,6 +550,7 @@ def _restore_entities(db: Session, user: User, data: dict, replace: bool) -> int
             balance_on=s.get("balance_on"),
         )
         sub.keep_logs = [KeepLog(user_id=user.id, **k) for k in s.get("_keep_logs") or []]
+        sub.renewals = [RenewalLog(user_id=user.id, **r) for r in s.get("_renewals") or []]
         if s.get("created_at"):
             sub.created_at = s["created_at"]
         db.add(sub)
@@ -684,6 +721,59 @@ def run_auto_backup_now(admin: User = Depends(get_admin_user)):
     result = autobackup.run_auto_backup()
     activity.log("backup.auto_run", f"手动触发本地自动备份：{result}", user=admin)
     return result
+
+
+# --------------------------------------------------------------------------- #
+# 异地备份：每天把加密备份发到自己的 Telegram（本 fork）
+# --------------------------------------------------------------------------- #
+class OffsiteIn(BaseModel):
+    enabled: bool
+    password: str | None = Field(default=None, min_length=12, max_length=1024)   # 不传 = 沿用已设的
+
+
+def _offsite_out(user: User) -> dict:
+    conf = user.offsite_backup or {}
+    tg = notify.load_config(user).get("telegram", {})
+    return {
+        "enabled": bool(conf.get("enabled")), "has_password": bool(conf.get("password")),
+        "telegram_ready": bool(tg.get("bot_token") and tg.get("chat_id")),
+        "last_ok": conf.get("last_ok"), "last_error": conf.get("last_error"),
+    }
+
+
+@router.get("/offsite")
+def get_offsite(admin: User = Depends(get_admin_user)):
+    return _offsite_out(admin)
+
+
+@router.put("/offsite")
+def save_offsite(body: OffsiteIn, admin: User = Depends(get_admin_user), db: Session = Depends(get_db)):
+    """开关异地备份、设置加密密码。密码只存在服务器上（加密），不会再显示出来，恢复时要用，自己记好。"""
+    conf = dict(admin.offsite_backup or {})
+    if body.password:
+        conf["password"] = crypto.encrypt(body.password)
+        conf.pop("last_ok", None)   # 换了密码，今天重新发一份
+    if body.enabled and not conf.get("password"):
+        raise HTTPException(400, "先设一个至少 12 位的备份密码")
+    if body.enabled and not _offsite_out(admin)["telegram_ready"]:
+        raise HTTPException(400, "先在「通知」里配好 Telegram")
+    conf["enabled"] = body.enabled
+    conf.pop("last_try", None)
+    admin.offsite_backup = conf
+    db.commit()
+    activity.log("backup.offsite", f"异地备份已{'开启' if body.enabled else '关闭'}", user=admin)
+    return _offsite_out(admin)
+
+
+@router.post("/offsite/run")
+def run_offsite(admin: User = Depends(get_admin_user), db: Session = Depends(get_db)):
+    """立即发一份到 Telegram。"""
+    from app.services import autobackup
+    result = autobackup.send_offsite(db, admin, datetime.now())
+    if not result["ok"]:
+        raise HTTPException(502, f"发送失败：{result['error']}")
+    activity.log("backup.offsite", "手动发送了一份异地备份", user=admin)
+    return _offsite_out(admin)
 
 
 class ImportAllIn(BaseModel):

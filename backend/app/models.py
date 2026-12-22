@@ -85,6 +85,8 @@ class User(Base):
     # 两步验证（TOTP）
     totp_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
     totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    # 本 fork：异地备份（发到自己的 Telegram）。{enabled, password(加密), last_ok, last_try, last_error}
+    offsite_backup: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
@@ -200,7 +202,7 @@ class Subscription(Base):
     family_members: Mapped[list | None] = mapped_column(JSON, nullable=True)
 
     # 提醒：提前 N 天（逗号分隔）。默认倒数 7 天起每天提醒，用户可自定义。
-    remind_days_before: Mapped[str] = mapped_column(String(64), default="7,6,5,4,3,2,1")
+    remind_days_before: Mapped[str] = mapped_column(String(64), default="7,3,1,0")
 
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
@@ -210,6 +212,10 @@ class Subscription(Base):
     # 车友（合租成员）：删除订阅时一并删除车友及其收款记录
     members: Mapped[list["ShareMember"]] = relationship(
         back_populates="subscription", cascade="all, delete-orphan", order_by="ShareMember.sort"
+    )
+    # 续费记录：删除订阅时一并删除
+    renewals: Mapped[list["RenewalLog"]] = relationship(
+        back_populates="subscription", cascade="all, delete-orphan", order_by="RenewalLog.id"
     )
     # 保号记录：删除订阅时一并删除
     keep_logs: Mapped[list["KeepLog"]] = relationship(
@@ -307,6 +313,8 @@ class NotificationLog(Base):
     days_before: Mapped[int] = mapped_column(Integer)
     channel: Mapped[str] = mapped_column(String(16), default="telegram")
     status: Mapped[str] = mapped_column(String(16))         # sent | failed
+    # 本 fork：事件唯一键（类型:编号:到期日:阶段），同一事件每个渠道只成功发一次；旧记录为空
+    event_key: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
     message: Mapped[str | None] = mapped_column(Text, nullable=True)
     sent_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
@@ -373,3 +381,40 @@ class KeepLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     subscription: Mapped["Subscription"] = relationship(back_populates="keep_logs")
+
+
+class RenewalLog(Base):
+    """一次续费（本 fork）：手动点「续费」，或自动扣款的订阅到期后自动顺延。保号卡的记录在 keep_logs。"""
+    __tablename__ = "renewal_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    subscription_id: Mapped[int] = mapped_column(ForeignKey("subscriptions.id"), index=True)
+    paid_on: Mapped[date] = mapped_column(Date, default=date.today, index=True)
+    amount: Mapped[float] = mapped_column(Float, default=0.0)
+    currency: Mapped[str] = mapped_column(String(8), default="CNY")
+    prev_due: Mapped[date | None] = mapped_column(Date, nullable=True)
+    new_due: Mapped[date | None] = mapped_column(Date, nullable=True)
+    source: Mapped[str] = mapped_column(String(8), default="manual")       # manual | auto
+    note: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    undo: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    subscription: Mapped["Subscription"] = relationship(back_populates="renewals")
+
+
+class ReminderRun(Base):
+    """每个用户、每个渠道、每天一条：当天的合并提醒发了没有（本 fork）。
+
+    服务在提醒时间没运行、或发送失败时，靠它知道还要补发；发过了就不再重复打扰。
+    """
+    __tablename__ = "reminder_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    channel: Mapped[str] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(16), default="pending")     # pending | sent | failed
+    deferred: Mapped[bool] = mapped_column(Boolean, default=False)         # 免打扰时段里压下了不急的，过后补发
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    last_try_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

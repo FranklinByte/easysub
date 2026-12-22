@@ -11,8 +11,13 @@ from app.models import (
     Bundle,
     Category,
     Currency,
+    KeepLog,
     NotificationLog,
     PaymentMethod,
+    ReminderRun,
+    RenewalLog,
+    ShareMember,
+    SharePayment,
     Subscription,
     SyncChange,
     SyncReceipt,
@@ -122,7 +127,9 @@ def delete_user(
 
     # 清理该用户的全部数据（保持外键完整）
     db.execute(update(ActivityLog).where(ActivityLog.user_id == user_id).values(user_id=None))
-    for model in (ApiToken, SyncChange, SyncReceipt, SyncRecord, SyncState, NotificationLog):
+    # 车友、收款、续费和保号记录都有外键指向订阅，要先删（子表在前）
+    for model in (ApiToken, SyncChange, SyncReceipt, SyncRecord, SyncState, NotificationLog, ReminderRun,
+                  SharePayment, ShareMember, KeepLog, RenewalLog):
         db.execute(delete(model).where(model.user_id == user_id))
     db.execute(delete(Subscription).where(Subscription.user_id == user_id))
     db.execute(delete(Bundle).where(Bundle.user_id == user_id))

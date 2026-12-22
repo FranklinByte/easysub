@@ -51,6 +51,21 @@ def send_message(
         return resp.json()
 
 
+def send_document(
+    chat_id: str, filename: str, content: bytes, token: str, caption: str = "",
+    api_base: str | None = None, proxy: str | None = None,
+) -> dict:
+    """发送文件（异地备份用），静音送达。"""
+    with _client(proxy) as c:
+        resp = c.post(
+            _url(api_base, token, "sendDocument"),
+            data={"chat_id": chat_id, "caption": caption[:1024], "disable_notification": "true"},
+            files={"document": (filename, content, "application/json")},
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+
 def get_updates(token: str, api_base: str | None = None, proxy: str | None = None) -> dict:
     """辅助绑定：用户向 Bot 发消息后，从这里读取 chat_id。"""
     if not token:

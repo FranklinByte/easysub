@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import get_current_user
-from app.models import Subscription, User
+from app.models import KeepLog, RenewalLog, ShareMember, SharePayment, Subscription, User
+from app.routers.dashboard import carpool_income, monthly_in_base
 from app.schemas import SubscriptionOut
 from app.services import exchange
 from app.services.relations import Relations, category_names
@@ -172,7 +173,7 @@ def expired(user: User = Depends(get_current_user), db: Session = Depends(get_db
 def recent_payments(
     limit: int = 20, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
-    """近期付款：最近一次续费（last_renewed_at）与一次性买断（start_date）合并按日期倒序。"""
+    """近期付款：续费记录、保号记录和一次性买断合并按日期倒序；没有记录的旧续费用 last_renewed_at 补一条。"""
     base = user.base_currency
     subs = db.scalars(
         select(Subscription).where(Subscription.user_id == user.id)
@@ -180,10 +181,12 @@ def recent_payments(
     cats = category_names(db, user.id)
     rows = []
     for s in subs:
-        paid_on = s.last_renewed_at or (s.start_date if s.billing_type == "one_time" else None)
-        if not paid_on:
-            continue
-        rows.append(
+        paid = [(r.paid_on, r.amount, r.currency, r.source) for r in s.renewals] \
+            + [(k.done_on, k.amount, k.currency, "keep") for k in s.keep_logs]
+        if not paid:
+            fallback = s.last_renewed_at or (s.start_date if s.billing_type == "one_time" else None)
+            paid = [(fallback, s.amount, s.currency, "manual")] if fallback else []
+        rows += [
             {
                 "id": s.id,
                 "name": s.name,
@@ -192,12 +195,14 @@ def recent_payments(
                 "icon": s.icon,
                 "category": cats.get(s.category_id),
                 "date": paid_on,
-                "amount": round(s.amount, 2),
-                "currency": s.currency,
-                "amount_in_base": round(exchange.convert(db, s.amount, s.currency, base), 2),
+                "amount": round(amount, 2),
+                "currency": currency,
+                "amount_in_base": round(exchange.convert(db, amount, currency, base), 2),
                 "billing_type": s.billing_type,
+                "source": source,
             }
-        )
+            for paid_on, amount, currency, source in paid
+        ]
     rows.sort(key=lambda r: r["date"], reverse=True)
     return {"base_currency": base, "items": rows[:limit]}
 
@@ -246,4 +251,42 @@ def category_detail(user: User = Depends(get_current_user), db: Session = Depend
         "one_time": one_time,
         "recurring_monthly_total": round(sum(r["monthly"] for r in recurring), 2),
         "one_time_total": round(sum(o["total"] for o in one_time), 2),
+    }
+
+
+@router.get("/cashflow")
+def cashflow(months: int = 6, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """收支（本 fork）：现在每月付多少、收多少；以及最近几个月实际付出去和收回来的钱（按记录，不是推算）。"""
+    base = user.base_currency
+    months = min(24, max(1, months))
+    today = date.today()
+    keys = []
+    y, m = today.year, today.month
+    for _ in range(months):
+        keys.append(f"{y}-{m:02d}")
+        y, m = (y - 1, 12) if m == 1 else (y, m - 1)
+    rows = {k: {"month": k, "paid": 0.0, "received": 0.0} for k in reversed(keys)}
+
+    def add(day, amount, currency, field):
+        row = rows.get(f"{day:%Y-%m}")
+        if row:
+            row[field] += exchange.convert(db, amount, currency, base)
+
+    for r in db.scalars(select(RenewalLog).where(RenewalLog.user_id == user.id)):
+        add(r.paid_on, r.amount, r.currency, "paid")
+    for k in db.scalars(select(KeepLog).where(KeepLog.user_id == user.id)):
+        add(k.done_on, k.amount, k.currency, "paid")
+    for s in db.scalars(select(Subscription).where(Subscription.user_id == user.id, Subscription.billing_type == "one_time")):
+        add(s.start_date, s.amount, s.currency, "paid")
+    for p in db.scalars(select(SharePayment).join(ShareMember).where(SharePayment.user_id == user.id)):
+        add(p.paid_on, p.amount, p.currency, "received")
+
+    active = db.scalars(select(Subscription).where(Subscription.user_id == user.id, Subscription.is_active.is_(True))).all()
+    cost = sum(monthly_in_base(db, s, base) for s in active if s.billing_type == "recurring")
+    income = carpool_income(db, active, base)
+    return {
+        "base_currency": base,
+        "monthly_cost": round(cost, 2), "monthly_income": round(income, 2), "monthly_net": round(income - cost, 2),
+        "months": [{**r, "paid": round(r["paid"], 2), "received": round(r["received"], 2),
+                    "net": round(r["received"] - r["paid"], 2)} for r in rows.values()],
     }

@@ -4,12 +4,12 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import PlainTextResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app import activity, icon_library
-from app.billing import add_cycle, compute_next_renewal, initial_anchor, updated_anchor
+from app.billing import compute_next_renewal, initial_anchor, updated_anchor
 from app.database import get_db
 from app.deps import get_current_user
 from app.models import Category, NotificationLog, Subscription, User
@@ -165,7 +165,7 @@ def import_csv(payload: CsvImportIn, user: User = Depends(get_current_user), db:
             cycle_count=_num(row.get("cycle_count"), 1) or 1, start_date=start,
             next_renewal_date=_d(row.get("next_renewal_date")),
             remark=(row.get("remark") or None), url=(row.get("url") or None),
-            remind_days_before=(row.get("remind_days_before") or "7,6,5,4,3,2,1").strip() or "7,6,5,4,3,2,1",
+            remind_days_before=(row.get("remind_days_before") or "7,3,1,0").strip() or "7,3,1,0",
         )
         try:
             anchor = int(row["billing_anchor_day"]) if row.get("billing_anchor_day") else None
@@ -222,6 +222,10 @@ class RenewIn(BaseModel):
     mode: str = "today"
     # 兼容旧版字段
     reset_start_date: bool | None = None
+    # 本 fork：记进续费记录
+    paid_on: date | None = None                                              # 哪天付的，默认今天
+    amount: float | None = Field(default=None, ge=0, allow_inf_nan=False)    # 实付金额，默认按订阅金额
+    note: str | None = Field(default=None, max_length=255)
 
 
 @router.post("/{sub_id}/renew", response_model=SubscriptionOut)
@@ -240,7 +244,8 @@ def renew_sub(
         raise HTTPException(404, "订阅不存在")
     if sub.billing_type != "recurring":
         raise HTTPException(400, "一次性买断项目无需续费")
-    today = date.today()
+    if payload and payload.paid_on and payload.paid_on > date.today():
+        raise HTTPException(422, "付款日期不能晚于今天")
 
     mode = (payload.mode if payload else "today") or "today"
     if payload and payload.reset_start_date is True:
@@ -249,17 +254,12 @@ def renew_sub(
     if sub.keep_action:
         # 本 fork：保号卡从订阅列表「续费」也记一条保号记录
         from app.routers.keeps import apply_keep
-        apply_keep(db, sub, user, mode="due" if mode == "due" else "today")
-    elif mode == "due":
-        base = sub.next_renewal_date or today
-        sub.next_renewal_date = add_cycle(base, sub.cycle, sub.cycle_count, sub.billing_anchor_day)
-    else:  # today
-        sub.start_date = today
-        sub.billing_anchor_day = initial_anchor(sub.cycle, today, today)
-        sub.next_renewal_date = add_cycle(today, sub.cycle, sub.cycle_count, sub.billing_anchor_day)
-
-    if not sub.keep_action:
-        sub.last_renewed_at = today
+        apply_keep(db, sub, user, mode="due" if mode == "due" else "today", done_on=payload.paid_on if payload else None,
+                   amount=payload.amount if payload else None, note=payload.note if payload else None)
+    else:
+        from app.routers.renewals import apply_renewal
+        apply_renewal(sub, mode="due" if mode == "due" else "today", paid_on=payload.paid_on if payload else None,
+                      amount=payload.amount if payload else None, note=payload.note if payload else None)
     db.commit()
     db.refresh(sub)
     activity.log(

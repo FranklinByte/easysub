@@ -148,7 +148,7 @@ class SubscriptionIn(BaseModel):
     auto_renew: bool = True
     show_in_calendar: bool = True
     family_members: list[str] | None = None
-    remind_days_before: str = "7,6,5,4,3,2,1"
+    remind_days_before: str = "7,3,1,0"
     trial_end: date | None = None
     cancel_by: date | None = None
     card_last4: str | None = None
@@ -263,10 +263,27 @@ class BundleOut(BaseModel):
 
 
 # ---------- Dashboard / Reports ----------
+class RenewalOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    subscription_id: int
+    paid_on: date
+    amount: float
+    currency: str
+    prev_due: date | None
+    new_due: date | None
+    source: str
+    note: str | None
+    created_at: datetime
+
+
 class DashboardOut(BaseModel):
     base_currency: str
     month_spend: float
     year_spend: float
+    month_income: float = 0.0   # 本 fork：在车车友每月车费合计
+    month_net: float = 0.0      # 本 fork：车费 - 支出，正数是结余
+    channels_enabled: int = 0   # 本 fork：启用的通知渠道数，0 时界面要提醒去配置
     active_count: int
     monthly_budget: float | None = None
     upcoming: list[SubscriptionOut]

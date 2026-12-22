@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import Bundle, Category, Currency, ExchangeRate, PaymentMethod, Subscription, User
 from app.routers import categories, dashboard, payment_methods, reports, users
-from app.services.scheduler import _build_text
+from app.services import reminders
 from tests import test_sync
 
 
@@ -67,7 +67,7 @@ class SubscriptionRelationTests(unittest.TestCase):
                                 next_renewal_date=date.today(), **links))
             db.commit()
             with self.subTest(source='reminder'):
-                self.assertNotIn('private-', _build_text(db, db.get(Subscription, 1), db.get(User, 1), 0))
+                self.assertNotIn('private-', reminders.compose(reminders.collect(db, db.get(User, 1), date.today()), date.today())[1])
         edited = self.client.put('/api/subscriptions/1', json={'name': 'Edited', **links})
         self.assertEqual(edited.status_code, 200, edited.text)
         with Session(self.engine) as db:

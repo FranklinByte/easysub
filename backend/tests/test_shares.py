@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 
 from app.models import NotificationLog, SharePayment, ShareMember
 from app.routers import shares
-from app.services.scheduler import _member_reminder_due
 from tests import test_sync
 
 
@@ -145,13 +144,6 @@ class ShareTests(unittest.TestCase):
 
         bad = {**exported, "share_members": [{"name": "x", "subscription_id": "1"}]}
         self.assertEqual(self.client.post("/api/backup/import", json={"data": bad}).status_code, 400)
-
-    def test_member_reminder_schedule(self):
-        due = [d for d in range(-30, 10) if _member_reminder_due(d, "3,1,0")]
-        self.assertEqual(due, [-28, -21, -14, -7, -3, -1, 0, 1, 3])
-        self.assertTrue(_member_reminder_due(5, "5"))
-        self.assertFalse(_member_reminder_due(3, "5"))
-        self.assertTrue(_member_reminder_due(0, ""))  # 空设置按默认 3,1,0
 
     def test_notification_log_cleanup_still_works_with_members(self):
         sub = self.make_sub()

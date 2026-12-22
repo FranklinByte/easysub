@@ -58,6 +58,9 @@ _COLUMNS = [
     ("subscriptions", "balance_on", "DATE NULL"),
     # 本 fork 2.1.4-local.5：车队空位
     ("share_members", "vacant", "TINYINT(1) NOT NULL DEFAULT 0"),
+    # 本 fork 2.2.0-local.1（续费记录 renewal_logs、每日提醒状态 reminder_runs 由 create_all 新建）
+    ("notification_log", "event_key", "VARCHAR(80) NULL"),
+    ("users", "offsite_backup", "JSON NULL"),
 ]
 
 

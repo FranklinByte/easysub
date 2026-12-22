@@ -12,6 +12,7 @@ from app import bootstrap, database
 from app.routers import (
     admin,
     keeps,
+    renewals,
     shares,
     auth,
     backup,
@@ -89,6 +90,7 @@ for r in (
     currencies.router,
     subscriptions.router,
     keeps.router,
+    renewals.router,
     shares.router,
     bundles.router,
     dashboard.router,

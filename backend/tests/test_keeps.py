@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 
 from app.models import KeepLog, Subscription, User
 from app.routers import keeps
-from app.services.scheduler import _build_keep_text, _keep_reminder_code
 from tests import test_sync
 
 
@@ -140,25 +139,6 @@ class KeepTests(unittest.TestCase):
         bad = {**exported, "subscriptions": [{**row, "keep_action": "pray"}]}
         self.assertEqual(self.client.post("/api/backup/import", json={"data": bad}).status_code, 400)
 
-    def test_keep_reminder_schedule(self):
-        due = [d for d in range(-40, 20) if _keep_reminder_code(d, "14,7,3,1,0", 30) is not None]
-        self.assertEqual(due, [-30, -28, -21, -14, -7, -3, -1, 0, 1, 3, 7, 14])
-        self.assertEqual(_keep_reminder_code(-3, "", 30), -103)
-        self.assertEqual(_keep_reminder_code(5, "", None), None)          # 空设置按默认 14,7,3,1,0
-        self.assertEqual(_keep_reminder_code(7, "", None), 7)
-        self.assertEqual(_keep_reminder_code(-35, "", None), None)        # 没填宽限期：过期 30 天后不再提醒
-        self.assertEqual(_keep_reminder_code(-2, "", 2), -102)            # 宽限期最后一天
-        self.assertEqual(_keep_reminder_code(-1, "", 0), -101)            # 宽限期 0 也提醒一次已过期
-
-    def test_keep_reminder_text(self):
-        sim = self.make_sim(next_renewal_date=(date.today() - timedelta(days=3)).isoformat())
-        with Session(self.engine) as db:
-            sub = db.get(Subscription, sim["id"])
-            user = db.get(User, sub.user_id)
-            text = _build_keep_text(db, sub, user, -3)
-        for part in ("保号已过期", "英国 · giffgaff", "发短信：发 1 条短信到任意号码", "180 天（从操作当天起算）",
-                     "还剩 *27* 天", "余额：3.2 GBP"):
-            self.assertIn(part, text)
 
 
 if __name__ == "__main__":
