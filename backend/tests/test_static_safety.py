@@ -14,6 +14,9 @@ class StaticSafetyTests(unittest.TestCase):
         os.chdir(self.temp.name)
         Path('frontend_dist').mkdir()
         Path('frontend_dist/index.html').write_text('safe SPA index', encoding='utf-8')
+        Path('frontend_dist/assets').mkdir()
+        Path('frontend_dist/assets/index-abc.js').write_text('current bundle', encoding='utf-8')
+        Path('frontend_dist/icon.png').write_bytes(b'png')
         Path('secret.txt').write_text('outside-secret-content', encoding='utf-8')
         from app import main
         self.main = importlib.reload(main)
@@ -37,6 +40,19 @@ class StaticSafetyTests(unittest.TestCase):
             response = self.client.get(path)
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.text, 'safe SPA index')
+
+    def test_new_deploys_never_leave_a_blank_page(self):
+        for path in ('/', '/carpool', '/index.html'):
+            self.assertEqual(self.client.get(path).headers['cache-control'], 'no-cache')
+        current = self.client.get('/assets/index-abc.js')
+        self.assertEqual((current.text, current.headers['cache-control']), ('current bundle', 'public, max-age=31536000, immutable'))
+        # 旧首页引用的脚本已经不在了：让页面自己刷新，而不是 404 空白
+        stale = self.client.get('/assets/index-old.js')
+        self.assertEqual((stale.status_code, stale.headers['cache-control']), (200, 'no-store'))
+        self.assertIn('location.reload()', stale.text)
+        self.assertIn('javascript', stale.headers['content-type'])
+        self.assertEqual(self.client.get('/assets/missing.css').status_code, 404)
+        self.assertIn('max-age=86400', self.client.get('/icon.png').headers['cache-control'])
 
 
 class IconSafetyTests(unittest.TestCase):

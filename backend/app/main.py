@@ -1,10 +1,11 @@
 import asyncio
+import mimetypes
 import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -128,13 +129,42 @@ class IconStaticFiles(StaticFiles):
 os.makedirs(os.path.join("data", "icons"), exist_ok=True)
 app.mount("/static/icons", IconStaticFiles(directory=os.path.join("data", "icons")), name="icons")
 
+mimetypes.add_type("font/woff2", ".woff2")
+
+# 浏览器还拿着旧版首页时，会来要部署后已经不存在的脚本：让它刷新一次拿新首页，否则就是一片空白。
+# 30 秒内只刷新一次，避免文件真的缺失时反复刷新。
+_STALE_PAGE_JS = """(() => {
+  const key = 'easysub.stale-reload'; let last = 0;
+  try { last = Number(sessionStorage.getItem(key)) || 0; sessionStorage.setItem(key, String(Date.now())) } catch { last = Date.now() }
+  if (Date.now() - last > 30000) location.reload()
+  else document.body.insertAdjacentHTML('beforeend', '<p style="font:16px sans-serif;padding:24px">页面文件没有加载完整，请按 Ctrl+F5 强制刷新。</p>')
+})();
+export default null;
+"""
+
+
+class AssetFiles(StaticFiles):
+    """构建产物的文件名带内容哈希：放心长期缓存。"""
+
+    async def get_response(self, path, scope):
+        try:
+            response = await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code == 404 and path.endswith(".js"):
+                return Response(_STALE_PAGE_JS, media_type="text/javascript", headers={"Cache-Control": "no-store"})
+            raise
+        if response.status_code in (200, 304):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
 # 前端构建产物（若存在则托管，实现单服务部署 + SPA history 路由兜底）
 _frontend_dist = os.path.join("frontend_dist")
 if os.path.isdir(_frontend_dist):
     dist_root = os.path.realpath(_frontend_dist)
     _assets = os.path.join(_frontend_dist, "assets")
     if os.path.isdir(_assets):
-        app.mount("/assets", StaticFiles(directory=_assets), name="assets")
+        app.mount("/assets", AssetFiles(directory=_assets), name="assets")
 
     @app.get("/{full_path:path}")
     async def spa_fallback(full_path: str):
@@ -146,5 +176,7 @@ if os.path.isdir(_frontend_dist):
         except ValueError:  # Windows paths on different drives have no common root.
             contained = False
         if contained and os.path.isfile(candidate):
-            return FileResponse(candidate)
-        return FileResponse(os.path.join(dist_root, "index.html"))
+            # 图标可以缓存一天；首页必须每次问服务器，否则部署后会引用已经不存在的旧文件
+            page = candidate.endswith(".html")
+            return FileResponse(candidate, headers={"Cache-Control": "no-cache" if page else "public, max-age=86400"})
+        return FileResponse(os.path.join(dist_root, "index.html"), headers={"Cache-Control": "no-cache"})
