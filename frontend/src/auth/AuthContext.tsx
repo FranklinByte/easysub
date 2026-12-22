@@ -8,6 +8,9 @@ interface AuthValue {
   user: User | undefined
   loading: boolean
   loggedIn: boolean
+  /** 有登录信息，但服务器现在连不上：别退出登录，给「重试」 */
+  offline: boolean
+  retry: () => void
   login: (username: string, password: string, otp?: string) => Promise<void>
   register: (username: string, email: string, password: string) => Promise<RegisterResult>
   logout: () => void
@@ -60,6 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user: me.data,
     loading: hasToken && me.isLoading,
     loggedIn: hasToken && !!me.data,
+    offline: hasToken && !me.data && me.isError && !!tokens.access,
+    retry: () => { void me.refetch() },
     login,
     register,
     logout,

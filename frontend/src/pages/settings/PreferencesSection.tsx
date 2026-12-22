@@ -108,7 +108,7 @@ function CurrencyBudgetCard() {
           >
             <div className="flex gap-2">
               <div className="relative min-w-0 flex-1">
-                <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[13px] text-faint">{currencySymbol(base).trim()}</span>
+                <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[14px] text-faint">{currencySymbol(base).trim()}</span>
                 <Input
                   id="pref-budget"
                   type="number"
@@ -146,11 +146,11 @@ function RelatedCard() {
     <Panel title="其它提醒设置" desc="这些设置放在对应的页面里">
       <div className="grid gap-2 sm:grid-cols-2">
         {links.map((l) => (
-          <Link key={l.to} to={l.to} className="flex items-start gap-3 rounded-xl border border-line bg-surface-2 p-3 transition-colors hover:border-line-strong">
+          <Link key={l.to} to={l.to} className="flex items-start gap-3 rounded-[var(--radius-card)] border border-line bg-surface-2 p-3 transition-colors hover:border-line-strong">
             <span className="mt-0.5 text-muted">{l.icon}</span>
             <span className="min-w-0">
               <span className="block text-sm text-fg">{l.title}</span>
-              <span className="block text-[12px] text-muted">{l.desc}</span>
+              <span className="block text-[13px] text-muted">{l.desc}</span>
             </span>
           </Link>
         ))}

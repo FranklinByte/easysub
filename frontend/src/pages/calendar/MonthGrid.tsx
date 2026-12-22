@@ -12,22 +12,22 @@ export const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
 export const chipTone: Record<OccTone, string> = {
   late: 'border-transparent bg-late-soft text-late',
   soon: 'border-transparent bg-soon-soft text-soon',
-  ok: 'border-transparent bg-ok-soft text-ok',
+  ok: 'border-transparent bg-surface-3 text-fg',
   projected: 'border-dashed border-line-strong text-soft',
   past: 'border-transparent bg-surface-2 text-muted',
   deadline: 'border-transparent bg-info-soft text-info',
-  // 收车费：用一个和状态色都不撞的颜色（图表分类色里的紫色）
-  collect: 'border-transparent bg-series-7/15 text-series-7',
+  // 收车费：和今天页一样，收 = 绿
+  collect: 'border-transparent bg-ok-soft text-ok',
 }
 
 export const dotTone: Record<OccTone, string> = {
   late: 'bg-late',
   soon: 'bg-soon',
-  ok: 'bg-ok',
+  ok: 'bg-fg',
   projected: 'border border-soft bg-transparent',
   past: 'bg-faint',
   deadline: 'bg-info',
-  collect: 'bg-series-7',
+  collect: 'bg-ok',
 }
 
 /** 「收」字小方块，收车费事项的标记 */
@@ -35,7 +35,7 @@ export function CollectMark({ size = 16, round, className }: { size?: number; ro
   return (
     <span
       aria-hidden
-      className={cn('grid shrink-0 place-items-center bg-series-7 leading-none font-bold text-bg', className)}
+      className={cn('grid shrink-0 place-items-center bg-ok leading-none font-bold text-bg', className)}
       style={{ width: size, height: size, borderRadius: round ? '9999px' : Math.round(size * 0.28), fontSize: Math.round(size * (round ? 0.5 : 0.62)) }}
     >
       收
@@ -92,14 +92,14 @@ function Cell({ cell, items, today, selected, base, onSelect }: {
       {selected && <span aria-hidden className="pointer-events-none absolute inset-0 ring-1 ring-accent/60 ring-inset" />}
       <div className="flex items-center justify-center gap-1 md:justify-between">
         {sum > 0 ? (
-          <span className={cn('num hidden truncate pl-1 text-[11px] md:inline', cell.inMonth ? 'text-faint' : 'text-faint/60')}>
+          <span className={cn('num hidden truncate pl-1 text-[12px] md:inline', cell.inMonth ? 'text-faint' : 'text-faint/60')}>
             {money(Math.round(sum), base, { compact: true })}
           </span>
         ) : <span className="hidden md:inline" />}
         <span
           className={cn(
-            'num grid size-7 shrink-0 place-items-center rounded-full text-[13px] md:size-6 md:text-[12.5px]',
-            isToday ? 'bg-accent font-semibold text-on-accent' : cell.inMonth ? (weekend ? 'text-soft' : 'text-fg') : 'text-faint',
+            'num grid size-7 shrink-0 place-items-center rounded-full text-[14px] md:size-6 md:text-[13px]',
+            isToday ? 'bg-now font-semibold text-on-now' : cell.inMonth ? (weekend ? 'text-soft' : 'text-fg') : 'text-faint',
           )}
         >
           {cell.day}
@@ -111,7 +111,7 @@ function Cell({ cell, items, today, selected, base, onSelect }: {
         {shown.map((o) => {
           const tone = occTone(o, today)
           return (
-            <span key={o.id} className={cn('flex min-w-0 items-center gap-1 rounded-md border py-px pr-1.5 pl-px text-[11.5px] leading-4 font-medium', chipTone[tone])}
+            <span key={o.id} className={cn('flex min-w-0 items-center gap-1 rounded-md border py-px pr-1.5 pl-px text-[12.5px] leading-4 font-medium', chipTone[tone])}
               title={o.kind === 'collect' ? `收 ${occName(o)} 的车费 · ${o.sub.name}` : undefined}>
               {o.kind === 'collect' ? <CollectMark /> : <SubIcon icon={o.sub.icon} name={o.sub.name} size={16} />}
               <span className="truncate">{occName(o)}</span>
@@ -124,7 +124,7 @@ function Cell({ cell, items, today, selected, base, onSelect }: {
               {hidden.map((o) => <div key={o.id}>{occName(o)}<span className="text-muted"> · {o.kind === 'collect' ? `${KIND_LABEL[o.kind]} · ${o.sub.name}` : KIND_LABEL[o.kind]}</span></div>)}
             </div>
           }>
-            <span className="self-start rounded-md px-1.5 py-0.5 text-[11.5px] font-medium text-soft hover:bg-surface-3 hover:text-fg">还有 {hidden.length} 项</span>
+            <span className="self-start rounded-md px-1.5 py-0.5 text-[12.5px] font-medium text-soft hover:bg-surface-3 hover:text-fg">还有 {hidden.length} 项</span>
           </Tip>
         )}
       </div>
@@ -161,7 +161,7 @@ export function MonthGrid({ ym, cells, byDate, today, selected, base, onSelect }
     <div aria-label={`${ym.year}年${ym.month}月`}>
       <div className="grid grid-cols-7" aria-hidden>
         {WEEKDAYS.map((d, i) => (
-          <div key={d} className={cn('pt-1 pb-2 text-center text-[12px] font-medium md:pr-2.5 md:text-right', i >= 5 ? 'text-faint' : 'text-muted')}>
+          <div key={d} className={cn('pt-1 pb-2 text-center text-[13px] font-medium md:pr-2.5 md:text-right', i >= 5 ? 'text-faint' : 'text-muted')}>
             <span className="hidden md:inline">周</span>{d}
           </div>
         ))}

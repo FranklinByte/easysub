@@ -34,7 +34,7 @@ export function BarkForm({ value, onChange }: ChannelFormProps<'bark'>) {
         </Field>
       </FormGrid>
       <Field label="图标（可选）" htmlFor={`${id}-icon`} hint="通知上显示的图标地址，需要 iOS 15 以上">
-        <Input id={`${id}-icon`} value={value.icon} placeholder="https://…/icon.png" spellCheck={false} className="font-mono text-[13px]" onChange={(e) => onChange({ icon: e.target.value })} />
+        <Input id={`${id}-icon`} value={value.icon} placeholder="https://…/icon.png" spellCheck={false} className="font-mono text-[14px]" onChange={(e) => onChange({ icon: e.target.value })} />
       </Field>
     </div>
   )

@@ -3,7 +3,6 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Bundle, Category, PaymentMethod, Subscription } from '@/api/types'
 import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
 import { cn } from '@/lib/cn'
 import { displayName, money } from '@/lib/format'
 import { NONE_KEY, type Group, type ViewMode } from './model'
@@ -96,13 +95,13 @@ export function SubList(p: SubListProps) {
     const someSel = !allSel && ids.some((id) => p.selected.has(id))
     const mi = movableGroups.findIndex((x) => x.key === g.key)
     return (
-      <div className={cn('flex items-center gap-2.5', inList ? 'border-b border-line bg-surface-2/50 px-4 py-2 first:rounded-t-[var(--radius-card)]' : 'mb-3 px-1')}>
+      <div className={cn('flex items-center gap-2.5', inList ? 'border-b border-line px-1 pt-7 pb-2' : 'mb-3 px-1')}>
         {p.mode === 'select' && <Checkbox checked={allSel} indeterminate={someSel} onChange={(v) => p.onSelect(ids, v)} label={`${allSel ? '取消选择' : '选择'}「${g.name}」下的全部订阅`} />}
         {g.icon && <span className="text-[15px] leading-none">{g.icon}</span>}
-        <h3 className={cn('font-semibold text-fg', inList ? 'text-[13px]' : 'text-[15px]')}>{g.name}</h3>
-        <span className="num rounded-md bg-surface-3 px-1.5 text-[11px] leading-[18px] text-muted">{g.items.length}</span>
+        <h3 className={cn('font-semibold text-fg', 'text-[19px]')}>{g.name}</h3>
+        <span className="num rounded-md bg-surface-3 px-1.5 text-[12px] leading-[18px] text-muted">{g.items.length}</span>
         {!inList && <span className="h-px flex-1 bg-line" />}
-        {g.monthly > 0 && <span className={cn('num text-[12px] text-muted', inList && 'ml-auto')}>月均 {money(Math.round(g.monthly * 100) / 100, p.base)}</span>}
+        {g.monthly > 0 && <span className={cn('num text-[13px] text-muted', inList && 'ml-auto')}>月均 {money(Math.round(g.monthly * 100) / 100, p.base)}</span>}
         {p.mode === 'reorder' && g.key !== NONE_KEY && (
           <span className={cn('flex gap-0.5', inList && !g.monthly && 'ml-auto')}>
             <Button variant="ghost" size="icon-sm" disabled={mi <= 0} aria-label={`上移分类「${g.name}」`} onClick={() => p.onMoveGroup(g.key, -1)}><ChevronUp className="size-4" /></Button>
@@ -130,7 +129,7 @@ export function SubList(p: SubListProps) {
   }
 
   return (
-    <Card className="overflow-hidden">
+    <div>
       <ListHeader lead={p.mode !== 'normal'} showCategory={!byCategory} />
       {groups.map((g) => (
         <section key={g.key} className="border-b border-line last:border-b-0">
@@ -140,7 +139,7 @@ export function SubList(p: SubListProps) {
           </div>
         </section>
       ))}
-      {p.footer && <div className="border-t border-line px-4 py-2.5">{p.footer}</div>}
-    </Card>
+      {p.footer && <div className="border-t border-line py-3">{p.footer}</div>}
+    </div>
   )
 }

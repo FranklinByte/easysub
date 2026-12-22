@@ -21,7 +21,7 @@ export function Switch({ checked, onChange, disabled, id, className }: {
         className,
       )}
     >
-      <RSwitch.Thumb className="block size-4 translate-x-0.5 rounded-full bg-fg shadow transition-transform data-[state=checked]:translate-x-[17px] data-[state=checked]:bg-on-accent" />
+      <RSwitch.Thumb className="block size-4 translate-x-0.5 rounded-full bg-muted transition-transform data-[state=checked]:translate-x-[17px] data-[state=checked]:bg-on-accent" />
     </RSwitch.Root>
   )
 }
@@ -38,7 +38,7 @@ export function SwitchRow({ label, desc, checked, onChange, disabled }: {
     <label className="flex cursor-pointer items-center justify-between gap-4 py-2">
       <span className="min-w-0">
         <span className="block text-sm text-fg">{label}</span>
-        {desc && <span className="mt-0.5 block text-[12px] text-muted">{desc}</span>}
+        {desc && <span className="mt-0.5 block text-[13px] text-muted">{desc}</span>}
       </span>
       <Switch checked={checked} onChange={onChange} disabled={disabled} />
     </label>

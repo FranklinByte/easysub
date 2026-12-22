@@ -5,8 +5,8 @@ export function isImageIcon(v: string | null | undefined): v is string {
   return typeof v === 'string' && (v.startsWith('/') || v.startsWith('http') || v.startsWith('data:'))
 }
 
-// 首字母占位的底色：按名称稳定取色
-const HUES = [160, 200, 260, 300, 20, 45, 120, 340]
+// 没有图标时用名称首字：底色按名称稳定取色，浅色深色两套都用同一组中等明度
+const HUES = [210, 250, 285, 330, 12, 35, 165, 190]
 function hueOf(name: string) {
   let h = 0
   for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) >>> 0
@@ -24,12 +24,12 @@ export function SubIcon({ icon, name, size = 40, className }: { icon?: string | 
   return (
     <span
       aria-hidden
-      className={cn('inline-flex shrink-0 items-center justify-center overflow-hidden border border-line', className)}
+      className={cn('inline-flex shrink-0 items-center justify-center overflow-hidden', showImg && 'border border-line', className)}
       style={{
         width: size,
         height: size,
-        borderRadius: Math.round(size * 0.28),
-        background: showImg ? 'rgb(255 255 255 / 0.92)' : icon && !isImageIcon(icon) ? 'var(--color-surface-3)' : `hsl(${hue} 45% 22%)`,
+        borderRadius: Math.round(size * 0.22),
+        background: showImg ? '#ffffff' : icon && !isImageIcon(icon) ? 'var(--color-surface-3)' : `hsl(${hue} 42% 42%)`,
       }}
     >
       {showImg ? (
@@ -37,7 +37,7 @@ export function SubIcon({ icon, name, size = 40, className }: { icon?: string | 
       ) : icon && !isImageIcon(icon) ? (
         <span style={{ fontSize: size * 0.52, lineHeight: 1 }}>{icon}</span>
       ) : (
-        <span className="font-semibold" style={{ fontSize: size * 0.42, color: `hsl(${hue} 70% 78%)` }}>{initial}</span>
+        <span className="font-semibold" style={{ fontSize: size * 0.42, color: '#ffffff' }}>{initial}</span>
       )}
     </span>
   )

@@ -73,7 +73,7 @@ export default function SettingsPage() {
             aria-selected={s.key === active.key}
             onClick={() => go(s.key)}
             className={cn(
-              'flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] whitespace-nowrap transition-colors [&>svg]:size-4',
+              'flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[14px] whitespace-nowrap transition-colors [&>svg]:size-4',
               s.key === active.key
                 ? 'border-accent/40 bg-accent-soft text-accent-strong'
                 : 'border-line bg-surface text-muted hover:text-fg',
@@ -97,7 +97,7 @@ export default function SettingsPage() {
                   onClick={() => go(s.key)}
                   aria-current={on ? 'page' : undefined}
                   className={cn(
-                    'relative flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left text-[13.5px] transition-colors [&>svg]:size-[18px] [&>svg]:shrink-0',
+                    'relative flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left text-[14px] transition-colors [&>svg]:size-[18px] [&>svg]:shrink-0',
                     on ? 'bg-accent-soft text-accent-strong' : 'text-muted hover:bg-surface-3 hover:text-fg',
                   )}
                 >
@@ -108,13 +108,13 @@ export default function SettingsPage() {
               )
             })}
           </Card>
-          <p className="mt-3 px-3 text-[12px] leading-relaxed text-faint">设置保存在服务器上，换设备登录同一账号也一样。</p>
+          <p className="mt-3 px-3 text-[13px] leading-relaxed text-faint">设置保存在服务器上，换设备登录同一账号也一样。</p>
         </nav>
 
         <section key={active.key} className="min-w-0 animate-fade-in" aria-labelledby="settings-section-title">
           <div className="mb-4">
             <h2 id="settings-section-title" className="flex items-center gap-2 text-[17px] font-semibold text-fg">{active.label}</h2>
-            <p className="mt-0.5 text-[13px] text-muted">{active.desc}</p>
+            <p className="mt-0.5 text-[14px] text-muted">{active.desc}</p>
           </div>
           <Body />
         </section>

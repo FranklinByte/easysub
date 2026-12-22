@@ -6,14 +6,14 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline'
 type Size = 'sm' | 'md' | 'lg' | 'icon' | 'icon-sm'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-on-accent hover:bg-accent-strong font-semibold shadow-[0_6px_20px_-8px_rgb(16_185_129/0.6)]',
-  secondary: 'bg-surface-3 text-fg hover:bg-line-strong/70 border border-line',
+  primary: 'bg-accent text-on-accent hover:brightness-95 font-semibold',
+  secondary: 'bg-surface text-fg border border-line-strong hover:border-fg',
   outline: 'border border-line-strong text-soft hover:text-fg hover:border-muted bg-transparent',
   ghost: 'text-muted hover:text-fg hover:bg-surface-3 bg-transparent',
-  danger: 'bg-late/15 text-late hover:bg-late/25 border border-late/30',
+  danger: 'bg-late-soft text-late border border-late/40 hover:border-late',
 }
 const sizes: Record<Size, string> = {
-  sm: 'h-8 px-3 text-[13px] gap-1.5',
+  sm: 'h-8 px-3 text-[14px] gap-1.5',
   md: 'h-9 px-3.5 text-sm gap-2',
   lg: 'h-11 px-5 text-[15px] gap-2',
   icon: 'h-9 w-9 justify-center',

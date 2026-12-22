@@ -2,50 +2,37 @@ import type { HTMLAttributes, ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn('rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)]', className)}
-      {...rest}
-    />
-  )
+  return <div className={cn('rounded-[var(--radius-card)] border border-line bg-surface', className)} {...rest} />
 }
 
 export function CardHeader({ title, desc, action, className }: { title: ReactNode; desc?: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cn('flex items-start justify-between gap-3 px-5 pt-4 pb-3', className)}>
       <div className="min-w-0">
-        <h3 className="text-[15px] font-semibold text-fg">{title}</h3>
-        {desc && <p className="mt-0.5 text-[13px] text-muted">{desc}</p>}
+        <h3 className="text-[17px] leading-snug font-bold text-fg">{title}</h3>
+        {desc && <p className="mt-0.5 text-[14px] text-muted">{desc}</p>}
       </div>
       {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
     </div>
   )
 }
 
-/** 顶部统计卡片：标题 + 大数字 + 小注释 + 右上角图标 */
-export function StatCard({ label, value, hint, icon, tone = 'default', className }: {
+/** 关键数字：上面一道粗线，下面是标签、大数字、说明。成排使用，不加框也不加图标 */
+export function StatCard({ label, value, hint, tone = 'default', className }: {
   label: ReactNode
   value: ReactNode
   hint?: ReactNode
+  /** 不再显示，保留只为兼容旧调用 */
   icon?: ReactNode
   tone?: 'default' | 'ok' | 'soon' | 'late' | 'info'
   className?: string
 }) {
-  const toneText = { default: 'text-fg', ok: 'text-ok', soon: 'text-soon', late: 'text-late', info: 'text-info' }[tone]
-  const toneIcon = {
-    default: 'bg-surface-3 text-soft', ok: 'bg-ok-soft text-ok', soon: 'bg-soon-soft text-soon',
-    late: 'bg-late-soft text-late', info: 'bg-info-soft text-info',
-  }[tone]
+  const toneText = { default: 'text-fg', ok: 'text-fg', soon: 'text-soon', late: 'text-late', info: 'text-fg' }[tone]
   return (
-    <Card className={cn('relative overflow-hidden p-4 sm:p-5', className)}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-[13px] text-muted">{label}</div>
-          <div className={cn('num mt-2 truncate text-[22px] leading-none font-semibold tracking-tight sm:text-[26px]', toneText)}>{value}</div>
-          {hint && <div className="mt-2 line-clamp-2 text-[12px] text-faint">{hint}</div>}
-        </div>
-        {icon && <div className={cn('hidden size-10 shrink-0 place-items-center rounded-xl sm:grid [&>svg]:size-5', toneIcon)}>{icon}</div>}
-      </div>
-    </Card>
+    <div className={cn('min-w-0 border-t-[3px] pt-2.5', tone === 'late' ? 'border-late' : tone === 'soon' ? 'border-now' : 'border-fg', className)}>
+      <div className="text-[14px] text-muted">{label}</div>
+      <div className={cn('num mt-0.5 truncate text-[30px] leading-[1.15] font-semibold sm:text-[36px]', toneText)}>{value}</div>
+      {hint && <div className="mt-1 line-clamp-2 text-[13px] text-muted">{hint}</div>}
+    </div>
   )
 }

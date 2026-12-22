@@ -25,7 +25,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-[8px] px-2.5 text-[13px] whitespace-nowrap transition-colors',
+            'inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-[8px] px-2.5 text-[14px] whitespace-nowrap transition-colors',
             value === o.value ? 'bg-surface-3 text-fg shadow' : 'text-muted hover:text-fg',
           )}
         >
@@ -65,7 +65,7 @@ export function RemindChips({ value, onChange, presets = MEMBER_REMIND_PRESETS }
             aria-pressed={on}
             onClick={() => toggle(n)}
             className={cn(
-              'num inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[12.5px] transition-colors',
+              'num inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[13px] transition-colors',
               on ? 'border-accent/50 bg-accent-soft text-accent-strong' : 'border-line bg-surface-2 text-muted hover:border-line-strong hover:text-fg',
             )}
           >
@@ -85,7 +85,7 @@ export function RemindChips({ value, onChange, presets = MEMBER_REMIND_PRESETS }
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom() } }}
           placeholder="自定义"
           aria-label="自定义提前天数"
-          className="num h-full w-14 bg-transparent text-[12.5px] text-fg placeholder:text-faint focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          className="num h-full w-14 bg-transparent text-[13px] text-fg placeholder:text-faint focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
         />
         <button type="button" onClick={addCustom} aria-label="添加提醒天数" className="grid size-5 place-items-center rounded-full text-muted hover:bg-surface-3 hover:text-fg">
           <Plus className="size-3.5" />
@@ -116,9 +116,9 @@ export function MemberAmount({ m, base, align = 'right', className }: { m: Share
     <div className={cn('min-w-0', align === 'right' ? 'text-right' : 'text-left', className)}>
       <div className="num text-sm font-semibold whitespace-nowrap text-fg">
         {m.amount > 0 ? money(m.amount, m.currency) : <span className="text-ok">免费</span>}
-        <span className="text-[11px] font-normal text-faint">{cycleSuffix(m.cycle, m.cycle_count)}</span>
+        <span className="text-[12px] font-normal text-faint">{cycleSuffix(m.cycle, m.cycle_count)}</span>
       </div>
-      {showBase && <div className="num text-[11px] whitespace-nowrap text-faint">≈ {money(memberBase(m, base), base)}</div>}
+      {showBase && <div className="num text-[12px] whitespace-nowrap text-faint">≈ {money(memberBase(m, base), base)}</div>}
     </div>
   )
 }
@@ -137,8 +137,8 @@ export function memberDueText(m: ShareMember, st: MemberStatus) {
 export function MemberDue({ m, st, className }: { m: ShareMember; st: MemberStatus; className?: string }) {
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="num text-[13px] whitespace-nowrap text-fg">{m.next_due_date ? shortDate(m.next_due_date) : '—'}</div>
-      <div className={cn('text-[11.5px] whitespace-nowrap', MEMBER_DAY_TONE[st])}>{memberDueText(m, st)}</div>
+      <div className="num text-[14px] whitespace-nowrap text-fg">{m.next_due_date ? shortDate(m.next_due_date) : '—'}</div>
+      <div className={cn('text-[12.5px] whitespace-nowrap', MEMBER_DAY_TONE[st])}>{memberDueText(m, st)}</div>
     </div>
   )
 }

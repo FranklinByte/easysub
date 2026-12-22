@@ -44,7 +44,7 @@ function RefSelect({ label, value, onChange, options, counts, noneLabel, classNa
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value as RefFilter)}
-      className={cn('text-[13px]', value !== 'all' && 'border-accent/60! text-accent-strong!')}
+      className={cn('text-[14px]', value !== 'all' && 'border-accent/60! text-accent-strong!')}
     >
       <option value="all">全部{label}</option>
       {((counts.get('none') ?? 0) > 0 || value === 'none') && <option value="none">{noneLabel}（{counts.get('none') ?? 0}）</option>}
@@ -75,7 +75,7 @@ function TextSelect({ label, value, onChange, options, optionText, counts, noneL
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value as TextFilter)}
-        className={cn('text-[13px]', value !== 'all' && 'border-accent/60! text-accent-strong!')}
+        className={cn('text-[14px]', value !== 'all' && 'border-accent/60! text-accent-strong!')}
       >
         <option value="all">全部{label}</option>
         {((counts.get('none') ?? 0) > 0 || value === 'none') && <option value="none">{noneLabel}（{counts.get('none') ?? 0}）</option>}
@@ -168,7 +168,7 @@ export const Toolbar = forwardRef<HTMLInputElement, Props>(function Toolbar(p, s
               <X className="size-3.5" />
             </button>
           ) : (
-            <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line px-1.5 text-[11px] leading-[18px] text-faint sm:block">/</kbd>
+            <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line px-1.5 text-[12px] leading-[18px] text-faint sm:block">/</kbd>
           )}
         </div>
         <div className={cn('hidden items-center gap-2', many ? '2xl:flex' : 'xl:flex')}>{selects(many ? 'w-32' : 'w-36')}</div>
@@ -179,7 +179,7 @@ export const Toolbar = forwardRef<HTMLInputElement, Props>(function Toolbar(p, s
           aria-expanded={panel}
           className={many ? '2xl:hidden' : 'xl:hidden'}
         >
-          筛选{nFilters > 0 && <span className="num grid size-[18px] place-items-center rounded-full bg-accent text-[11px] font-semibold text-on-accent">{nFilters}</span>}
+          筛选{nFilters > 0 && <span className="num grid size-[18px] place-items-center rounded-full bg-accent text-[12px] font-semibold text-on-accent">{nFilters}</span>}
         </ToggleButton>
         {nFilters > 0 && (
           <div className={cn('hidden', many ? '2xl:block' : 'xl:block')}>
@@ -207,7 +207,7 @@ export const Toolbar = forwardRef<HTMLInputElement, Props>(function Toolbar(p, s
       </div>
 
       {panel && (
-        <div className={cn('grid gap-2 rounded-xl border border-line bg-surface p-2.5 sm:grid-cols-3', many ? '2xl:hidden' : 'xl:hidden')}>
+        <div className={cn('grid gap-2 rounded-[var(--radius-card)] border border-line bg-surface p-2.5 sm:grid-cols-3', many ? '2xl:hidden' : 'xl:hidden')}>
           {selects('min-w-0')}
           {nFilters > 0 && (
             <Button variant="ghost" size="sm" onClick={clear} className="justify-center sm:col-span-3">清除筛选</Button>

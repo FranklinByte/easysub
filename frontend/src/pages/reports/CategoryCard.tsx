@@ -41,7 +41,7 @@ export function CategoryCard({ insights, detail, ranking, cats, loading }: {
     }
   }, [cats, ranking, detail])
 
-  if (loading) return <Skeleton className="h-[372px] rounded-2xl" />
+  if (loading) return <Skeleton className="h-[372px] rounded-[var(--radius-card)]" />
 
   const toggle = (k: string) => setOpen((prev) => {
     const next = new Set(prev)
@@ -76,20 +76,20 @@ export function CategoryCard({ insights, detail, ranking, cats, loading }: {
             const ot = lookup.oneTime(r.category)
             const icon = lookup.icon(r.category)
             return (
-              <div key={r.category} className={cn('rounded-xl transition-colors', expanded ? 'bg-surface-2' : 'hover:bg-surface-2/60')}>
+              <div key={r.category} className={cn('rounded-[var(--radius-card)] transition-colors', expanded ? 'bg-surface-2' : 'hover:bg-surface-2/60')}>
                 <button
                   type="button"
                   onClick={() => toggle(r.category)}
                   aria-expanded={expanded}
-                  className="block w-full rounded-xl px-2.5 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="block w-full rounded-[var(--radius-card)] px-2.5 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <div className="flex items-center gap-2 text-[13px]">
-                    {icon && <span className="w-4 shrink-0 text-center text-[13px] leading-none" aria-hidden>{icon}</span>}
+                  <div className="flex items-center gap-2 text-[14px]">
+                    {icon && <span className="w-4 shrink-0 text-center text-[14px] leading-none" aria-hidden>{icon}</span>}
                     <span className="min-w-0 truncate text-soft">{displayName(r.category)}</span>
-                    <span className="num shrink-0 text-[11px] text-faint">{count} 个</span>
+                    <span className="num shrink-0 text-[12px] text-faint">{count} 个</span>
                     <span className="flex-1" />
                     <span className="num shrink-0 text-fg">{money(r.monthly, base)}</span>
-                    <span className="num w-11 shrink-0 text-right text-[11px] text-faint">{r.percent}%</span>
+                    <span className="num w-11 shrink-0 text-right text-[12px] text-faint">{r.percent}%</span>
                     <ChevronDown className={cn('size-3.5 shrink-0 text-faint transition-transform', expanded && 'rotate-180')} />
                   </div>
                   <Tip content={`${displayName(r.category)}：每月 ${money(r.monthly, base)}，占 ${r.percent}%`}>
@@ -100,25 +100,25 @@ export function CategoryCard({ insights, detail, ranking, cats, loading }: {
                 </button>
                 {expanded && (
                   <div className="animate-fade-in px-2.5 pt-1 pb-3">
-                    <div className="mb-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[11.5px] text-muted">
+                    <div className="mb-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[12.5px] text-muted">
                       <span>每年约 <span className="num text-soft">{money(Math.round(r.monthly * 12 * 100) / 100, base)}</span></span>
                       {count > 0 && <span>平均每个 <span className="num text-soft">{money(Math.round((r.monthly / count) * 100) / 100, base)}</span>/月</span>}
                       {ot && <span>另有 {ot.count} 个买断，共 <span className="num text-soft">{money(ot.total, base)}</span></span>}
                     </div>
                     {subs.length === 0 ? (
-                      <p className="text-[12px] text-faint">没有可显示的订阅</p>
+                      <p className="text-[13px] text-faint">没有可显示的订阅</p>
                     ) : (
                       <ul className="space-y-1.5">
                         {subs.map((s) => {
                           const m = s.amount_in_base ?? 0
                           const share = r.monthly > 0 ? Math.round((m / r.monthly) * 100) : 0
                           return (
-                            <li key={s.id} className="flex items-center gap-2 text-[12.5px]">
+                            <li key={s.id} className="flex items-center gap-2 text-[13px]">
                               <SubIcon icon={s.icon} name={s.name} size={20} />
                               <span className="min-w-0 flex-1 truncate text-soft">{s.name}</span>
-                              <span className="num hidden shrink-0 text-[11px] text-faint sm:inline">{money(s.amount, s.currency)}{cycleSuffix(s.cycle, s.cycle_count)}</span>
-                              <span className="num shrink-0 text-fg">{money(m, base)}<span className="text-[11px] text-faint">/月</span></span>
-                              <span className="num w-9 shrink-0 text-right text-[11px] text-faint">{share}%</span>
+                              <span className="num hidden shrink-0 text-[12px] text-faint sm:inline">{money(s.amount, s.currency)}{cycleSuffix(s.cycle, s.cycle_count)}</span>
+                              <span className="num shrink-0 text-fg">{money(m, base)}<span className="text-[12px] text-faint">/月</span></span>
+                              <span className="num w-9 shrink-0 text-right text-[12px] text-faint">{share}%</span>
                             </li>
                           )
                         })}

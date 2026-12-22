@@ -1,20 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
-import { CalendarRange, Download, Layers, Package, Wallet } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { api, download } from '@/api/client'
 import { useCategories, useSubscriptions } from '@/api/hooks'
 import type { Insights, Subscription } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
-import { RenewDialog } from '@/components/RenewDialog'
 import { Button } from '@/components/ui/Button'
 import { StatCard } from '@/components/ui/Card'
 import { PageHeader, Skeleton } from '@/components/ui/misc'
 import { todayYMD } from '@/lib/billing'
 import { money } from '@/lib/format'
+import { CashflowCard, useCashflow } from './reports/CashflowCard'
 import { CategoryCard } from './reports/CategoryCard'
 import { ForecastCard } from './reports/ForecastCard'
-import { ExpiredCard, OneTimeCard, RankingCard, RecentPaymentsCard, UpcomingCard, type CatLookup } from './reports/ListCards'
+import { OneTimeCard, RankingCard, RecentPaymentsCard, type CatLookup } from './reports/ListCards'
 import type { CategoryDetail, RecentPayments } from './reports/types'
 
 const round2 = (v: number) => Math.round(v * 100) / 100
@@ -25,11 +25,10 @@ export default function ReportsPage() {
   const detail = useQuery({ queryKey: ['reports', 'category-detail'], queryFn: () => api.get<CategoryDetail>('/api/reports/category-detail') })
   const ranking = useQuery({ queryKey: ['reports', 'ranking'], queryFn: () => api.get<Subscription[]>('/api/reports/ranking') })
   const oneTime = useQuery({ queryKey: ['reports', 'one-time'], queryFn: () => api.get<Subscription[]>('/api/reports/one-time') })
-  const expired = useQuery({ queryKey: ['reports', 'expired'], queryFn: () => api.get<Subscription[]>('/api/reports/expired') })
   const payments = useQuery({ queryKey: ['reports', 'recent-payments'], queryFn: () => api.get<RecentPayments>('/api/reports/recent-payments') })
   const subsQ = useSubscriptions()
   const cats = useCategories()
-  const [renewing, setRenewing] = useState<Subscription | null>(null)
+  const flow = useCashflow()
   const [exporting, setExporting] = useState(false)
 
   const base = insights.data?.base_currency || detail.data?.base_currency || user?.base_currency || 'CNY'
@@ -59,63 +58,30 @@ export default function ReportsPage() {
   return (
     <div>
       <PageHeader
-        title="报表分析"
-        desc={`所有金额按基准货币 ${base} 折算，汇率取当前汇率表`}
+        title="账目"
+        desc={`付出去和收回来的都在这里，按 ${base} 折算`}
         actions={<Button icon={<Download className="size-4" />} loading={exporting} onClick={exportCsv}>导出 CSV</Button>}
       />
 
-      {/* 统计卡片 */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {statsLoading ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[118px] rounded-2xl" />) : (
+      {/* 关键数字 */}
+      <div className="grid grid-cols-2 gap-x-8 gap-y-7 lg:grid-cols-4">
+        {statsLoading || flow.isLoading ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />) : (
           <>
-            <StatCard label="每月合计" value={money(monthly, base)} hint="启用中的周期订阅，折算成月" icon={<Wallet />} />
-            <StatCard
-              label="每年预估"
-              value={money(round2(monthly * 12), base)}
-              hint={monthly > 0 ? `平均每天约 ${money(round2((monthly * 12) / 365), base)}` : '每月合计 × 12'}
-              icon={<CalendarRange />}
-            />
-            <StatCard
-              label="周期订阅"
-              value={recurringCount}
-              hint={[
-                recurringCount > 0 ? `平均每个 ${money(round2(monthly / recurringCount), base)}/月` : '还没有启用的周期订阅',
-                paused ? `${paused} 个已停用` : '',
-              ].filter(Boolean).join(' · ')}
-              icon={<Layers />}
-              tone="info"
-            />
-            <StatCard
-              label="永久购买"
-              value={money(detail.data?.one_time_total, base)}
-              hint={oneTimeCount ? `${oneTimeCount} 项买断，一次性付清` : '还没有买断项目'}
-              icon={<Package />}
-            />
+            <StatCard label="每月付订阅" value={money(monthly, base)} hint={`${recurringCount} 项周期订阅${paused ? `，另有 ${paused} 项停用` : ''}`} />
+            <StatCard label="每月收车费" value={money(flow.data?.monthly_income ?? 0, base)} hint="在车车友，不含空位" />
+            <StatCard label={(flow.data?.monthly_net ?? 0) >= 0 ? '每月剩下' : '每月自己出'} value={money(Math.abs(flow.data?.monthly_net ?? 0), base)} hint={`一年约 ${money(round2(Math.abs(flow.data?.monthly_net ?? 0) * 12), base)}`} />
+            <StatCard label="买断" value={money(detail.data?.one_time_total, base)} hint={oneTimeCount ? `${oneTimeCount} 项，不算进每月` : '没有买断的东西'} />
           </>
         )}
       </div>
 
-      {/* 趋势 + 分类 */}
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
-        <div className="min-w-0 xl:col-span-2">
-          <ForecastCard subs={subsQ.data} base={base} today={today} loading={subsQ.isLoading} />
-        </div>
-        <CategoryCard
-          insights={insights.data}
-          detail={detail.data}
-          ranking={ranking.data}
-          cats={cats.data || []}
-          loading={insights.isLoading}
-        />
-      </div>
+      <div className="mt-12"><CashflowCard /></div>
 
-      {/* 排行 + 续费情况 */}
+      <div className="mt-12"><ForecastCard subs={subsQ.data} base={base} today={today} loading={subsQ.isLoading} /></div>
+
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+        <CategoryCard insights={insights.data} detail={detail.data} ranking={ranking.data} cats={cats.data || []} loading={insights.isLoading} />
         <RankingCard ranking={ranking.data} monthlyTotal={monthly} base={base} cat={cat} loading={ranking.isLoading} />
-        <div className="flex min-w-0 flex-col gap-6">
-          <UpcomingCard base={base} cat={cat} onRenew={setRenewing} />
-          <ExpiredCard items={expired.data} base={base} cat={cat} loading={expired.isLoading} onRenew={setRenewing} />
-        </div>
       </div>
 
       {/* 付款记录 */}
@@ -123,8 +89,6 @@ export default function ReportsPage() {
         <RecentPaymentsCard data={payments.data} loading={payments.isLoading} />
         <OneTimeCard items={oneTime.data} byCategory={detail.data?.one_time} base={base} cat={cat} loading={oneTime.isLoading} />
       </div>
-
-      <RenewDialog key={renewing?.id} sub={renewing} onClose={() => setRenewing(null)} />
     </div>
   )
 }

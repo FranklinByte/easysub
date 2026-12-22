@@ -78,10 +78,10 @@ export function TwoFactorCard() {
       action={<Badge tone={enabled ? 'ok' : 'muted'} dot>{enabled ? '已开启' : '未开启'}</Badge>}
     >
       {enabled ? (
-        <div className="flex flex-col gap-4 rounded-xl border border-ok/20 bg-ok-soft/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-ok/20 bg-ok-soft/60 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <ShieldCheck className="mt-0.5 size-5 shrink-0 text-ok" />
-            <div className="text-[13px] leading-relaxed text-soft">
+            <div className="text-[14px] leading-relaxed text-soft">
               你的账号已受两步验证保护。换手机前记得先在这里关闭，或把身份验证器里的账号迁移到新手机。
             </div>
           </div>
@@ -93,15 +93,15 @@ export function TwoFactorCard() {
         <div className="space-y-4">
           <div className="grid gap-4 md:grid-cols-[auto_minmax(0,1fr)]">
             <Step n={1} title="用身份验证器扫码" icon={<QrCode />}>
-              <div className="mx-auto w-fit rounded-xl bg-white p-2.5 shadow-[var(--shadow-card)] md:mx-0">
+              <div className="mx-auto w-fit rounded-[var(--radius-card)] bg-white p-2.5 shadow-[var(--shadow-card)] md:mx-0">
                 <img src={setup.qr} alt="两步验证二维码" className="size-40 [image-rendering:pixelated]" />
               </div>
             </Step>
             <div className="space-y-4">
               <Step n={2} title="扫不了码？手动输入密钥" icon={<Smartphone />}>
-                <p className="mb-2 text-[12px] text-muted">支持 Google Authenticator、Microsoft Authenticator、1Password、Bitwarden 等，类型选「基于时间」。</p>
-                <div className="flex items-center gap-2 rounded-xl border border-line bg-bg/60 py-1.5 pr-1.5 pl-3">
-                  <code className="min-w-0 flex-1 font-mono text-[13px] tracking-wider break-all text-fg select-all">
+                <p className="mb-2 text-[13px] text-muted">支持 Google Authenticator、Microsoft Authenticator、1Password、Bitwarden 等，类型选「基于时间」。</p>
+                <div className="flex items-center gap-2 rounded-[var(--radius-card)] border border-line bg-bg/60 py-1.5 pr-1.5 pl-3">
+                  <code className="min-w-0 flex-1 font-mono text-[14px] tracking-wider break-all text-fg select-all">
                     {setup.secret.replace(/(.{4})/g, '$1 ').trim()}
                   </code>
                   <CopyButton text={setup.secret} variant="ghost" toastText="密钥已复制" />
@@ -149,8 +149,8 @@ export function TwoFactorCard() {
 function Step({ n, title, icon, children }: { n: number; title: ReactNode; icon?: ReactNode; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <div className="mb-2.5 flex items-center gap-2 text-[13px] font-medium text-fg">
-        <span className="num grid size-5 place-items-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent-strong">{n}</span>
+      <div className="mb-2.5 flex items-center gap-2 text-[14px] font-medium text-fg">
+        <span className="num grid size-5 place-items-center rounded-full bg-accent-soft text-[12px] font-semibold text-accent-strong">{n}</span>
         {title}
         {icon && <span className="text-faint [&>svg]:size-3.5">{icon}</span>}
       </div>

@@ -15,6 +15,7 @@ import { SwitchRow } from '@/components/ui/Switch'
 import { cn } from '@/lib/cn'
 import { dateTime } from '@/lib/format'
 import { FileButton, KV, Notice, Panel, PasswordInput, errText, fmtBytes, readJsonFile, saveJsonFile, todayStamp } from './kit'
+import { OffsiteBackup } from './OffsiteBackup'
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -28,6 +29,7 @@ export function BackupSection() {
       {user?.is_admin && (
         <>
           <SiteBackup />
+          <OffsiteBackup />
           <AutoBackup />
         </>
       )}
@@ -96,12 +98,12 @@ function PersonalBackup() {
 
 function ActionTile({ icon, title, desc, action }: { icon: ReactNode; title: string; desc: string; action: ReactNode }) {
   return (
-    <div className="flex flex-col justify-between gap-4 rounded-xl border border-line bg-surface-2/50 p-4">
+    <div className="flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-line bg-surface-2/50 p-4">
       <div className="flex items-start gap-3">
         <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-3 text-soft [&>svg]:size-[18px]">{icon}</div>
         <div className="min-w-0">
           <div className="text-sm font-medium text-fg">{title}</div>
-          <div className="mt-0.5 text-[12px] text-muted">{desc}</div>
+          <div className="mt-0.5 text-[13px] text-muted">{desc}</div>
         </div>
       </div>
       <div className="flex justify-end">{action}</div>
@@ -169,7 +171,7 @@ function PersonalImportDialog({ pending, onClose }: { pending: PersonalFile | nu
       {pending && (
         <div className="space-y-4">
           <FileSummary file={pending.file} />
-          <div className="rounded-xl border border-line p-4">
+          <div className="rounded-[var(--radius-card)] border border-line p-4">
             <KV items={[
               { k: '导出时间', v: typeof d?.exported_at === 'string' ? dateTime(d.exported_at) : '—' },
               { k: '来自账号', v: typeof meta?.username === 'string' ? meta.username : '—' },
@@ -178,7 +180,7 @@ function PersonalImportDialog({ pending, onClose }: { pending: PersonalFile | nu
               { k: '自定义货币', v: `${arrLen(d?.currencies)} 种`, hidden: !arrLen(d?.currencies) },
             ]} />
           </div>
-          <div className="rounded-xl border border-line bg-surface-2/50 px-4 py-1">
+          <div className="rounded-[var(--radius-card)] border border-line bg-surface-2/50 px-4 py-1">
             <SwitchRow
               label="导入前清空我现有的订阅"
               desc={replace ? `会先删除你现在的 ${current} 个订阅` : '关闭时备份里的订阅会追加到现有数据中，可能出现重复'}
@@ -186,7 +188,7 @@ function PersonalImportDialog({ pending, onClose }: { pending: PersonalFile | nu
               onChange={setReplace}
             />
           </div>
-          <p className="text-[12px] text-faint">分类、付款方式按名称匹配已有的，没有才新建；备份里的基准货币、预算和通知设置也会一并恢复。</p>
+          <p className="text-[13px] text-faint">分类、付款方式按名称匹配已有的，没有才新建；备份里的基准货币、预算和通知设置也会一并恢复。</p>
         </div>
       )}
     </Dialog>
@@ -195,11 +197,11 @@ function PersonalImportDialog({ pending, onClose }: { pending: PersonalFile | nu
 
 function FileSummary({ file, extra }: { file: File; extra?: ReactNode }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-2/60 p-3">
+    <div className="flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface-2/60 p-3">
       <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-strong"><FileJson className="size-5" /></div>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium text-fg">{file.name}</div>
-        <div className="text-[12px] text-muted">{fmtBytes(file.size)}</div>
+        <div className="text-[13px] text-muted">{fmtBytes(file.size)}</div>
       </div>
       {extra}
     </div>
@@ -344,7 +346,7 @@ function SiteImportDialog({ pending, defaultPassword, onClose }: { pending: Site
             file={pending.file}
             extra={<Badge tone={pending.encrypted ? 'ok' : 'soon'}>{pending.encrypted ? <><Lock className="size-3" />已加密</> : '未加密'}</Badge>}
           />
-          <div className="rounded-xl border border-line p-4">
+          <div className="rounded-[var(--radius-card)] border border-line p-4">
             <KV items={[
               { k: '账户数量', v: pending.users ? `${pending.users} 个` : '—' },
               { k: '导出时间', v: typeof pending.data.exported_at === 'string' ? dateTime(pending.data.exported_at) : '加密文件，恢复时读取', hidden: pending.encrypted && typeof pending.data.exported_at !== 'string' },
@@ -355,7 +357,7 @@ function SiteImportDialog({ pending, defaultPassword, onClose }: { pending: Site
               <PasswordInput id="full-import-pwd" value={pwd} onChange={(e) => setPassword(e.target.value)} autoComplete="off" />
             </Field>
           )}
-          <div className="rounded-xl border border-line bg-surface-2/50 px-4 py-1">
+          <div className="rounded-[var(--radius-card)] border border-line bg-surface-2/50 px-4 py-1">
             <SwitchRow
               label="每个用户导入前清空其现有订阅"
               desc="关闭时备份里的订阅会追加到现有数据中，可能出现重复"
@@ -410,44 +412,44 @@ function AutoBackup() {
       {q.isLoading ? (
         <Skeleton className="h-24" />
       ) : q.isError ? (
-        <p className="text-[13px] text-late">{errText(q.error, '加载失败')}</p>
+        <p className="text-[14px] text-late">{errText(q.error, '加载失败')}</p>
       ) : info && (
         <div className="space-y-4">
           {info.enabled ? (
             <Notice tone="ok" icon={<ShieldCheck />}>
-              备份文件保存在服务器的 <code className="font-mono text-[12px] text-fg">{info.dir}</code> 目录，保留最近 {info.keep} 份，用服务器环境变量 <code className="font-mono text-[12px] text-fg">BACKUP_PASSWORD</code> 加密。
+              备份文件保存在服务器的 <code className="font-mono text-[13px] text-fg">{info.dir}</code> 目录，保留最近 {info.keep} 份，用服务器环境变量 <code className="font-mono text-[13px] text-fg">BACKUP_PASSWORD</code> 加密。
               需要恢复时，把文件下载到本机，在上方「导入整站恢复」中选择它并填入同一个密码。
             </Notice>
           ) : (
             <Notice tone="soon" icon={<ShieldAlert />} title="服务器没有配置 BACKUP_PASSWORD">
-              自动备份不会降级成明文，所以现在已暂停。在 <code className="font-mono text-[12px] text-fg">.env</code> 或 docker-compose 的环境变量里设置至少 12 位的
-              <code className="mx-1 font-mono text-[12px] text-fg">BACKUP_PASSWORD</code>并重启服务即可启用。
+              自动备份不会降级成明文，所以现在已暂停。在 <code className="font-mono text-[13px] text-fg">.env</code> 或 docker-compose 的环境变量里设置至少 12 位的
+              <code className="mx-1 font-mono text-[13px] text-fg">BACKUP_PASSWORD</code>并重启服务即可启用。
             </Notice>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[13px] text-muted">
+            <div className="flex items-center gap-2 text-[14px] text-muted">
               <HardDrive className="size-4 text-faint" />已有 {info.files.length} 份 · 最多保留 {info.keep} 份
             </div>
             <Button icon={<PlayCircle className="size-4" />} loading={running} onClick={run} disabled={!info.enabled}>立即备份一次</Button>
           </div>
 
           {info.files.length === 0 ? (
-            <EmptyState className="rounded-xl border border-dashed border-line py-8" icon={<Archive />} title="还没有自动备份文件" desc={info.enabled ? '等到明天凌晨，或点「立即备份一次」' : '配置 BACKUP_PASSWORD 后才会开始备份'} />
+            <EmptyState className="rounded-[var(--radius-card)] border border-dashed border-line py-8" icon={<Archive />} title="还没有自动备份文件" desc={info.enabled ? '等到明天凌晨，或点「立即备份一次」' : '配置 BACKUP_PASSWORD 后才会开始备份'} />
           ) : (
-            <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+            <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line">
               {info.files.map((f, i) => (
                 <li key={f.name} className="flex items-center gap-3 px-3.5 py-2.5">
                   <FileJson className={cn('size-4 shrink-0', i === 0 ? 'text-accent' : 'text-faint')} />
-                  <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-fg">{f.name}</span>
+                  <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-fg">{f.name}</span>
                   {i === 0 && <Badge tone="accent" className="hidden sm:inline-flex">最新</Badge>}
-                  <span className="num shrink-0 text-[12px] text-muted">{fmtBytes(f.size)}</span>
-                  <span className="num hidden shrink-0 text-[12px] text-faint sm:inline">{dateTime(f.modified)}</span>
+                  <span className="num shrink-0 text-[13px] text-muted">{fmtBytes(f.size)}</span>
+                  <span className="num hidden shrink-0 text-[13px] text-faint sm:inline">{dateTime(f.modified)}</span>
                 </li>
               ))}
             </ul>
           )}
-          <p className="text-[12px] leading-relaxed text-faint">使用 SQLite 时，同目录还会保留最近 7 份数据库快照（sqlite-日期.db）。备份文件只存在服务器上，网页里不能直接下载。</p>
+          <p className="text-[13px] leading-relaxed text-faint">使用 SQLite 时，同目录还会保留最近 7 份数据库快照（sqlite-日期.db）。备份文件只存在服务器上，网页里不能直接下载。</p>
         </div>
       )}
     </Panel>

@@ -86,20 +86,20 @@ export function TelegramForm({ value, saved, onChange, dirty, ensureSaved }: Cha
       </Field>
       <FormGrid>
         <Field label="Chat ID" htmlFor={`${id}-chat`} hint="接收提醒的会话；群组一般是 -100 开头">
-          <Input id={`${id}-chat`} value={value.chat_id} placeholder="数字 ID，如 -1001234567890" spellCheck={false} className="num font-mono text-[13px]" onChange={(e) => onChange({ chat_id: e.target.value })} />
+          <Input id={`${id}-chat`} value={value.chat_id} placeholder="数字 ID，如 -1001234567890" spellCheck={false} className="num font-mono text-[14px]" onChange={(e) => onChange({ chat_id: e.target.value })} />
         </Field>
         <Field label="Admin ID（可选）" htmlFor={`${id}-admin`} hint="管理员的 Telegram 用户 ID">
-          <Input id={`${id}-admin`} value={value.admin_id} placeholder="数字 ID" spellCheck={false} className="num font-mono text-[13px]" onChange={(e) => onChange({ admin_id: e.target.value })} />
+          <Input id={`${id}-admin`} value={value.admin_id} placeholder="数字 ID" spellCheck={false} className="num font-mono text-[14px]" onChange={(e) => onChange({ admin_id: e.target.value })} />
         </Field>
       </FormGrid>
 
       {/* 绑定助手 */}
-      <div className="rounded-xl border border-line bg-surface-2/50 p-3.5">
+      <div className="rounded-[var(--radius-card)] border border-line bg-surface-2/50 p-3.5">
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" icon={<Bot className="size-3.5" />} loading={busy === 'me'} disabled={!!busy} onClick={() => run('me')}>验证机器人</Button>
           <Button size="sm" icon={<ScanSearch className="size-3.5" />} loading={busy === 'updates'} disabled={!!busy} onClick={() => run('updates')}>获取 Chat ID</Button>
         </div>
-        <p className="mt-2 text-[12px] text-faint">
+        <p className="mt-2 text-[13px] text-faint">
           先在 Telegram 里给机器人发一条消息（群组里要 @ 它），再点「获取 Chat ID」。这两个操作使用已保存的配置，有未保存的修改会先自动保存。
         </p>
         {bot && (
@@ -114,7 +114,7 @@ export function TelegramForm({ value, saved, onChange, dirty, ensureSaved }: Cha
         )}
         {chats && chats.length > 0 && (
           <div className="mt-3 flex flex-col gap-1.5">
-            <div className="text-[12px] text-muted">最近和机器人对话的会话：</div>
+            <div className="text-[13px] text-muted">最近和机器人对话的会话：</div>
             {chats.map((c) => {
               const cid = String(c.id)
               const current = value.chat_id.trim() === cid
@@ -122,8 +122,8 @@ export function TelegramForm({ value, saved, onChange, dirty, ensureSaved }: Cha
                 <div key={cid} className="flex min-w-0 items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2">
                   <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-3 text-soft"><ChatIcon type={c.type} /></span>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px] text-fg">{chatName(c)}</div>
-                    <div className="num truncate font-mono text-[12px] text-muted">{CHAT_TYPE[c.type || ''] || c.type || '会话'} · {cid}</div>
+                    <div className="truncate text-[14px] text-fg">{chatName(c)}</div>
+                    <div className="num truncate font-mono text-[13px] text-muted">{CHAT_TYPE[c.type || ''] || c.type || '会话'} · {cid}</div>
                   </div>
                   {current
                     ? <Badge tone="accent">当前</Badge>
@@ -137,10 +137,10 @@ export function TelegramForm({ value, saved, onChange, dirty, ensureSaved }: Cha
 
       <FormGrid>
         <Field label="API 反代地址（可选）" htmlFor={`${id}-base`} hint="服务器连不上 api.telegram.org 时填反代地址">
-          <Input id={`${id}-base`} value={value.api_base} placeholder="https://api.telegram.org" spellCheck={false} className="font-mono text-[13px]" onChange={(e) => onChange({ api_base: e.target.value })} />
+          <Input id={`${id}-base`} value={value.api_base} placeholder="https://api.telegram.org" spellCheck={false} className="font-mono text-[14px]" onChange={(e) => onChange({ api_base: e.target.value })} />
         </Field>
         <Field label="HTTP 代理（可选）" htmlFor={`${id}-proxy`} hint="也可以通过代理访问 Telegram">
-          <Input id={`${id}-proxy`} value={value.proxy} placeholder="http://127.0.0.1:7890" spellCheck={false} className="font-mono text-[13px]" onChange={(e) => onChange({ proxy: e.target.value })} />
+          <Input id={`${id}-proxy`} value={value.proxy} placeholder="http://127.0.0.1:7890" spellCheck={false} className="font-mono text-[14px]" onChange={(e) => onChange({ proxy: e.target.value })} />
         </Field>
       </FormGrid>
 

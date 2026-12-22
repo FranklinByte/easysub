@@ -99,16 +99,16 @@ export function KeepDialog({ sim, onClose }: { sim: Subscription | null; onClose
       }
     >
       <form onSubmit={(e) => { e.preventDefault(); submit() }} className="space-y-4" noValidate>
-        <div className="rounded-xl border border-line bg-surface-2/60 px-3.5 py-3">
+        <div className="rounded-[var(--radius-card)] border border-line bg-surface-2/60 px-3.5 py-3">
           <div className="flex min-w-0 items-center gap-2">
-            {sim.country && <CountryTag value={sim.country} compact className="text-[12px]" />}
+            {sim.country && <CountryTag value={sim.country} compact className="text-[13px]" />}
             <span className="truncate font-medium text-fg">{sim.name}</span>
           </div>
-          <div className="mt-1 flex items-start gap-1.5 text-[12.5px] text-soft">
+          <div className="mt-1 flex items-start gap-1.5 text-[13px] text-soft">
             <ActionIcon action={sim.keep_action} className="mt-[3px] size-3.5 shrink-0 text-muted" />
             <span className="min-w-0">{keepActionLabel(sim.keep_action)}{sim.keep_detail ? `：${sim.keep_detail}` : ''}</span>
           </div>
-          <div className={cn('num mt-1 text-[12px]', SIM_TEXT_TONE[st])}>
+          <div className={cn('num mt-1 text-[13px]', SIM_TEXT_TONE[st])}>
             当前截止 {sim.next_renewal_date ? shortDate(sim.next_renewal_date) : '未设'} · {simDueText(sim, today)}
           </div>
         </div>
@@ -124,7 +124,7 @@ export function KeepDialog({ sim, onClose }: { sim: Subscription | null; onClose
         </div>
 
         <div className="space-y-2" role="radiogroup" aria-label="新截止日">
-          <div className="text-[13px] font-medium text-soft">新截止日</div>
+          <div className="text-[14px] font-medium text-soft">新截止日</div>
           {options.map((o) => {
             const next = doneOn ? keepPreview(sim, o.value, doneOn) : null
             const active = mode === o.value
@@ -136,7 +136,7 @@ export function KeepDialog({ sim, onClose }: { sim: Subscription | null; onClose
                 aria-checked={active}
                 onClick={() => setMode(o.value)}
                 className={cn(
-                  'flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors',
+                  'flex w-full items-start gap-3 rounded-[var(--radius-card)] border p-3 text-left transition-colors',
                   active ? 'border-accent bg-accent-soft' : 'border-line bg-surface-2 hover:border-line-strong',
                 )}
               >
@@ -144,9 +144,9 @@ export function KeepDialog({ sim, onClose }: { sim: Subscription | null; onClose
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
                     <span className="text-sm font-medium text-fg">{o.title}</span>
-                    {next && <span className="num shrink-0 text-[12px] text-soft">→ {shortDate(next)}</span>}
+                    {next && <span className="num shrink-0 text-[13px] text-soft">→ {shortDate(next)}</span>}
                   </span>
-                  <span className="mt-0.5 block text-[12px] text-muted">{o.desc}</span>
+                  <span className="mt-0.5 block text-[13px] text-muted">{o.desc}</span>
                 </span>
               </button>
             )

@@ -156,7 +156,7 @@ export default function LogsPage() {
         actions={
           <>
             <label className={cn(
-              'flex h-9 cursor-pointer items-center gap-2.5 rounded-[var(--radius-ctl)] border px-3 text-[13px] transition-colors',
+              'flex h-9 cursor-pointer items-center gap-2.5 rounded-[var(--radius-ctl)] border px-3 text-[14px] transition-colors',
               live ? 'border-accent/40 bg-accent-soft text-accent-strong' : 'border-line bg-surface-2 text-muted',
             )}>
               <span className="relative flex size-2">
@@ -175,9 +175,9 @@ export default function LogsPage() {
         }
       />
 
-      <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-info/20 bg-info-soft/60 px-3.5 py-2.5 text-[13px] leading-relaxed text-soft">
+      <div className="mb-4 flex items-start gap-2.5 rounded-[var(--radius-card)] border border-info/20 bg-info-soft/60 px-3.5 py-2.5 text-[14px] leading-relaxed text-soft">
         <Info className="mt-0.5 size-4 shrink-0 text-info" />
-        <span>日志里的文字都可以选中复制。出现的长数字 ID（如 Telegram Chat ID）和微信 OpenID 会<span className="mx-1 rounded border border-info/30 bg-info-soft px-1 font-mono text-[12px] text-info">高亮</span>显示，点一下即可复制。</span>
+        <span>日志里的文字都可以选中复制。出现的长数字 ID（如 Telegram Chat ID）和微信 OpenID 会<span className="mx-1 rounded border border-info/30 bg-info-soft px-1 font-mono text-[13px] text-info">高亮</span>显示，点一下即可复制。</span>
       </div>
 
       <Card>
@@ -194,7 +194,7 @@ export default function LogsPage() {
                   onClick={() => setLevel(lv)}
                   aria-pressed={on}
                   className={cn(
-                    'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[13px] transition-colors',
+                    'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[14px] transition-colors',
                     on
                       ? lv === 'warn' ? 'border-soon/40 bg-soon-soft text-soon'
                         : lv === 'error' ? 'border-late/40 bg-late-soft text-late'
@@ -202,7 +202,7 @@ export default function LogsPage() {
                       : 'border-line text-muted hover:border-line-strong hover:text-fg',
                   )}
                 >
-                  {icon}{label}<span className="num text-[11px] opacity-70">{counts[lv]}</span>
+                  {icon}{label}<span className="num text-[12px] opacity-70">{counts[lv]}</span>
                 </button>
               )
             })}
@@ -236,7 +236,7 @@ export default function LogsPage() {
         </div>
 
         {/* 状态行 */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-[12px] text-faint sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-[13px] text-faint sm:px-5">
           <span>
             {filtered ? `筛选出 ${shown.length} / ${logs.length} 条` : `共 ${logs.length} 条`}
             {lastPoll && <span className="num"> · {live ? '最近检查' : '加载于'} {lastPoll.toLocaleTimeString('zh-CN', { hour12: false })}</span>}
@@ -261,12 +261,12 @@ export default function LogsPage() {
             {days.map((g, gi) => (
               <section key={g.key}>
                 {(gi > 0 || g.label !== '今天') && (
-                  <div className="sticky top-14 z-[1] flex items-center justify-between border-b border-line bg-surface/95 px-4 py-1.5 text-[12px] backdrop-blur sm:px-5 lg:top-0">
+                  <div className="sticky top-14 z-[1] flex items-center justify-between border-b border-line bg-surface/95 px-4 py-1.5 text-[13px] backdrop-blur sm:px-5 lg:top-0">
                     <span className="font-medium text-soft">{g.label}</span>
                     <span className="num text-faint">{g.items.length} 条</span>
                   </div>
                 )}
-                <ol className="font-mono text-[12.5px]">
+                <ol className="font-mono text-[13px]">
                   {g.items.map((l) => <LogRow key={l.id} l={l} fresh={fresh.has(l.id)} kw={k} />)}
                 </ol>
               </section>
@@ -274,7 +274,7 @@ export default function LogsPage() {
           </div>
         )}
         {logs.length >= MAX_KEEP && (
-          <p className="border-t border-line px-5 py-2 text-center text-[12px] text-faint">页面最多保留最近 {MAX_KEEP} 条，更早的日志请刷新后按条数加载</p>
+          <p className="border-t border-line px-5 py-2 text-center text-[13px] text-faint">页面最多保留最近 {MAX_KEEP} 条，更早的日志请刷新后按条数加载</p>
         )}
       </Card>
     </div>
@@ -295,13 +295,13 @@ function LogRow({ l, fresh, kw }: { l: LogItem; fresh: boolean; kw: string }) {
         <Tip content={logTime(l.created_at)}>
           <span className="num shrink-0 cursor-default text-faint">{clockTime(l.created_at)}</span>
         </Tip>
-        <span className={cn('inline-flex h-[18px] w-[46px] shrink-0 items-center justify-center rounded border text-[10.5px] font-semibold tracking-wide', st.badge)}>{st.label}</span>
+        <span className={cn('inline-flex h-[18px] w-[46px] shrink-0 items-center justify-center rounded border text-[11.5px] font-semibold tracking-wide', st.badge)}>{st.label}</span>
         <Tip content={ACTION_LABEL[l.action]}>
           <span className={cn('min-w-0 cursor-default truncate', l.level === 'error' ? 'text-late' : l.level === 'warn' ? 'text-soon' : 'text-soft')}>{l.action}</span>
         </Tip>
       </div>
-      <div className="min-w-0 flex-1 font-sans text-[13px] leading-relaxed break-all whitespace-pre-wrap text-fg select-text">
-        {l.user && <span className="mr-1.5 font-mono text-[12px] text-info">@{l.user}</span>}
+      <div className="min-w-0 flex-1 font-sans text-[14px] leading-relaxed break-all whitespace-pre-wrap text-fg select-text">
+        {l.user && <span className="mr-1.5 font-mono text-[13px] text-info">@{l.user}</span>}
         {l.detail ? renderDetail(l.detail, kw) : <span className="text-faint">（无内容）</span>}
       </div>
       <div className="absolute top-1.5 right-2 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">

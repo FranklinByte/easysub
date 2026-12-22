@@ -96,13 +96,13 @@ export function IcsDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
     >
       <div className="space-y-5">
         <div>
-          <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-medium text-soft">
+          <div className="mb-1.5 flex items-center gap-1.5 text-[14px] font-medium text-soft">
             <KeyRound className="size-3.5 text-muted" />你的私有订阅链接
           </div>
           {q.isLoading ? (
             <Skeleton className="h-9" />
           ) : q.isError ? (
-            <div className="rounded-[var(--radius-ctl)] border border-late/30 bg-late-soft px-3 py-2 text-[13px] text-late">
+            <div className="rounded-[var(--radius-ctl)] border border-late/30 bg-late-soft px-3 py-2 text-[14px] text-late">
               获取链接失败：{(q.error as Error).message}
               <button className="ml-2 underline underline-offset-2" onClick={() => q.refetch()}>重试</button>
             </div>
@@ -113,7 +113,7 @@ export function IcsDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
                 value={url}
                 aria-label="日历订阅链接"
                 onFocus={(e) => e.currentTarget.select()}
-                className="min-w-0 flex-1 font-mono text-[12.5px] text-soft"
+                className="min-w-0 flex-1 font-mono text-[13px] text-soft"
               />
               <Button variant="primary" onClick={copy} icon={copied ? <Check className="size-4" /> : <Copy className="size-4" />} aria-label="复制链接">
                 <span className="hidden sm:inline">{copied ? '已复制' : '复制'}</span>
@@ -121,7 +121,7 @@ export function IcsDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
             </div>
           )}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[12px] text-faint">拿到链接的人都能看到你的续费安排，请勿外泄。</p>
+            <p className="text-[13px] text-faint">拿到链接的人都能看到你的续费安排，请勿外泄。</p>
             <Button variant="ghost" size="sm" icon={<RotateCcw className="size-3.5" />} loading={reset.isPending} disabled={!q.data} onClick={doReset}>
               重置链接
             </Button>
@@ -129,7 +129,7 @@ export function IcsDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
         </div>
 
         {privateHost && (
-          <div className="flex gap-2.5 rounded-xl border border-soon/25 bg-soon-soft px-3 py-2.5 text-[12.5px] text-soon">
+          <div className="flex gap-2.5 rounded-[var(--radius-card)] border border-soon/25 bg-soon-soft px-3 py-2.5 text-[13px] text-soon">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             <p>你现在是通过本机或内网地址打开的页面，Google、Outlook 这类云端日历访问不到这个链接，手机也只能在同一网络下同步。建议用公网域名打开本页面后再复制。</p>
           </div>
@@ -148,20 +148,20 @@ export function IcsDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           />
           <ol className="mt-3 space-y-2.5">
             {STEPS[platform].map((s, i) => (
-              <li key={i} className="flex gap-3 text-[13px] leading-relaxed text-soft">
-                <span className="num mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-surface-3 text-[11px] font-semibold text-muted">{i + 1}</span>
+              <li key={i} className="flex gap-3 text-[14px] leading-relaxed text-soft">
+                <span className="num mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-surface-3 text-[12px] font-semibold text-muted">{i + 1}</span>
                 <span>{s}</span>
               </li>
             ))}
           </ol>
           {platform === 'apple' && url && (
-            <a href={webcal} className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-accent-strong hover:underline">
+            <a href={webcal} className="mt-3 inline-flex items-center gap-1.5 text-[14px] text-accent-strong hover:underline">
               <ExternalLink className="size-3.5" />在本机直接用日历 App 打开（webcal 链接）
             </a>
           )}
         </div>
 
-        <div className="rounded-xl border border-line bg-surface-2/60 px-3.5 py-3 text-[12.5px] leading-relaxed text-muted">
+        <div className="rounded-[var(--radius-card)] border border-line bg-surface-2/60 px-3.5 py-3 text-[13px] leading-relaxed text-muted">
           日历里会出现每个启用中、勾选了「显示在日历」的订阅的<span className="text-soft">下一次续费日</span>。
           标记续费后，日历 App 下次刷新时会自动换成新的日期（各家刷新频率不同，从几分钟到一天不等）。
         </div>

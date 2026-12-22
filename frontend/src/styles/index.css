@@ -1,42 +1,49 @@
 @import "tailwindcss";
-@import "@fontsource-variable/onest";
+@import "@fontsource-variable/noto-sans-sc";
+@import "@fontsource/barlow-semi-condensed/latin-500.css";
+@import "@fontsource/barlow-semi-condensed/latin-600.css";
+@import "@fontsource/barlow-semi-condensed/latin-700.css";
 
 /* =========================================================================
-   省心订阅 · 深色仪表盘设计系统
-   - 只有一套深色主题。所有颜色都从这里的变量来，页面里不要写死色值。
-   - 状态色语义固定：ok 充裕 / soon 即将到期 / late 已过期 / info 提示。
-   - Tailwind 工具类直接可用：bg-surface、text-muted、border-line、text-ok……
+   省心订阅 · 时刻表设计系统
+   - 白底黑字，钴蓝站牌（顶栏 + 页头 .band），黄色只用来标「今天 / 现在」。
+   - 浅色和深色两套，颜色都从这里的变量来，页面里不要写死色值。
+   - 状态色语义固定：ok 正常或收入 / soon 快到了 / late 过期 / info 提示。
+   - 数字、日期、金额用 .num（Barlow Semi Condensed，等宽数字）。
    ========================================================================= */
 
 @theme {
-  --color-bg: #0b0d12;
-  --color-surface: #12151c;
-  --color-surface-2: #181c25;
-  --color-surface-3: #1f2430;
-  --color-line: #252b38;
-  --color-line-strong: #343c4d;
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-2: #f5f5f3;
+  --color-surface-3: #ebebe8;
+  --color-line: #e0e0dc;
+  --color-line-strong: #c4c4be;
 
-  --color-fg: #e7e9ef;
-  --color-soft: #b4bac8;
-  --color-muted: #8a91a3;
-  --color-faint: #5d6477;
+  --color-fg: #15171b;
+  --color-soft: #3a3e46;
+  --color-muted: #5c616b;
+  --color-faint: #747a85;
 
-  --color-accent: #10b981;
-  --color-accent-strong: #34d399;
-  --color-accent-soft: rgb(16 185 129 / 0.14);
-  --color-on-accent: #04130d;
+  --color-accent: #1d43d8;
+  --color-accent-strong: #1636b4;
+  --color-accent-soft: #e9edfd;
+  --color-on-accent: #ffffff;
 
-  --color-ok: #34d399;
-  --color-ok-soft: rgb(52 211 153 / 0.12);
-  --color-soon: #fbbf24;
-  --color-soon-soft: rgb(251 191 36 / 0.12);
-  --color-late: #fb7185;
-  --color-late-soft: rgb(251 113 133 / 0.12);
-  --color-info: #60a5fa;
-  --color-info-soft: rgb(96 165 250 / 0.12);
+  --color-sign: #1d43d8;
+  --color-now: #ffd21f;
+  --color-on-now: #15171b;
 
-  /* 图表分类色：按顺序取用，不要循环、不要自己生成新色（已在 #12151c 底色上通过色觉校验）。
-     排序条形图、进度条这类单一数据用 accent 一个颜色即可。 */
+  --color-ok: #0b7547;
+  --color-ok-soft: #e2f3ea;
+  --color-soon: #8a5200;
+  --color-soon-soft: #fff0c2;
+  --color-late: #c5162e;
+  --color-late-soft: #fde8ea;
+  --color-info: #1d43d8;
+  --color-info-soft: #e9edfd;
+
+  /* 图表分类色：按顺序取用，不要循环。排序条形图、进度条这类单一数据用 accent 一个颜色即可。 */
   --color-series-1: #338ced;
   --color-series-2: #e76624;
   --color-series-3: #00a888;
@@ -46,53 +53,110 @@
   --color-series-7: #9887ef;
   --color-series-8: #eb6263;
 
-  --font-sans: "Onest Variable", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-sans: "Noto Sans SC Variable", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  --font-num: "Barlow Semi Condensed", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei UI", sans-serif;
   --font-mono: "Cascadia Mono", "SFMono-Regular", Consolas, ui-monospace, monospace;
 
-  --radius-card: 16px;
-  --radius-ctl: 10px;
+  --radius-card: 10px;
+  --radius-ctl: 8px;
 
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -18px rgb(0 0 0 / 0.7);
-  --shadow-pop: 0 20px 48px -12px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-card: none;
+  --shadow-pop: 0 16px 40px -12px rgb(21 23 27 / 0.28), 0 2px 6px rgb(21 23 27 / 0.08);
 
-  --animate-fade-in: fade-in 0.18s ease-out;
-  --animate-pop-in: pop-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-fade-in: fade-in 0.15s ease-out;
+  --animate-pop-in: pop-in 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+[data-theme="dark"] {
+  --color-bg: #17191c;
+  --color-surface: #1d2024;
+  --color-surface-2: #24282d;
+  --color-surface-3: #2f343a;
+  --color-line: #33383f;
+  --color-line-strong: #4d545e;
+
+  --color-fg: #f2f3f4;
+  --color-soft: #cfd2d7;
+  --color-muted: #a5abb4;
+  --color-faint: #8b929d;
+
+  --color-accent: #4a69f0;
+  --color-accent-strong: #a3b4ff;
+  --color-accent-soft: rgb(96 124 255 / 0.18);
+
+  --color-sign: #1b2f8f;
+
+  --color-ok: #5fd39b;
+  --color-ok-soft: rgb(95 211 155 / 0.14);
+  --color-soon: #f5c04a;
+  --color-soon-soft: rgb(245 192 74 / 0.15);
+  --color-late: #ff8391;
+  --color-late-soft: rgb(255 131 145 / 0.15);
+  --color-info: #a3b4ff;
+  --color-info-soft: rgb(96 124 255 / 0.18);
+
+  --shadow-pop: 0 20px 48px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.05);
 }
-@keyframes pop-in {
-  from { opacity: 0; transform: translateY(6px) scale(0.98); }
-  to { opacity: 1; transform: none; }
-}
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 @layer base {
-  html {
-    color-scheme: dark;
-    background: var(--color-bg);
-    -webkit-text-size-adjust: 100%;
-  }
+  html { color-scheme: light; background: var(--color-bg); -webkit-text-size-adjust: 100%; }
+  html[data-theme="dark"] { color-scheme: dark; }
   body {
     margin: 0;
     min-height: 100dvh;
-    background:
-      radial-gradient(1200px 600px at 85% -10%, rgb(16 185 129 / 0.06), transparent 60%),
-      var(--color-bg);
+    overflow-x: clip;
+    background: var(--color-bg);
     color: var(--color-fg);
     font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: 15px;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
-  ::selection { background: rgb(16 185 129 / 0.35); }
+  h1, h2, h3 { text-wrap: balance; }
+  ::selection { background: var(--color-now); color: var(--color-on-now); }
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
   input, select, textarea, button { font: inherit; color: inherit; }
-  /* 数字统一用等宽数字，金额和日期对齐更整齐 */
-  .num { font-variant-numeric: tabular-nums; }
+  .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 500; }
+  .num.font-semibold, .num .font-semibold { font-weight: 600; }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-thumb { background: var(--color-line-strong); border-radius: 8px; border: 2px solid var(--color-bg); }
   ::-webkit-scrollbar-track { background: transparent; }
-  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.75); cursor: pointer; }
+  [data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.85); }
+  input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  /* 站牌：顶栏和页头的钴蓝色块。里面的按钮、文字、状态色自动换成蓝底上能看清的一套。 */
+  .sign {
+    --color-fg: #ffffff;
+    --color-soft: rgb(255 255 255 / 0.92);
+    --color-muted: rgb(255 255 255 / 0.84);
+    --color-faint: rgb(255 255 255 / 0.72);
+    --color-line: rgb(255 255 255 / 0.24);
+    --color-line-strong: rgb(255 255 255 / 0.42);
+    --color-surface: rgb(255 255 255 / 0.1);
+    --color-surface-2: rgb(255 255 255 / 0.1);
+    --color-surface-3: rgb(255 255 255 / 0.18);
+    --color-accent: #ffffff;
+    --color-accent-strong: #ffffff;
+    --color-accent-soft: rgb(255 255 255 / 0.18);
+    --color-on-accent: #1636b4;
+    --color-ok: #b9f3d3;
+    --color-soon: #ffdf5c;
+    --color-late: #ffc7ce;
+    --color-info: #ffffff;
+    background: var(--color-sign);
+    color: var(--color-fg);
+  }
+  /* 从内容区里撑满整屏宽，内容仍和下面对齐 */
+  .bleed {
+    margin-inline: calc(50% - 50vw);
+    padding-inline: calc(50vw - 50%);
+  }
 }

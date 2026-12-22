@@ -20,7 +20,7 @@ import { autoNext, toPayload, validate, type FormErrors, type FormState } from '
 import { IconPicker } from './IconPicker'
 import { categoryForLibrary, guessIcon, suggest, useIconLibrary, type LibraryItem } from './iconLibrary'
 import { CountryPicker, DangerTextButton, isInOpenPopup, RemindChips, Section, Segmented, SuggestInput, TagInput } from './inputs'
-import { isVpsCategory, vendorOptions } from './model'
+import { isManualCategory, isVpsCategory, vendorOptions } from './model'
 
 export type FormTarget =
   | { mode: 'create'; initial: FormState; /** 复制时为 true：不再自动改写下次续费日 */ fixedNext?: boolean; title?: string }
@@ -71,6 +71,7 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
   const autoIcon = useMemo(() => (!isEdit && !f.icon ? guessIcon(lib.data || [], f.name) : null), [isEdit, f.icon, lib.data, f.name])
 
   /** 更新字段；新建时开始日期/周期变了会自动重算下次续费日（用户手动改过就不再动） */
+  const autoTouched = useRef(false)
   const update = (patch: Partial<FormState>) => {
     setF((prev) => {
       const next = { ...prev, ...patch }
@@ -78,6 +79,9 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
         ('start_date' in patch || 'cycle' in patch || 'cycle_count' in patch || 'billing_type' in patch)) {
         next.next_renewal_date = autoNext(next.start_date, next.cycle, Number(next.cycle_count) || 1)
       }
+      // 服务器、域名、运营商多半要自己续：新建时按分类预设，用户点过开关就不再动
+      if ('auto_renew' in patch) autoTouched.current = true
+      else if (!isEdit && !autoTouched.current && 'category_id' in patch) next.auto_renew = !isManualCategory(cats.data?.find((c) => c.id === next.category_id))
       return next
     })
     if (SERVER_KEYS.some((k) => k in patch)) setServerOpen(true)
@@ -175,7 +179,7 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
     >
       <form ref={bodyRef} onSubmit={(e) => { e.preventDefault(); submit() }} className="space-y-5" noValidate>
         {target.mode === 'edit' && target.sub.keep_action && (
-          <Link to={`/sims?sim=${target.sub.id}`} className="flex items-center gap-2 rounded-xl border border-info/30 bg-info-soft px-3 py-2.5 text-[12.5px] text-info hover:border-info/50">
+          <Link to={`/sims?sim=${target.sub.id}`} className="flex items-center gap-2 rounded-[var(--radius-card)] border border-info/30 bg-info-soft px-3 py-2.5 text-[13px] text-info hover:border-info/50">
             <Smartphone className="size-4 shrink-0" />
             <span>这是一张保号卡：号码、保号方法、宽限期和余额在「保号」页编辑，点这里过去</span>
           </Link>
@@ -208,8 +212,8 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
                   onKeyDown={(e) => { if (e.key === 'Escape' && suggestions.length) { e.stopPropagation(); setSuggestOpen(false) } }}
                 />
                 {suggestions.length > 0 && (
-                  <div className="absolute top-full right-0 left-0 z-20 mt-1 rounded-xl border border-line bg-surface-2 p-1 shadow-[var(--shadow-pop)]" role="listbox" aria-label="常用服务">
-                    <div className="px-2 pt-1 pb-1.5 text-[11px] text-faint">常用服务 · 点选自动填入图标和官网</div>
+                  <div className="absolute top-full right-0 left-0 z-20 mt-1 rounded-[var(--radius-card)] border border-line bg-surface-2 p-1 shadow-[var(--shadow-pop)]" role="listbox" aria-label="常用服务">
+                    <div className="px-2 pt-1 pb-1.5 text-[12px] text-faint">常用服务 · 点选自动填入图标和官网</div>
                     {suggestions.map((s) => (
                       <button
                         key={s.slug}
@@ -218,11 +222,11 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
                         aria-selected={false}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => pickService(s)}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13px] text-fg hover:bg-surface-3"
+                        className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[14px] text-fg hover:bg-surface-3"
                       >
                         <span className="grid size-6 place-items-center overflow-hidden rounded-md bg-white/90"><img src={s.icon} alt="" className="size-4 object-contain" /></span>
                         <span className="min-w-0 flex-1 truncate">{s.name}</span>
-                        <span className="truncate text-[11px] text-faint">{displayName(s.category_label)}</span>
+                        <span className="truncate text-[12px] text-faint">{displayName(s.category_label)}</span>
                       </button>
                     ))}
                   </div>
@@ -274,7 +278,7 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
 
         {/* ---------- 计费 ---------- */}
         <Section icon={<CalendarRange />} title="计费"
-          action={monthly > 0 && f.cycle !== 'month' ? <span className="num text-[12px] text-faint">约 {money(Math.round(monthly * 100) / 100, f.currency)}/月</span> : undefined}>
+          action={monthly > 0 && f.cycle !== 'month' ? <span className="num text-[13px] text-faint">约 {money(Math.round(monthly * 100) / 100, f.currency)}/月</span> : undefined}>
           <Segmented
             value={f.billing_type}
             onChange={(v) => update({ billing_type: v })}
@@ -297,7 +301,7 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
             {recurring ? (
               <Field label="续费周期" error={errors.cycle_count} htmlFor="sf-cycle_count" hint={cycleLabel(f.cycle, Number(f.cycle_count) || 1)}>
                 <div className="flex items-center gap-2">
-                  <span className="text-[13px] text-muted">每</span>
+                  <span className="text-[14px] text-muted">每</span>
                   <div className="w-[72px] shrink-0">
                     <Input id="sf-cycle_count" type="number" min={1} max={999} inputMode="numeric" value={f.cycle_count} invalid={!!errors.cycle_count}
                       onChange={(e) => update({ cycle_count: e.target.value })} className="num" />
@@ -342,9 +346,9 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
               </Field>
             )}
           </div>
-          <div className="divide-y divide-line rounded-xl border border-line bg-surface-2/50 px-3.5">
+          <div className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface-2/50 px-3.5">
             {recurring && (
-              <SwitchRow label="自动续费" desc={f.auto_renew ? '到期会自动扣费，提醒你留意余额或决定是否取消' : '需要自己手动续费，到期后列表会标为已过期'} checked={f.auto_renew} onChange={(v) => update({ auto_renew: v })} />
+              <SwitchRow label="自动扣款" desc={f.auto_renew ? '到期后自动记一笔付款，续费日顺延到下一期' : '要自己手动续费：过期后会一直提醒，直到你点「已付」'} checked={f.auto_renew} onChange={(v) => update({ auto_renew: v })} />
             )}
             <SwitchRow label="启用" desc="停用后不再提醒，也不计入支出统计" checked={f.is_active} onChange={(v) => update({ is_active: v })} />
             <SwitchRow label="在日历中显示" checked={f.show_in_calendar} onChange={(v) => update({ show_in_calendar: v })} />
@@ -364,18 +368,18 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
                 <CountryPicker id="sf-country" value={f.country} onChange={(v) => update({ country: v })} />
               </Field>
               <Field label="IPv4" htmlFor="sf-ipv4" error={errors.ipv4}>
-                <Input id="sf-ipv4" value={f.ipv4} onChange={(e) => update({ ipv4: e.target.value })} placeholder="203.0.113.10" className="font-mono text-[13px]" autoComplete="off" spellCheck={false} />
+                <Input id="sf-ipv4" value={f.ipv4} onChange={(e) => update({ ipv4: e.target.value })} placeholder="203.0.113.10" className="font-mono text-[14px]" autoComplete="off" spellCheck={false} />
               </Field>
               <Field label="IPv6" htmlFor="sf-ipv6" error={errors.ipv6}>
-                <Input id="sf-ipv6" value={f.ipv6} onChange={(e) => update({ ipv6: e.target.value })} placeholder="2001:db8::1" className="font-mono text-[13px]" autoComplete="off" spellCheck={false} />
+                <Input id="sf-ipv6" value={f.ipv6} onChange={(e) => update({ ipv6: e.target.value })} placeholder="2001:db8::1" className="font-mono text-[14px]" autoComplete="off" spellCheck={false} />
               </Field>
             </div>
           </Section>
         ) : (
           <button type="button" aria-expanded={false} onClick={() => setServerOpen(true)} className="group flex w-full min-w-0 items-center gap-2 border-t border-line pt-4 text-left">
             <span className="grid size-6 shrink-0 place-items-center rounded-md bg-surface-3 text-soft [&>svg]:size-3.5"><Server /></span>
-            <span className="shrink-0 text-[13.5px] font-semibold text-fg">服务器信息</span>
-            <span className="min-w-0 truncate text-[12px] text-faint">商家、国家/地区、IP，选填</span>
+            <span className="shrink-0 text-[14px] font-semibold text-fg">服务器信息</span>
+            <span className="min-w-0 truncate text-[13px] text-faint">商家、国家/地区、IP，选填</span>
             <ChevronDown className="ml-auto size-4 shrink-0 text-muted transition-colors group-hover:text-fg" />
           </button>
         )}
@@ -429,7 +433,7 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
         </Section>
 
         {apiError && (
-          <div role="alert" className="flex items-start gap-2 rounded-xl border border-late/30 bg-late-soft px-3 py-2.5 text-[13px] text-late">
+          <div role="alert" className="flex items-start gap-2 rounded-[var(--radius-card)] border border-late/30 bg-late-soft px-3 py-2.5 text-[14px] text-late">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />保存失败：{apiError}
           </div>
         )}

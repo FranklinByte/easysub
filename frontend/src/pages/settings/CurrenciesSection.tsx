@@ -115,19 +115,19 @@ function RatesPanel() {
       {table.isLoading ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[62px]" />)}</div>
       ) : items.length === 0 ? (
-        <p className="py-6 text-center text-[13px] text-muted">{kw ? '没有匹配的货币' : '暂无汇率数据'}</p>
+        <p className="py-6 text-center text-[14px] text-muted">{kw ? '没有匹配的货币' : '暂无汇率数据'}</p>
       ) : (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           {items.map((r) => (
             <Tip key={r.code} content={`1 ${r.code} ≈ ${r.per_unit_in_base} ${base}`}>
-              <div className="min-w-0 cursor-default rounded-xl border border-line bg-surface-2/50 px-3 py-2.5 transition-colors hover:border-line-strong">
+              <div className="min-w-0 cursor-default rounded-[var(--radius-card)] border border-line bg-surface-2/50 px-3 py-2.5 transition-colors hover:border-line-strong">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-mono text-[13px] font-semibold text-fg">{r.code}</span>
-                  <span className="truncate text-[12px] text-faint">{r.symbol}</span>
+                  <span className="font-mono text-[14px] font-semibold text-fg">{r.code}</span>
+                  <span className="truncate text-[13px] text-faint">{r.symbol}</span>
                 </div>
-                <div className="truncate text-[12px] text-muted">{cnName(r.name)}</div>
-                <div className={cn('num mt-1 truncate text-[13px]', noData ? 'text-faint' : 'text-soft')}>
-                  = {fmtRate(r.per_unit_in_base)} <span className="text-[11px] text-faint">{base}</span>
+                <div className="truncate text-[13px] text-muted">{cnName(r.name)}</div>
+                <div className={cn('num mt-1 truncate text-[14px]', noData ? 'text-faint' : 'text-soft')}>
+                  = {fmtRate(r.per_unit_in_base)} <span className="text-[12px] text-faint">{base}</span>
                 </div>
               </div>
             </Tip>
@@ -180,18 +180,18 @@ function CustomCurrenciesPanel() {
         {currencies.isLoading ? (
           <Skeleton className="h-14" />
         ) : custom.length === 0 ? (
-          <EmptyState className="rounded-xl border border-dashed border-line py-8" icon={<Sparkles />} title="还没有自定义货币" desc="内置货币不够用时再添加，例如「AIP 积分」「游戏点券」" />
+          <EmptyState className="rounded-[var(--radius-card)] border border-dashed border-line py-8" icon={<Sparkles />} title="还没有自定义货币" desc="内置货币不够用时再添加，例如「AIP 积分」「游戏点券」" />
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
             {custom.map((c) => (
-              <div key={c.code} className="flex items-center gap-3 rounded-xl border border-line bg-surface-2/50 px-3 py-2.5">
-                <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-[14px] font-semibold text-accent-strong">{c.symbol || c.code.slice(0, 1)}</div>
+              <div key={c.code} className="flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface-2/50 px-3 py-2.5">
+                <div className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-card)] bg-accent-soft text-[14px] font-semibold text-accent-strong">{c.symbol || c.code.slice(0, 1)}</div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[13px] font-semibold text-fg">{c.code}</span>
+                    <span className="font-mono text-[14px] font-semibold text-fg">{c.code}</span>
                     <Badge tone="accent">自定义</Badge>
                   </div>
-                  <div className="truncate text-[12px] text-muted">{c.name}</div>
+                  <div className="truncate text-[13px] text-muted">{c.name}</div>
                 </div>
                 <Tip content="删除">
                   <Button variant="ghost" size="icon-sm" aria-label={`删除 ${c.code}`} onClick={() => remove(c)} className="hover:bg-late-soft hover:text-late"><Trash2 className="size-3.5" /></Button>
@@ -203,11 +203,11 @@ function CustomCurrenciesPanel() {
 
         {builtin.length > 0 && (
           <div className="mt-5">
-            <div className="mb-2 text-[12px] text-faint">内置 {builtin.length} 种货币</div>
+            <div className="mb-2 text-[13px] text-faint">内置 {builtin.length} 种货币</div>
             <div className="flex flex-wrap gap-1.5">
               {builtin.map((c) => (
                 <Tip key={c.code} content={`${cnName(c.name)}${c.symbol ? ` · ${c.symbol}` : ''}`}>
-                  <span className="cursor-default rounded-md border border-line bg-surface-2/60 px-2 py-0.5 font-mono text-[12px] text-soft">{c.code}</span>
+                  <span className="cursor-default rounded-md border border-line bg-surface-2/60 px-2 py-0.5 font-mono text-[13px] text-soft">{c.code}</span>
                 </Tip>
               ))}
             </div>
@@ -286,9 +286,9 @@ function CreateCurrencyDialog({ open, onClose, existing }: { open: boolean; onCl
           hint={`汇率以 ${sysBase} 为中转保存：填 1 ${sysBase} 能换多少 ${code || '这种货币'}。不填则按 1:1 折算。`}
         >
           <div className="flex items-center gap-2">
-            <span className="num shrink-0 text-[13px] text-muted">1 {sysBase} =</span>
+            <span className="num shrink-0 text-[14px] text-muted">1 {sysBase} =</span>
             <Input id="cur-rate" type="number" inputMode="decimal" min={0} step="any" value={rate} onChange={(e) => setRate(e.target.value)} className="num min-w-0 flex-1" invalid={badRate} />
-            <span className="shrink-0 font-mono text-[13px] text-muted">{code || '—'}</span>
+            <span className="shrink-0 font-mono text-[14px] text-muted">{code || '—'}</span>
           </div>
         </Field>
       </form>

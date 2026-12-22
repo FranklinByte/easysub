@@ -81,19 +81,18 @@ function Lead({ p, className }: { p: ItemProps; className?: string }) {
 
 // 列表列宽：md 不含分类列；xl 加上分类/付款列。有前置列（复选框/拖动柄）时多一列。
 const COLS = {
-  plain: 'md:grid-cols-[minmax(0,1fr)_120px_136px_84px_92px] xl:grid-cols-[minmax(0,1fr)_minmax(0,0.55fr)_124px_140px_84px_92px]',
-  lead: 'md:grid-cols-[20px_minmax(0,1fr)_120px_136px_84px_92px] xl:grid-cols-[20px_minmax(0,1fr)_minmax(0,0.55fr)_124px_140px_84px_92px]',
+  plain: 'md:grid-cols-[minmax(0,1fr)_120px_170px_128px] xl:grid-cols-[minmax(0,1fr)_minmax(0,0.45fr)_130px_190px_128px]',
+  lead: 'md:grid-cols-[20px_minmax(0,1fr)_120px_170px_128px] xl:grid-cols-[20px_minmax(0,1fr)_minmax(0,0.45fr)_130px_190px_128px]',
 }
 
 export function ListHeader({ lead, showCategory }: { lead: boolean; showCategory: boolean }) {
   return (
-    <div className={cn('hidden items-center gap-4 border-b border-line px-4 py-2 text-[12px] text-faint md:grid', lead ? COLS.lead : COLS.plain)}>
+    <div className={cn('hidden items-center gap-4 border-b-[3px] border-fg px-1 pb-2 text-[14px] text-muted md:grid', lead ? COLS.lead : COLS.plain)}>
       {lead && <span />}
       <span>服务</span>
       <span className="hidden xl:block">{showCategory ? '分类 / 付款' : '付款方式'}</span>
       <span className="text-right">金额</span>
       <span>下次续费</span>
-      <span>状态</span>
       <span className="text-right">操作</span>
     </div>
   )
@@ -103,7 +102,7 @@ function MetaLine({ parts, className }: { parts: ({ t?: ReactNode; soft?: boolea
   const list = parts.filter((x): x is { t: NonNullable<ReactNode>; soft?: boolean } => !!x && !!x.t)
   if (!list.length) return null
   return (
-    <div className={cn('mt-0.5 truncate text-[12px] text-muted', className)}>
+    <div className={cn('mt-0.5 truncate text-[13px] text-muted', className)}>
       {list.map((x, i) => (
         <span key={i}>{i > 0 && <span className="mx-1 text-faint">·</span>}<span className={x.soft ? 'text-soft' : undefined}>{x.t}</span></span>
       ))}
@@ -119,12 +118,7 @@ export function SubRow(p: ItemProps) {
   const actions: ReactNode = mode === 'reorder' && r ? <MoveButtons r={r} name={s.name} /> : mode === 'normal' ? (
     <>
       {s.billing_type === 'recurring' && (
-        <Tip content="标记已续费">
-          <Button variant={st === 'late' ? 'danger' : 'ghost'} size="icon-sm" aria-label={`续费 ${s.name}`} onClick={() => h.onRenew(s)}
-            className={cn(st !== 'late' && 'opacity-70 group-hover:opacity-100')}>
-            <RefreshCw className="size-3.5" />
-          </Button>
-        </Tip>
+        <Button variant={st === 'late' ? 'danger' : 'secondary'} size="sm" aria-label={`${s.name} 已付`} onClick={() => h.onRenew(s)}>已付</Button>
       )}
       <Tip content="编辑">
         <Button variant="ghost" size="icon-sm" aria-label={`编辑 ${s.name}`} onClick={() => h.onEdit(s)} className="opacity-70 group-hover:opacity-100">
@@ -149,17 +143,14 @@ export function SubRow(p: ItemProps) {
         !s.is_active && s.billing_type === 'recurring' && 'text-muted',
       )}
     >
-      {/* 状态色条：已过期 / 即将续费 */}
-      {(st === 'late' || st === 'soon') && <span className={cn('absolute inset-y-2 left-0 w-[3px] rounded-r', st === 'late' ? 'bg-late' : 'bg-soon')} aria-hidden />}
-
       {/* 桌面：表格行 */}
-      <div className={cn('hidden items-center gap-4 px-4 py-2.5 md:grid', lead ? COLS.lead : COLS.plain)}>
+      <div className={cn('hidden items-center gap-4 px-1 py-3 md:grid', lead ? COLS.lead : COLS.plain)}>
         {lead && <Lead p={p} />}
         <div className="flex min-w-0 items-center gap-3">
           <SubIcon icon={s.icon} name={s.name} size={36} className={cn(!s.is_active && 'opacity-50 grayscale')} />
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-1.5">
-              <span className={cn('truncate text-sm font-medium', s.is_active ? 'text-fg' : 'text-muted')}>{s.name}</span>
+              <span className={cn('truncate text-[16px] font-semibold', s.is_active ? 'text-fg' : 'text-muted')}>{s.name}</span>
               <Marks sub={s} bundleName={p.bundleName} />
             </div>
             <MetaLine parts={[p.showCategory ? { t: p.catLabel } : null, { t: origin }, { t: s.plan }, { t: s.remark, soft: true }]} className={p.showCategory ? 'xl:hidden' : undefined} />
@@ -167,33 +158,32 @@ export function SubRow(p: ItemProps) {
             <IpChips sub={s} className="mt-1" />
           </div>
         </div>
-        <div className="hidden min-w-0 text-[12.5px] xl:block">
+        <div className="hidden min-w-0 text-[13px] xl:block">
           {p.showCategory && <div className="truncate text-soft">{p.catLabel || <span className="text-faint">未分类</span>}</div>}
-          <div className={cn('truncate', p.showCategory ? 'text-[12px] text-faint' : 'text-soft')}>{p.payLabel || (p.showCategory ? '' : <span className="text-faint">—</span>)}</div>
+          <div className={cn('truncate', p.showCategory ? 'text-[13px] text-faint' : 'text-soft')}>{p.payLabel || (p.showCategory ? '' : <span className="text-faint">—</span>)}</div>
         </div>
         <Amount sub={s} base={p.base} />
         <div className="min-w-0">
-          <div className="num text-[13px] text-fg">{s.billing_type === 'recurring' ? shortDate(s.next_renewal_date) : '—'}</div>
-          <div className="flex items-center gap-1.5 text-[11.5px]">
+          <div className={cn('num text-[20px] leading-tight font-semibold', st === 'late' ? 'text-late' : s.is_active ? 'text-fg' : 'text-muted')}>{s.billing_type === 'recurring' ? shortDate(s.next_renewal_date) : '买断'}</div>
+          <div className="flex items-center gap-1.5 text-[14px]">
             <span className={dayTone[st]}>{dueText(s, st)}</span>
             {st !== 'paused' && st !== 'lifetime' && <><span className="text-line-strong">·</span><RenewMode sub={s} /></>}
           </div>
         </div>
-        <div><StatusBadge status={st} /></div>
         <div className="flex items-center justify-end gap-0.5">{actions}</div>
       </div>
 
       {/* 手机：紧凑行 */}
-      <div className="flex items-center gap-2.5 px-3 py-3 md:hidden">
+      <div className="flex items-center gap-3 py-3.5 md:hidden">
         {mode === 'select' && <Lead p={p} />}
         <SubIcon icon={s.icon} name={s.name} size={40} className={cn(!s.is_active && 'opacity-50 grayscale')} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1">
-            <span className={cn('truncate text-[14px] font-medium', s.is_active ? 'text-fg' : 'text-muted')}>{s.name}</span>
+            <span className={cn('truncate text-[16px] font-semibold', s.is_active ? 'text-fg' : 'text-muted')}>{s.name}</span>
             <Marks sub={s} compact />
           </div>
           <MetaLine parts={[p.showCategory ? { t: p.catLabel } : null, { t: origin }, { t: s.plan }]} className="mt-0" />
-          {s.remark && <div className="truncate text-[12px] text-soft">{s.remark}</div>}
+          {s.remark && <div className="truncate text-[13px] text-soft">{s.remark}</div>}
           {(s.ipv4 || s.ipv6) && (
             <div className="mt-1 flex min-w-0 gap-1">
               {s.ipv4 ? <IpChip label="v4" ip={s.ipv4} /> : s.ipv6 ? <IpChip label="v6" ip={s.ipv6} /> : null}
@@ -202,7 +192,7 @@ export function SubRow(p: ItemProps) {
         </div>
         <div className="shrink-0 text-right">
           <Amount sub={s} base={p.base} />
-          <div className={cn('text-[12px] whitespace-nowrap', dayTone[st])}>
+          <div className={cn('text-[13px] whitespace-nowrap', dayTone[st])}>
             {dueText(s, st)}
             {s.billing_type === 'recurring' && !s.auto_renew && s.is_active && <span className="text-soon/80"> · 手动</span>}
           </div>
@@ -226,7 +216,7 @@ export function SubCard(p: ItemProps) {
     const age = subscribedAge(s.subscribed_on)
     facts.push({ k: '订阅于', v: <span className="num">{shortDate(s.subscribed_on)}{age && <span className="text-faint"> · {age}</span>}</span> })
   }
-  if (s.billing_type === 'recurring') facts.push({ k: '续费方式', v: s.auto_renew ? '自动续费' : <span className="text-soon">手动续费</span> })
+  if (s.billing_type === 'recurring') facts.push({ k: '续费方式', v: s.auto_renew ? '自动扣款' : <span className="text-soon">手动续费</span> })
   if (p.bundleName) facts.push({ k: '组合', v: p.bundleName })
   if (s.family_members?.length) facts.push({ k: '家庭成员', v: s.family_members.join('、') })
   if (s.card_last4) facts.push({ k: '付款卡', v: <span className="num">•••• {s.card_last4}{s.card_expiry ? ` · ${s.card_expiry}` : ''}</span> })
@@ -237,11 +227,10 @@ export function SubCard(p: ItemProps) {
       draggable={mode === 'reorder'}
       {...(mode === 'reorder' && r ? r.drag : {})}
       className={cn(
-        'group relative flex flex-col gap-3 overflow-hidden rounded-[var(--radius-card)] border bg-surface p-4 shadow-[var(--shadow-card)] transition-[border-color,background-color,transform] duration-200',
-        mode === 'normal' && 'cursor-pointer hover:-translate-y-0.5 hover:border-line-strong',
+        'group relative flex flex-col gap-3 overflow-hidden rounded-[var(--radius-card)] border bg-surface p-4 transition-colors',
+        mode === 'normal' && 'cursor-pointer hover:border-fg',
         mode === 'select' && 'cursor-pointer',
-        st === 'late' && 'bg-[linear-gradient(180deg,var(--color-late-soft),transparent_55%)]',
-        p.selected || r?.over ? 'border-accent ring-2 ring-accent/30' : st === 'late' ? 'border-late/40' : st === 'soon' ? 'border-soon/30' : 'border-line',
+        p.selected || r?.over ? 'border-accent ring-2 ring-accent/30' : st === 'late' ? 'border-late' : st === 'soon' ? 'border-fg' : 'border-line',
         r?.dragging && 'opacity-40',
         mode === 'reorder' && 'cursor-grab active:cursor-grabbing',
       )}
@@ -252,14 +241,14 @@ export function SubCard(p: ItemProps) {
         <div className="min-w-0 flex-1">
           <div className={cn('truncate text-[15px] font-semibold', s.is_active ? 'text-fg' : 'text-muted')}>{s.name}</div>
           <div className="flex min-w-0 items-center gap-1.5">
-            <MetaLine parts={[{ t: origin }, { t: s.plan }]} className="mt-0 min-w-0 text-[12.5px]" />
+            <MetaLine parts={[{ t: origin }, { t: s.plan }]} className="mt-0 min-w-0 text-[13px]" />
             <Marks sub={s} compact />
           </div>
         </div>
         <StatusBadge status={st} />
       </div>
 
-      {s.remark && <p className="rounded-lg bg-surface-2 px-2.5 py-1.5 text-[12.5px] leading-snug break-words text-soft">{s.remark}</p>}
+      {s.remark && <p className="rounded-lg bg-surface-2 px-2.5 py-1.5 text-[13px] leading-snug break-words text-soft">{s.remark}</p>}
 
       <div className="flex items-end justify-between gap-3">
         <Amount sub={s} base={p.base} size="lg" align="left" />
@@ -267,7 +256,7 @@ export function SubCard(p: ItemProps) {
 
       {s.billing_type === 'recurring' && s.next_renewal_date && (
         <div>
-          <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
+          <div className="flex items-baseline justify-between gap-2 text-[13px]">
             <span className={cn('font-medium', dayTone[st])}>{dueText(s, st)}</span>
             <span className="num text-faint">下次 {shortDate(s.next_renewal_date)}</span>
           </div>
@@ -280,7 +269,7 @@ export function SubCard(p: ItemProps) {
       )}
 
       {(facts.length > 0 || s.ipv4 || s.ipv6) && (
-        <dl className="space-y-1 text-[12.5px]">
+        <dl className="space-y-1 text-[13px]">
           {s.ipv4 && <div className="flex items-center justify-between gap-3"><dt className="shrink-0 text-faint">IPv4</dt><dd className="min-w-0"><IpChip label="v4" ip={s.ipv4} /></dd></div>}
           {s.ipv6 && <div className="flex items-center justify-between gap-3"><dt className="shrink-0 text-faint">IPv6</dt><dd className="min-w-0"><IpChip label="v6" ip={s.ipv6} /></dd></div>}
           {facts.map((f) => (
@@ -295,14 +284,14 @@ export function SubCard(p: ItemProps) {
       {mode === 'normal' && (
         <div className="mt-auto flex items-center gap-2 border-t border-line pt-3">
           {s.billing_type === 'recurring' && (
-            <Button size="sm" variant={st === 'late' ? 'danger' : 'secondary'} icon={<RefreshCw className="size-3.5" />} className="flex-1 justify-center" onClick={() => h.onRenew(s)}>续费</Button>
+            <Button size="sm" variant={st === 'late' ? 'danger' : 'secondary'} icon={<RefreshCw className="size-3.5" />} className="flex-1 justify-center" onClick={() => h.onRenew(s)}>已付</Button>
           )}
           <Button size="sm" variant="ghost" icon={<Pencil className="size-3.5" />} className="flex-1 justify-center" onClick={() => h.onEdit(s)}>编辑</Button>
           <SubMenu sub={s} h={h} />
         </div>
       )}
       {mode === 'reorder' && r && (
-        <div className="mt-auto flex items-center justify-between border-t border-line pt-2 text-[12px] text-faint">
+        <div className="mt-auto flex items-center justify-between border-t border-line pt-2 text-[13px] text-faint">
           <span className="flex items-center gap-1"><GripVertical className="size-3.5" />拖动或用按钮调整</span>
           <div className="flex gap-0.5"><MoveButtons r={r} name={s.name} /></div>
         </div>

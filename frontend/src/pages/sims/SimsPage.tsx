@@ -1,6 +1,6 @@
 // 保号：各国手机卡（eSIM / 实体卡）的保号截止日、保号方法、费用和每次延长多久，到期前提醒你去保号。
 // 每张卡就是一条 keep_action 有值的订阅，提醒、日历、仪表盘都和订阅共用。
-import { AlertTriangle, CalendarCheck, Coins, Plus, ShieldCheck, Smartphone, TriangleAlert } from 'lucide-react'
+import { Plus, Smartphone, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -9,7 +9,7 @@ import { useSubscriptions } from '@/api/hooks'
 import type { Subscription } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
 import { Button } from '@/components/ui/Button'
-import { Card, StatCard } from '@/components/ui/Card'
+import { Card } from '@/components/ui/Card'
 import { EmptyState, PageHeader, Skeleton } from '@/components/ui/misc'
 import { todayYMD } from '@/lib/billing'
 import { money, shortDate } from '@/lib/format'
@@ -104,19 +104,20 @@ export default function SimsPage() {
     <div>
       <PageHeader
         title="保号"
-        desc={loading ? '正在加载…' : (
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>各国手机卡的保号截止日和保号方法，到期前提醒你去保号</span>
-            {overdue > 0 && <span className="inline-flex items-center gap-1.5 text-late"><span className="size-1.5 rounded-full bg-late" />{overdue} 张已过期</span>}
-          </span>
-        )}
+        desc={loading ? '正在加载' : sims.length ? (
+          <>
+            {stats.cards} 张卡，{stats.countries} 个国家和地区。
+            {overdue > 0 && <b className="text-soon">{overdue} 张已过期{stats.lost ? `，其中 ${stats.lost} 张过了宽限期` : ''}。</b>}
+            {stats.next ? `下一张 ${stats.next.name}，${shortDate(stats.next.next_renewal_date)}截止。` : ''}
+            {stats.yearlyCost > 0 && `保号一年约花 ${money(stats.yearlyCost, base)}。`}
+          </>
+        ) : '各国手机卡几号之前要充值或发短信，每保一次延长多久'}
         actions={addBtn}
       />
 
       {loading ? (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[118px] rounded-2xl" />)}</div>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-80 rounded-2xl" />)}</div>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-80 rounded-[var(--radius-card)]" />)}</div>
         </div>
       ) : subsQ.isError ? (
         <Card>
@@ -133,36 +134,13 @@ export default function SimsPage() {
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <StatCard label="保号卡" value={stats.cards} icon={<Smartphone />} hint={stats.countries ? `${stats.countries} 个国家/地区` : '还没填国家'} />
-            <StatCard
-              label="14 天内要保号"
-              value={stats.soon}
-              icon={<ShieldCheck />}
-              tone={stats.soon ? 'soon' : 'ok'}
-              hint={stats.next ? `最近：${stats.next.name} · ${shortDate(stats.next.next_renewal_date)}` : '暂时没有'}
-            />
-            {overdue > 0 ? (
-              <StatCard label="已过期" value={overdue} icon={<AlertTriangle />} tone="late"
-                hint={stats.lost ? `其中 ${stats.lost} 张已过宽限期` : '都还在宽限期内，尽快保号'} />
-            ) : (
-              <StatCard label="已过期" value={0} icon={<CalendarCheck />} tone="ok" hint="全部在有效期内" />
-            )}
-            <StatCard label="每年保号花费" value={money(stats.yearlyCost, base)} icon={<Coins />} tone="info" hint="按每次费用和延长周期折算" />
-          </div>
-
-          {!sections.some((s) => s.key === 'todo') && (
-            <div className="mt-6 flex items-center gap-2.5 rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3 text-[13px] text-muted">
-              <CalendarCheck className="size-4 shrink-0 text-ok" />14 天内没有要保号的卡，一切正常
-            </div>
-          )}
           {sections.map((sec) => (
-            <section key={sec.key} className="mt-7" aria-label={sec.title}>
-              <div className="mb-2.5 flex items-baseline gap-2 px-1">
-                <h2 className="text-[15px] font-semibold text-fg">{sec.title}</h2>
-                <span className="text-[12.5px] text-muted">{sec.items.length} 张</span>
+            <section key={sec.key} className="mb-12" aria-label={sec.title}>
+              <div className="mb-4 flex items-baseline gap-2.5">
+                <h2 className="text-[22px] font-bold text-fg">{sec.title}</h2>
+                <span className="text-[13px] text-muted">{sec.items.length} 张</span>
               </div>
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-x-6 gap-y-7 md:grid-cols-2 xl:grid-cols-3">
                 {sec.items.map((s) => <SimCard key={s.id} sim={s} base={base} today={today} highlight={highlight === s.id} h={h} />)}
               </div>
             </section>

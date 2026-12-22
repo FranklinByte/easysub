@@ -82,7 +82,7 @@ export function CreateUserDialog({ open, onClose }: { open: boolean; onClose: ()
         <Field label="初始密码" required htmlFor="nu-pwd" error={short ? '至少 6 位' : undefined} hint="至少 6 位。可以点「随机」生成，创建后请把密码安全地告诉对方">
           <PasswordWithTools id="nu-pwd" value={password} onChange={setPassword} />
         </Field>
-        <div className="rounded-xl border border-line bg-surface-2/50 px-4 py-1">
+        <div className="rounded-[var(--radius-card)] border border-line bg-surface-2/50 px-4 py-1">
           <SwitchRow label="设为管理员" desc="可以管理所有用户、查看全部日志并导出整站备份" checked={isAdmin} onChange={setIsAdmin} />
         </div>
       </form>

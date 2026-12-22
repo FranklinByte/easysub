@@ -136,6 +136,10 @@ export interface NotifyLog {
   message: string | null
   sent_at: string
   channel?: string | null
+  /** 本版起每条记录都有；旧记录为空 */
+  event_key?: string | null
+  /** 前端合并后：这条消息里有几件事 */
+  count?: number
 }
 
 /** 用户 notify_settings 中本页使用的字段（PATCH /api/me） */

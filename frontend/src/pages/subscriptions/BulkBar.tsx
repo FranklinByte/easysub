@@ -26,11 +26,11 @@ export function BulkBar({ count, visibleCount, allVisibleSelected, busy, categor
       <div
         role="toolbar"
         aria-label="批量操作"
-        className="pointer-events-auto mx-auto flex max-w-4xl flex-wrap items-center gap-x-2 gap-y-2 rounded-2xl border border-line-strong bg-surface-2/95 p-2 shadow-[var(--shadow-pop)] backdrop-blur-xl data-[state=open]:animate-pop-in"
+        className="pointer-events-auto mx-auto flex max-w-4xl flex-wrap items-center gap-x-2 gap-y-2 rounded-[var(--radius-card)] border border-line-strong bg-surface-2/95 p-2 shadow-[var(--shadow-pop)] backdrop-blur-xl data-[state=open]:animate-pop-in"
       >
         <div className="flex items-center gap-2.5 pl-1.5">
           <Checkbox checked={allVisibleSelected} indeterminate={!allVisibleSelected && count > 0} onChange={onToggleAll} label={allVisibleSelected ? '取消全选' : `全选当前 ${visibleCount} 项`} />
-          <span className="num text-[13px] font-medium whitespace-nowrap text-fg" role="status">已选 {count} 项</span>
+          <span className="num text-[14px] font-medium whitespace-nowrap text-fg" role="status">已选 {count} 项</span>
         </div>
         <div className="order-last -mx-2 flex w-[calc(100%+1rem)] items-center gap-1 overflow-x-auto px-2 sm:order-none sm:mx-0 sm:w-auto sm:flex-1 sm:justify-center sm:overflow-visible sm:px-0">
           <Button size="sm" variant="ghost" icon={<RefreshCw className="size-3.5" />} disabled={none} onClick={onRenew}>续费</Button>

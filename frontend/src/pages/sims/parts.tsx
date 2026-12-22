@@ -41,7 +41,7 @@ export const SIM_TEXT_TONE: Record<SimStatus, string> = {
 }
 
 const BAR_TONE: Record<SimStatus, string> = {
-  lost: 'bg-late', late: 'bg-late', soon: 'bg-soon', ok: 'bg-ok', paused: 'bg-line-strong', none: 'bg-line-strong',
+  lost: 'bg-late', late: 'bg-late', soon: 'bg-now', ok: 'bg-accent', paused: 'bg-line-strong', none: 'bg-line-strong',
 }
 
 /** 有效期还剩多少（单值进度条，旁边总有「还剩 N 天」文字，不只靠颜色） */

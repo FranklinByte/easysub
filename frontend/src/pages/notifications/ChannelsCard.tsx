@@ -56,7 +56,7 @@ export function ChannelsCard({ cfg }: { cfg: NotifyConfigApi & { draft: NotifyCo
         <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-4 pb-3">
           <div className="min-w-0">
             <h3 className="text-[15px] font-semibold text-fg">通知渠道</h3>
-            <p className="mt-0.5 text-[13px] text-muted">
+            <p className="mt-0.5 text-[14px] text-muted">
               {enabledCount ? `已启用 ${enabledCount} 个，提醒会同时发到所有已启用的渠道` : '还没有启用任何渠道，选一个常用的配置好并打开开关'}
             </p>
           </div>
@@ -103,7 +103,7 @@ function ChannelItem({ k, state, active, dirty, onClick }: { k: ChannelKey; stat
       onClick={onClick}
       aria-current={active ? 'true' : undefined}
       className={cn(
-        'group flex min-w-0 items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-colors',
+        'group flex min-w-0 items-center gap-2.5 rounded-[var(--radius-card)] border px-2.5 py-2 text-left transition-colors',
         active
           ? 'md:border-accent/40 md:bg-accent-soft border-line bg-surface-2'
           : 'border-line bg-surface-2/40 hover:bg-surface-2 md:border-transparent md:bg-transparent md:hover:bg-surface-2',
@@ -116,8 +116,8 @@ function ChannelItem({ k, state, active, dirty, onClick }: { k: ChannelKey; stat
         <Icon className="size-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className={cn('block truncate text-[13px] font-medium', active ? 'text-fg' : 'text-soft group-hover:text-fg')}>{meta.name}</span>
-        <span className={cn('mt-0.5 flex items-center gap-1.5 text-[11.5px] leading-none', stateText[state])}>
+        <span className={cn('block truncate text-[14px] font-medium', active ? 'text-fg' : 'text-soft group-hover:text-fg')}>{meta.name}</span>
+        <span className={cn('mt-0.5 flex items-center gap-1.5 text-[12.5px] leading-none', stateText[state])}>
           <span className={cn('size-1.5 shrink-0 rounded-full', stateDot[state])} />
           <span className="truncate">{STATE_SHORT[state]}</span>
         </span>
@@ -148,13 +148,13 @@ function ChannelPanel({ k, cfg, onBack }: { k: ChannelKey; cfg: NotifyConfigApi 
 
   return (
     <>
-      <button type="button" onClick={onBack} className="flex items-center gap-1 px-4 pt-3 text-[13px] text-muted hover:text-fg md:hidden">
+      <button type="button" onClick={onBack} className="flex items-center gap-1 px-4 pt-3 text-[14px] text-muted hover:text-fg md:hidden">
         <ChevronLeft className="size-4" />全部渠道
       </button>
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-line px-5 pt-3 pb-4 md:pt-5">
         <div className="flex min-w-0 items-center gap-3">
-          <span className={cn('grid size-11 shrink-0 place-items-center rounded-xl', savedState === 'on' ? 'bg-accent-soft text-accent-strong' : 'bg-surface-3 text-soft')}>
+          <span className={cn('grid size-11 shrink-0 place-items-center rounded-[var(--radius-card)]', savedState === 'on' ? 'bg-accent-soft text-accent-strong' : 'bg-surface-3 text-soft')}>
             <Icon className="size-5" />
           </span>
           <div className="min-w-0">
@@ -162,11 +162,11 @@ function ChannelPanel({ k, cfg, onBack }: { k: ChannelKey; cfg: NotifyConfigApi 
               <h3 className="text-base font-semibold text-fg">{meta.name}</h3>
               <Badge tone={stateTone[savedState]} dot={savedState === 'on' || savedState === 'incomplete'}>{STATE_LABEL[savedState]}</Badge>
             </div>
-            <p className="mt-0.5 text-[13px] text-muted">{meta.desc}</p>
+            <p className="mt-0.5 text-[14px] text-muted">{meta.desc}</p>
           </div>
         </div>
-        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-line bg-surface-2 py-1.5 pr-2 pl-3">
-          <span className="text-[13px] text-soft">启用</span>
+        <label className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-card)] border border-line bg-surface-2 py-1.5 pr-2 pl-3">
+          <span className="text-[14px] text-soft">启用</span>
           <Switch checked={value.enabled} onChange={(v) => update(k, { enabled: v })} />
         </label>
       </div>
@@ -179,7 +179,7 @@ function ChannelPanel({ k, cfg, onBack }: { k: ChannelKey; cfg: NotifyConfigApi 
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface-2/30 px-5 py-3">
-        <div className="min-w-0 text-[12px]">
+        <div className="min-w-0 text-[13px]">
           {dirty ? (
             <span className="flex items-center gap-2 text-soon">
               <span className="size-1.5 rounded-full bg-soon" />有未保存的修改

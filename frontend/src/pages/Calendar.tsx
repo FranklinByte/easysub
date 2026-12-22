@@ -103,8 +103,8 @@ export default function CalendarPage() {
   return (
     <div>
       <PageHeader
-        title="续费日历"
-        desc="按周期推算每个订阅在各月的续费日，点日期查看当天明细"
+        title="日历"
+        desc="每个月哪天要付、要收，点日期看当天明细"
         actions={<Button icon={<CalendarPlus className="size-4" />} onClick={() => setIcsOpen(true)}>订阅到手机日历</Button>}
       />
 
@@ -116,7 +116,7 @@ export default function CalendarPage() {
               <h2 className="num text-[18px] font-semibold tracking-tight text-fg">
                 {ym.month}月<span className="ml-1.5 text-[15px] font-normal text-muted">{ym.year}</span>
               </h2>
-              <p className="mt-0.5 text-[12px] text-muted">
+              <p className="mt-0.5 text-[13px] text-muted">
                 {subsQ.isLoading ? '正在加载…' : monthBilling.length ? `${monthBilling.length} 笔续费` : '本月没有续费'}
               </p>
             </div>
@@ -142,7 +142,7 @@ export default function CalendarPage() {
           </div>
 
           {/* 图例 */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-4 py-3 text-[12px] text-muted md:px-5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-4 py-3 text-[13px] text-muted md:px-5">
             {LEGEND.map((t) => (
               <span key={t} className="flex items-center gap-1.5">
                 <span className={cn('size-2 rounded-full', dotTone[t])} />
@@ -155,8 +155,8 @@ export default function CalendarPage() {
         <div className="flex min-w-0 flex-col gap-6">
           {subsQ.isLoading ? (
             <>
-              <Skeleton className="h-56 rounded-2xl" />
-              <Skeleton className="h-72 rounded-2xl" />
+              <Skeleton className="h-56 rounded-[var(--radius-card)]" />
+              <Skeleton className="h-72 rounded-[var(--radius-card)]" />
             </>
           ) : (
             <>

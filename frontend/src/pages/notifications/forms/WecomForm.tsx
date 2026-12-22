@@ -10,7 +10,7 @@ import type { ChannelFormProps } from './shared'
 
 interface AgentInfo { agentid?: number | string; name?: string; users?: number; parties?: number; tags?: number }
 
-const mono = 'font-mono text-[13px]'
+const mono = 'font-mono text-[14px]'
 
 const NGINX = `location ^~ /cgi-bin/gettoken       { proxy_pass https://qyapi.weixin.qq.com; }
 location ^~ /cgi-bin/message/send   { proxy_pass https://qyapi.weixin.qq.com; }
@@ -74,7 +74,7 @@ export function WecomForm({ value, saved, onChange }: ChannelFormProps<'wecom'>)
               <SecretInput id={`${id}-secret`} value={value.secret} saved={saved.secret} placeholder="应用 Secret" onChange={(v) => onChange({ secret: v })} />
             </Field>
           </FormGrid>
-          <p className="-mt-2 text-[12px] text-faint">应用管理 → 应用 → 自建 → 打开你的应用，页面里能看到 AgentId 和 Secret。</p>
+          <p className="-mt-2 text-[13px] text-faint">应用管理 → 应用 → 自建 → 打开你的应用，页面里能看到 AgentId 和 Secret。</p>
 
           <Field label="API 代理（可选）" htmlFor={`${id}-proxy`} hint="留空走官方 qyapi.weixin.qq.com。服务器出口 IP 不固定、加不了可信 IP 时，填自建反代地址（需要反代 /cgi-bin/gettoken、/cgi-bin/message/send 和 /cgi-bin/agent/get）。">
             <Input id={`${id}-proxy`} value={value.proxy_base} placeholder="https://qyapi.weixin.qq.com" spellCheck={false} className={mono} onChange={(e) => onChange({ proxy_base: e.target.value })} />
@@ -91,7 +91,7 @@ export function WecomForm({ value, saved, onChange }: ChannelFormProps<'wecom'>)
               <Input id={`${id}-totag`} value={value.to_tag} placeholder="标签 ID，可选" spellCheck={false} className={mono} onChange={(e) => onChange({ to_tag: e.target.value })} />
             </Field>
           </FormGrid>
-          <p className="-mt-2 text-[12px] text-faint">三项都留空时按 @all 发给应用可见范围内的所有人。</p>
+          <p className="-mt-2 text-[13px] text-faint">三项都留空时按 @all 发给应用可见范围内的所有人。</p>
 
           <FormGrid>
             <Field label="消息类型" htmlFor={`${id}-type`}>
@@ -108,10 +108,10 @@ export function WecomForm({ value, saved, onChange }: ChannelFormProps<'wecom'>)
             )}
           </FormGrid>
 
-          <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface-2/50 p-3.5">
+          <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-surface-2/50 p-3.5">
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" icon={<ShieldCheck className="size-3.5" />} loading={checking} onClick={check}>检查应用</Button>
-              <span className="text-[12px] text-faint">用当前填写的内容拉取应用信息，不会发消息</span>
+              <span className="text-[13px] text-faint">用当前填写的内容拉取应用信息，不会发消息</span>
             </div>
             {agent && (
               <Notice tone="ok" title={<>应用连接成功：「{agent.name || '未命名'}」</>}>
@@ -156,7 +156,7 @@ export function WecomForm({ value, saved, onChange }: ChannelFormProps<'wecom'>)
           href="https://github.com/guyue2005/CMSHelp/wiki/8.%E6%B6%88%E6%81%AF%E9%85%8D%E7%BD%AE"
           target="_blank"
           rel="noreferrer"
-          className="mt-3 inline-flex items-center gap-1 text-[12px] text-muted hover:text-fg"
+          className="mt-3 inline-flex items-center gap-1 text-[13px] text-muted hover:text-fg"
         >
           字段与思路参考：CMSHelp Wiki · 消息配置 <ExternalLink className="size-3" />
         </a>

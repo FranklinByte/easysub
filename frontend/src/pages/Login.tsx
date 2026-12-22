@@ -14,7 +14,7 @@ function IconInput({ icon, ...rest }: React.InputHTMLAttributes<HTMLInputElement
   return (
     <div className="relative">
       <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint [&>svg]:size-4">{icon}</span>
-      <Input className="h-10 pl-9" {...rest} />
+      <Input className="h-11 pl-9" {...rest} />
     </div>
   )
 }
@@ -115,32 +115,24 @@ export default function LoginPage() {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-      {/* 左侧品牌区 */}
-      <div className="relative hidden overflow-hidden border-r border-line bg-surface/40 lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(700px_400px_at_20%_10%,rgb(16_185_129/0.16),transparent_60%),radial-gradient(600px_400px_at_90%_90%,rgb(96_165_250/0.10),transparent_60%)]" />
-        <Logo className="relative" />
-        <div className="relative max-w-md">
-          <h1 className="text-[34px] leading-tight font-semibold tracking-tight text-fg">
-            该续费的，<br /><span className="text-accent-strong">一个都不漏。</span>
-          </h1>
-          <p className="mt-4 text-[15px] leading-relaxed text-muted">VPS、会员、域名、保号卡统一管理。到期前按你设好的天数提醒，支持 Telegram、企业微信、邮件等多种渠道，数据都在你自己的服务器上。</p>
-          <div className="mt-10 space-y-3">
-            {[
-              { name: 'VPS · 东京', d: '3 天后', tone: 'text-soon', w: '88%', bar: 'bg-soon' },
-              { name: '流媒体会员', d: '21 天后', tone: 'text-ok', w: '35%', bar: 'bg-ok' },
-              { name: '域名续费', d: '已过期 2 天', tone: 'text-late', w: '100%', bar: 'bg-late' },
-            ].map((r) => (
-              <div key={r.name} className="rounded-xl border border-line bg-surface/80 px-4 py-3">
-                <div className="flex items-center justify-between text-[13px]">
-                  <span className="text-soft">{r.name}</span>
-                  <span className={r.tone}>{r.d}</span>
-                </div>
-                <div className="mt-2 h-1.5 rounded-full bg-surface-3"><div className={`h-full rounded-full ${r.bar}`} style={{ width: r.w }} /></div>
-              </div>
-            ))}
-          </div>
+      {/* 左侧站牌：一张示例时刻表 */}
+      <div className="sign relative hidden overflow-hidden lg:flex lg:flex-col lg:p-14">
+        <Logo />
+        <div className="mt-auto max-w-[520px]" aria-hidden>
+          {[
+            ['12', '1月 周二', '付', '母号续费', '−¥1,160'],
+            ['12', '1月 周二', '收', '4 人车费', '+¥1,360'],
+            ['18', '1月 周一', '保', '英国手机卡，发 1 条短信', ''],
+          ].map(([d, m, k, t, v], i) => (
+            <div key={i} className="grid grid-cols-[84px_26px_1fr_auto] items-center gap-x-4">
+              <div className="py-4 text-right"><div className="num text-[56px] leading-[0.9] font-semibold">{d}</div><div className="text-[14px] text-muted">{m}</div></div>
+              <div className="relative self-stretch"><span className="absolute inset-y-0 left-1/2 w-[4px] -translate-x-1/2 bg-white/45" /><span className={`absolute top-1/2 left-1/2 size-[22px] -translate-1/2 rounded-full border-[5px] border-white ${i === 0 ? 'bg-now' : 'bg-sign'}`} /></div>
+              <div className="flex items-center gap-3 text-[19px] font-semibold"><span className="grid size-8 place-items-center rounded-full bg-white text-[15px] font-bold text-on-accent">{k}</span>{t}</div>
+              <div className="num text-[24px] font-semibold">{v}</div>
+            </div>
+          ))}
         </div>
-        <div className="relative text-[12px] text-faint">自托管 · 数据只存在你的服务器</div>
+        <h1 className="mt-12 mb-auto text-[46px] leading-[1.15] font-bold">哪天付谁、收谁、<br />保哪张卡，排好了</h1>
       </div>
 
       {/* 右侧表单 */}
@@ -149,8 +141,7 @@ export default function LoginPage() {
           <Logo className="mb-8 lg:hidden" />
           {step === 'form' && (
             <>
-              <h2 className="text-[22px] font-semibold text-fg">{mode === 'login' ? '欢迎回来' : '创建账号'}</h2>
-              <p className="mt-1 mb-6 text-[13px] text-muted">{mode === 'login' ? '登录后查看最近要续费的项目' : '第一个注册的账号会成为管理员'}</p>
+              <h2 className="mb-5 text-[30px] font-bold text-fg">{mode === 'login' ? '登录' : '创建账号'}</h2>
               <Tabs value={mode} onChange={(v) => { setMode(v as 'login' | 'register'); reset(); setNeed2fa(false) }} className="mb-5 w-full [&>button]:flex-1 [&>button]:justify-center"
                 items={[{ value: 'login', label: '登录' }, { value: 'register', label: '注册' }]} />
               <form onSubmit={submit} className="space-y-4">
@@ -172,7 +163,7 @@ export default function LoginPage() {
                 </Button>
               </form>
               {mode === 'login' && (
-                <button className="mt-4 text-[13px] text-muted hover:text-fg" onClick={() => { reset(); setStep('forgot') }}>忘记密码？</button>
+                <button className="mt-4 text-[14px] text-muted hover:text-fg" onClick={() => { reset(); setStep('forgot') }}>忘记密码？</button>
               )}
             </>
           )}
@@ -180,11 +171,11 @@ export default function LoginPage() {
           {step === 'verify' && (
             <form onSubmit={verify} className="space-y-4">
               <h2 className="text-[20px] font-semibold text-fg">验证邮箱</h2>
-              <p className="text-[13px] text-muted">验证码已发送到 <span className="text-soft">{email}</span></p>
+              <p className="text-[14px] text-muted">验证码已发送到 <span className="text-soft">{email}</span></p>
               <Field label="验证码"><Input className="h-10" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" required autoFocus /></Field>
               <Messages error={error} info={info} />
               <Button type="submit" variant="primary" size="lg" className="w-full justify-center" loading={busy}>验证</Button>
-              <div className="flex justify-between text-[13px]">
+              <div className="flex justify-between text-[14px]">
                 <button type="button" className="text-muted hover:text-fg" onClick={() => run(async () => { await api.post('/api/auth/resend-verification', { email, code: '' }); setInfo('验证码已重新发送') })}>重新发送</button>
                 <button type="button" className="text-muted hover:text-fg" onClick={() => backToLogin()}>返回登录</button>
               </div>
@@ -195,7 +186,7 @@ export default function LoginPage() {
             <div className="space-y-4 text-center">
               <CheckCircle2 className="mx-auto size-12 text-accent" />
               <h2 className="text-[20px] font-semibold text-fg">已提交注册</h2>
-              <p className="text-[13px] text-muted">{info || '等待管理员审核通过后即可登录'}</p>
+              <p className="text-[14px] text-muted">{info || '等待管理员审核通过后即可登录'}</p>
               <Button variant="secondary" onClick={() => backToLogin()}>返回登录</Button>
             </div>
           )}
@@ -203,11 +194,11 @@ export default function LoginPage() {
           {step === 'forgot' && (
             <form onSubmit={forgot} className="space-y-4">
               <h2 className="text-[20px] font-semibold text-fg">找回密码</h2>
-              <p className="text-[13px] text-muted">输入注册邮箱，我们会发送验证码。需要管理员先配置好邮件服务。</p>
+              <p className="text-[14px] text-muted">输入注册邮箱，我们会发送验证码。需要管理员先配置好邮件服务。</p>
               <Field label="邮箱"><IconInput icon={<Mail />} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus /></Field>
               <Messages error={error} info={info} />
               <Button type="submit" variant="primary" size="lg" className="w-full justify-center" loading={busy}>发送验证码</Button>
-              <button type="button" className="text-[13px] text-muted hover:text-fg" onClick={() => backToLogin()}>返回登录</button>
+              <button type="button" className="text-[14px] text-muted hover:text-fg" onClick={() => backToLogin()}>返回登录</button>
             </form>
           )}
 
@@ -218,7 +209,7 @@ export default function LoginPage() {
               <Field label="新密码"><IconInput icon={<Lock />} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required /></Field>
               <Messages error={error} info={info} />
               <Button type="submit" variant="primary" size="lg" className="w-full justify-center" loading={busy}>重置密码</Button>
-              <button type="button" className="text-[13px] text-muted hover:text-fg" onClick={() => backToLogin()}>返回登录</button>
+              <button type="button" className="text-[14px] text-muted hover:text-fg" onClick={() => backToLogin()}>返回登录</button>
             </form>
           )}
         </div>
@@ -228,7 +219,7 @@ export default function LoginPage() {
 }
 
 function Messages({ error, info }: { error: string; info: string }) {
-  if (error) return <p className="flex items-start gap-2 rounded-lg border border-late/25 bg-late-soft px-3 py-2 text-[13px] text-late"><AlertCircle className="mt-0.5 size-4 shrink-0" />{error}</p>
-  if (info) return <p className="flex items-start gap-2 rounded-lg border border-accent/25 bg-accent-soft px-3 py-2 text-[13px] text-accent-strong"><CheckCircle2 className="mt-0.5 size-4 shrink-0" />{info}</p>
+  if (error) return <p className="flex items-start gap-2 rounded-lg border border-late/25 bg-late-soft px-3 py-2 text-[14px] text-late"><AlertCircle className="mt-0.5 size-4 shrink-0" />{error}</p>
+  if (info) return <p className="flex items-start gap-2 rounded-lg border border-accent/25 bg-accent-soft px-3 py-2 text-[14px] text-accent-strong"><CheckCircle2 className="mt-0.5 size-4 shrink-0" />{info}</p>
   return null
 }

@@ -162,7 +162,7 @@ export function SimDialog({ sim, sims, onClose, onSaved }: {
         </div>
 
         <fieldset className="space-y-2">
-          <legend className="mb-2 text-[13px] font-medium text-soft">怎么保号</legend>
+          <legend className="mb-2 text-[14px] font-medium text-soft">怎么保号</legend>
           <div role="radiogroup" aria-label="保号方式" className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
             {KEEP_ACTIONS.map((a) => {
               const on = f.keep_action === a.value
@@ -174,7 +174,7 @@ export function SimDialog({ sim, sims, onClose, onSaved }: {
                   aria-checked={on}
                   onClick={() => update({ keep_action: a.value })}
                   className={cn(
-                    'flex h-10 items-center justify-center gap-1.5 rounded-[var(--radius-ctl)] border text-[13px] transition-colors',
+                    'flex h-10 items-center justify-center gap-1.5 rounded-[var(--radius-ctl)] border text-[14px] transition-colors',
                     on ? 'border-accent bg-accent-soft text-fg' : 'border-line bg-surface-2 text-muted hover:border-line-strong hover:text-fg',
                   )}
                 >
@@ -186,7 +186,7 @@ export function SimDialog({ sim, sims, onClose, onSaved }: {
           </div>
           <Input id="sim-keep_detail" aria-label="具体怎么做" value={f.keep_detail} maxLength={255} invalid={!!errors.keep_detail}
             onChange={(e) => update({ keep_detail: e.target.value })} placeholder={`具体怎么做（选填）：${action.placeholder.replace(/^如 /, '')}`} />
-          {errors.keep_detail && <p className="text-[12px] text-late">{errors.keep_detail}</p>}
+          {errors.keep_detail && <p className="text-[13px] text-late">{errors.keep_detail}</p>}
         </fieldset>
 
         <div className="grid gap-3 sm:grid-cols-2">
@@ -248,7 +248,7 @@ export function SimDialog({ sim, sims, onClose, onSaved }: {
           <Textarea id="sim-notes" value={f.notes} rows={2} onChange={(e) => update({ notes: e.target.value })} placeholder="如 卡在哪台手机上、APN、怎么查余额" />
         </Field>
 
-        <div className="rounded-xl border border-line bg-surface-2/50 px-3.5">
+        <div className="rounded-[var(--radius-card)] border border-line bg-surface-2/50 px-3.5">
           <SwitchRow
             label="在用"
             desc={f.is_active ? '正常提醒' : '已停用：不再提醒，也不计入保号花费'}
@@ -258,7 +258,7 @@ export function SimDialog({ sim, sims, onClose, onSaved }: {
         </div>
 
         {apiError && (
-          <div role="alert" className="flex items-start gap-2 rounded-xl border border-late/30 bg-late-soft px-3 py-2.5 text-[13px] text-late">
+          <div role="alert" className="flex items-start gap-2 rounded-[var(--radius-card)] border border-late/30 bg-late-soft px-3 py-2.5 text-[14px] text-late">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />保存失败：{apiError}
           </div>
         )}

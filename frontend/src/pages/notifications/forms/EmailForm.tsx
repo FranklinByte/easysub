@@ -17,16 +17,16 @@ export function EmailForm({ value, saved, onChange }: ChannelFormProps<'email'>)
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 @md:grid-cols-[minmax(0,1fr)_8rem]">
         <Field label="SMTP 服务器" htmlFor={`${id}-host`}>
-          <Input id={`${id}-host`} value={value.host} placeholder="smtp.example.com" spellCheck={false} className="font-mono text-[13px]" onChange={(e) => onChange({ host: e.target.value })} />
+          <Input id={`${id}-host`} value={value.host} placeholder="smtp.example.com" spellCheck={false} className="font-mono text-[14px]" onChange={(e) => onChange({ host: e.target.value })} />
         </Field>
         <Field label="端口" htmlFor={`${id}-port`}>
           <NumberInput id={`${id}-port`} value={value.port} min={1} max={65535} placeholder={value.ssl ? '465' : '587'} onChange={(v) => onChange({ port: v })} />
         </Field>
       </div>
-      <label htmlFor={`${id}-ssl`} className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-line bg-surface-2/50 px-3.5 py-2.5">
+      <label htmlFor={`${id}-ssl`} className="flex cursor-pointer items-center justify-between gap-4 rounded-[var(--radius-card)] border border-line bg-surface-2/50 px-3.5 py-2.5">
         <span className="min-w-0">
-          <span className="block text-[13px] font-medium text-fg">SSL/TLS 加密连接</span>
-          <span className="mt-0.5 block text-[12px] text-muted">
+          <span className="block text-[14px] font-medium text-fg">SSL/TLS 加密连接</span>
+          <span className="mt-0.5 block text-[13px] text-muted">
             {value.ssl ? '直接用 SSL 连接，通常是 465 端口' : '关闭后先明文连接再 STARTTLS 升级，通常是 587 端口'}
           </span>
         </span>

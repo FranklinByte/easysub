@@ -56,24 +56,26 @@ export function errorMessage(detail: unknown, fallback = '请求失败'): string
   return fallback
 }
 
-let refreshing: Promise<boolean> | null = null
+type Refreshed = 'ok' | 'expired' | 'unavailable'
+let refreshing: Promise<Refreshed> | null = null
 
-async function refreshTokens(): Promise<boolean> {
+/** 换新令牌。expired = 服务器明确说登录失效；unavailable = 断网、502、限流，登录还在，稍后再试 */
+async function refreshTokens(): Promise<Refreshed> {
   const rt = tokens.refresh
-  if (!rt) return false
+  if (!rt) return 'expired'
   if (!refreshing) {
     refreshing = fetch('/api/auth/refresh', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: rt }),
     })
-      .then(async (r) => {
-        if (!r.ok) return false
+      .then(async (r): Promise<Refreshed> => {
+        if (!r.ok) return r.status === 401 || r.status === 403 || r.status === 422 ? 'expired' : 'unavailable'
         const data = await r.json()
         tokens.set(data.access_token, data.refresh_token)
-        return true
+        return 'ok'
       })
-      .catch(() => false)
+      .catch((): Refreshed => 'unavailable')
       .finally(() => { setTimeout(() => { refreshing = null }, 0) })
   }
   return refreshing
@@ -123,7 +125,9 @@ async function send(path: string, opts: RequestOptions, retried = false): Promis
     signal: opts.signal,
   })
   if (res.status === 401 && !retried && !AUTH_FLOW.test(path)) {
-    if (await refreshTokens()) return send(path, opts, true)
+    const state = await refreshTokens()
+    if (state === 'ok') return send(path, opts, true)
+    if (state === 'unavailable') throw new ApiError(503, '服务器暂时连不上，稍后再试', null)
     tokens.clear()
     if (!location.pathname.startsWith('/login')) {
       location.assign(`/login?next=${encodeURIComponent(location.pathname + location.search)}`)

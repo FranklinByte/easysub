@@ -58,17 +58,17 @@ export function KeepLogsDialog({ sim, onClose, onKeep }: { sim: Subscription; on
       }
     >
       {q.isLoading ? (
-        <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>
+        <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 rounded-[var(--radius-card)]" />)}</div>
       ) : q.isError ? (
         <EmptyState icon={<TriangleAlert />} title="记录加载失败" desc={(q.error as Error).message} action={<Button onClick={() => q.refetch()}>重试</Button>} />
       ) : logs.length === 0 ? (
         <EmptyState icon={<History />} title="还没有保号记录" desc="每次保号后点「已保号」，这里会记下日期、费用和截止日的变化。" />
       ) : (
         <div>
-          <p className="mb-3 text-[12.5px] text-muted">
+          <p className="mb-3 text-[13px] text-muted">
             共 {logs.length} 次{totals.length > 0 && <>，累计花费 <span className="num text-soft">{totals.map(([c, v]) => money(v, c)).join(' + ')}</span></>}
           </p>
-          <ul className="divide-y divide-line rounded-xl border border-line">
+          <ul className="divide-y divide-line rounded-[var(--radius-card)] border border-line">
             {logs.map((l) => (
               <li key={l.id} className="flex items-start gap-3 px-3.5 py-3">
                 <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-surface-3 text-soft">
@@ -76,15 +76,15 @@ export function KeepLogsDialog({ sim, onClose, onKeep }: { sim: Subscription; on
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="num text-[13.5px] font-medium text-fg">{shortDate(l.done_on)}</span>
-                    <span className="text-[12.5px] text-muted">{keepActionLabel(l.action)}</span>
-                    {l.amount > 0 && <span className="num text-[12.5px] text-soft">{money(l.amount, l.currency)}</span>}
+                    <span className="num text-[14px] font-medium text-fg">{shortDate(l.done_on)}</span>
+                    <span className="text-[13px] text-muted">{keepActionLabel(l.action)}</span>
+                    {l.amount > 0 && <span className="num text-[13px] text-soft">{money(l.amount, l.currency)}</span>}
                   </div>
-                  <div className="num mt-0.5 text-[12px] text-faint">
+                  <div className="num mt-0.5 text-[13px] text-faint">
                     截止日 {l.prev_due ? shortDate(l.prev_due) : '未设'} → <span className="text-soft">{shortDate(l.new_due)}</span>
                     {l.balance != null && <> · 余额 {money(l.balance, l.currency)}</>}
                   </div>
-                  {l.note && <div className="mt-0.5 text-[12px] break-words text-muted">{l.note}</div>}
+                  {l.note && <div className="mt-0.5 text-[13px] break-words text-muted">{l.note}</div>}
                 </div>
                 <Button
                   variant="ghost"

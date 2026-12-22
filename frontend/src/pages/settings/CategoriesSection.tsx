@@ -125,7 +125,7 @@ export function CategoriesSection() {
         action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>新建分类</Button>}
         bodyClassName="px-2 pb-2 sm:px-3 sm:pb-3"
       >
-        <div className="flex items-center justify-between gap-3 px-3 pb-2 text-[12px] text-faint">
+        <div className="flex items-center justify-between gap-3 px-3 pb-2 text-[13px] text-faint">
           <span><span className="hidden sm:inline">拖动左侧手柄或</span>用箭头调整顺序</span>
           <span className={cn('transition-opacity', saveState === 'idle' ? 'opacity-0' : 'opacity-100', saveState === 'saved' && 'text-ok')}>
             {saveState === 'saving' ? '正在保存…' : '顺序已保存'}
@@ -147,7 +147,7 @@ export function CategoriesSection() {
                   onDrop={(e) => { e.preventDefault(); dropOn(c.id); setDragId(null); setOverId(null) }}
                   onDragEnd={() => { setDragId(null); setOverId(null); setArmed(null) }}
                   className={cn(
-                    'group flex items-center gap-2 rounded-xl border border-transparent px-2 py-2 transition-colors hover:bg-surface-2 sm:gap-3',
+                    'group flex items-center gap-2 rounded-[var(--radius-card)] border border-transparent px-2 py-2 transition-colors hover:bg-surface-2 sm:gap-3',
                     dragId === c.id && 'opacity-40',
                     overId === c.id && dragId !== c.id && 'border-accent/40 bg-accent-soft',
                   )}
@@ -161,7 +161,7 @@ export function CategoriesSection() {
                     <GripVertical className="size-4" />
                   </span>
                   <div
-                    className="grid size-9 shrink-0 place-items-center rounded-xl border border-line text-[18px]"
+                    className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-card)] border border-line text-[18px]"
                     style={{ backgroundColor: tint(c.color, 0.16), borderColor: tint(c.color, 0.35) }}
                   >
                     {c.icon || <Tags className="size-4 text-muted" />}
@@ -171,7 +171,7 @@ export function CategoriesSection() {
                       <span className="truncate text-sm font-medium text-fg">{displayName(c.name)}</span>
                       {c.is_system && <Badge tone="muted" className="hidden sm:inline-flex">系统</Badge>}
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted">
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-muted">
                       {c.color && <span className="size-2 rounded-full" style={{ backgroundColor: c.color }} />}
                       <span>{n ? `${n} 个订阅` : '暂无订阅'}</span>
                     </div>
@@ -266,13 +266,13 @@ function CategoryDialog({ target, onClose }: { target: Category | 'new' | null; 
       }
     >
       <form id="cat-form" onSubmit={submit} className="space-y-5">
-        <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-2/60 p-3">
-          <div className="grid size-12 shrink-0 place-items-center rounded-2xl border text-[24px]" style={{ backgroundColor: tint(color, 0.16), borderColor: tint(color, 0.4) }}>
+        <div className="flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface-2/60 p-3">
+          <div className="grid size-12 shrink-0 place-items-center rounded-[var(--radius-card)] border text-[24px]" style={{ backgroundColor: tint(color, 0.16), borderColor: tint(color, 0.4) }}>
             {icon || <Tags className="size-5 text-muted" />}
           </div>
           <div className="min-w-0">
             <div className="truncate text-[15px] font-medium text-fg">{name.trim() || '分类名称'}</div>
-            <div className="text-[12px] text-muted">预览</div>
+            <div className="text-[13px] text-muted">预览</div>
           </div>
         </div>
 
@@ -300,7 +300,7 @@ function CategoryDialog({ target, onClose }: { target: Category | 'new' | null; 
                 style={{ backgroundColor: p }}
               />
             ))}
-            <label className="relative flex h-8 cursor-pointer items-center gap-2 rounded-full border border-line bg-surface-2 pr-3 pl-1 text-[12px] text-muted hover:border-line-strong">
+            <label className="relative flex h-8 cursor-pointer items-center gap-2 rounded-full border border-line bg-surface-2 pr-3 pl-1 text-[13px] text-muted hover:border-line-strong">
               <span className="size-6 rounded-full border border-line" style={{ backgroundColor: validColor ? color : undefined }} />
               自定义
               <input type="color" value={validColor ? color : '#338ced'} onChange={(e) => setColor(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" aria-label="自定义颜色" />

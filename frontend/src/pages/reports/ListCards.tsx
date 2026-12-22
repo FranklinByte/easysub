@@ -28,17 +28,17 @@ function SubRow({ icon, name, plan, meta, remark, right, lead, action, className
   children?: ReactNode
 }) {
   return (
-    <div className={cn('group rounded-xl px-3 py-2.5 transition-colors hover:bg-surface-2', className)}>
+    <div className={cn('group rounded-[var(--radius-card)] px-3 py-2.5 transition-colors hover:bg-surface-2', className)}>
       <div className="flex items-center gap-3">
         {lead}
         <SubIcon icon={icon} name={name} size={34} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="truncate text-sm font-medium text-fg">{name}</span>
-            {plan && <span className="hidden min-w-0 truncate text-[12px] text-muted sm:inline">· {plan}</span>}
+            {plan && <span className="hidden min-w-0 truncate text-[13px] text-muted sm:inline">· {plan}</span>}
           </div>
-          {meta && <div className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[12px] text-muted">{meta}</div>}
-          {remark && <div className="mt-0.5 truncate text-[12px] text-faint">{remark}</div>}
+          {meta && <div className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[13px] text-muted">{meta}</div>}
+          {remark && <div className="mt-0.5 truncate text-[13px] text-faint">{remark}</div>}
         </div>
         {right && <div className="flex shrink-0 flex-col items-end gap-1 text-right">{right}</div>}
         {action}
@@ -51,8 +51,8 @@ function SubRow({ icon, name, plan, meta, remark, right, lead, action, className
 function Amount({ amount, currency, base, inBase, suffix }: { amount: number; currency: string; base: string; inBase?: number | null; suffix?: string }) {
   return (
     <>
-      <div className="num text-sm font-medium text-fg">{money(amount, currency)}{suffix && <span className="text-[11px] font-normal text-faint">{suffix}</span>}</div>
-      {currency !== base && inBase != null && amount > 0 && <div className="num text-[11px] text-faint">≈ {money(inBase, base)}</div>}
+      <div className="num text-sm font-medium text-fg">{money(amount, currency)}{suffix && <span className="text-[12px] font-normal text-faint">{suffix}</span>}</div>
+      {currency !== base && inBase != null && amount > 0 && <div className="num text-[12px] text-faint">≈ {money(inBase, base)}</div>}
     </>
   )
 }
@@ -127,12 +127,12 @@ export function RankingCard({ ranking, monthlyTotal, base, cat, loading }: {
                 name={s.name}
                 plan={s.plan}
                 remark={s.remark}
-                lead={<span className={cn('num w-5 shrink-0 text-right text-[13px] font-semibold', i < 3 ? 'text-soft' : 'text-faint')}>{i + 1}</span>}
+                lead={<span className={cn('num w-5 shrink-0 text-right text-[14px] font-semibold', i < 3 ? 'text-soft' : 'text-faint')}>{i + 1}</span>}
                 meta={<><CatText cat={cat(s.category_id)} /><span className="num shrink-0">· {money(s.amount, s.currency)}{cycleSuffix(s.cycle, s.cycle_count)}</span></>}
                 right={
                   <>
-                    <div className="num text-sm font-medium text-fg">{money(m, base)}<span className="text-[11px] font-normal text-faint">/月</span></div>
-                    <div className="num text-[11px] text-faint">占 {pct < 0.1 && pct > 0 ? '<0.1' : Math.round(pct * 10) / 10}%</div>
+                    <div className="num text-sm font-medium text-fg">{money(m, base)}<span className="text-[12px] font-normal text-faint">/月</span></div>
+                    <div className="num text-[12px] text-faint">占 {pct < 0.1 && pct > 0 ? '<0.1' : Math.round(pct * 10) / 10}%</div>
                   </>
                 }
               >
@@ -217,8 +217,8 @@ export function ExpiredCard({ items, base, cat, loading, onRenew }: { items?: Su
     <Card className="min-w-0">
       <CardHeader title="已过期" desc={list.length ? `${list.length} 项过了续费日还没标记续费` : undefined} />
       {loading ? <ListSkeleton rows={2} /> : list.length === 0 ? (
-        <div className="flex items-center gap-3 px-5 pb-5 text-[13px] text-muted">
-          <span className="grid size-9 place-items-center rounded-xl bg-ok-soft text-ok"><CheckCircle2 className="size-[18px]" /></span>
+        <div className="flex items-center gap-3 px-5 pb-5 text-[14px] text-muted">
+          <span className="grid size-9 place-items-center rounded-[var(--radius-card)] bg-ok-soft text-ok"><CheckCircle2 className="size-[18px]" /></span>
           全部按时续费，没有过期的订阅
         </div>
       ) : (
@@ -314,7 +314,7 @@ export function OneTimeCard({ items, byCategory, base, cat, loading }: {
           {byCategory && byCategory.length > 0 && (
             <div className="mx-3 mb-2 flex flex-wrap gap-1.5" aria-label="按分类汇总">
               {byCategory.map((c) => (
-                <span key={c.category} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2 py-1 text-[12px]">
+                <span key={c.category} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2 py-1 text-[13px]">
                   <span className="text-soft">{displayName(c.category)}</span>
                   <span className="num text-fg">{money(c.total, base)}</span>
                   <span className="num text-faint">{c.count} 项</span>

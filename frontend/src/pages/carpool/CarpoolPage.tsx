@@ -1,5 +1,5 @@
 // 车队：和车友合租的订阅（母号）。每个车友有自己的车费、周期和下次缴费日，到期提醒你去收；每笔收款都有记录。
-import { AlertTriangle, CalendarCheck, CarFront, HandCoins, Plus, TriangleAlert, UsersRound, Wallet } from 'lucide-react'
+import { CarFront, Plus, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -8,19 +8,16 @@ import { useMembers, useSubscriptions } from '@/api/hooks'
 import type { ShareMember, Subscription } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
 import { RenewDialog } from '@/components/RenewDialog'
-import { SubIcon } from '@/components/SubIcon'
 import { Button } from '@/components/ui/Button'
-import { Card, StatCard } from '@/components/ui/Card'
+import { Card } from '@/components/ui/Card'
 import { useConfirm } from '@/components/ui/Dialog'
 import { EmptyState, PageHeader, Skeleton } from '@/components/ui/misc'
 import { todayYMD } from '@/lib/billing'
-import { cn } from '@/lib/cn'
-import { cycleSuffix, money, shortDate, weekdayName } from '@/lib/format'
+import { cycleSuffix, money } from '@/lib/format'
 import { FleetCard, type MemberHandlers } from './FleetCard'
 import { useInvalidateMembers } from './hooks'
 import { MemberDialog, type MemberTarget } from './MemberDialog'
-import { buildFleets, carpoolStats, fleetCandidates, memberStatus, pendingMembers, type PendingItem } from './model'
-import { MemberAvatar, memberDueText } from './parts'
+import { buildFleets, carpoolStats, fleetCandidates, round2 } from './model'
 import { PayDialog, type PayTarget } from './PayDialog'
 import { PaymentsDialog } from './PaymentsDialog'
 import { PickSubDialog } from './PickSubDialog'
@@ -48,7 +45,6 @@ export default function CarpoolPage() {
   const members = useMemo(() => membersQ.data || [], [membersQ.data])
   const fleets = useMemo(() => buildFleets(subs, members, base), [subs, members, base])
   const stats = useMemo(() => carpoolStats(fleets, base, today), [fleets, base, today])
-  const pending = useMemo(() => pendingMembers(members, subs, today), [members, subs, today])
   const candidates = useMemo(() => fleetCandidates(subs, members), [subs, members])
 
   function focusFleet(id: number) {
@@ -147,20 +143,19 @@ export default function CarpoolPage() {
     <div>
       <PageHeader
         title="车队"
-        desc={loading ? '正在加载…' : fleets.length ? (
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>和车友合租的订阅，记下每个人的车费和缴费日，到期提醒你去收</span>
-            {stats.overdueCount > 0 && <span className="inline-flex items-center gap-1.5 text-late"><span className="size-1.5 rounded-full bg-late" />{stats.overdueCount} 位逾期未交</span>}
-          </span>
-        ) : '和车友合租的订阅，记下每个人的车费和缴费日，到期提醒你去收'}
+        desc={loading ? '正在加载' : fleets.length ? (
+          <>
+            {stats.activeMembers} 人在车{stats.vacantSeats > 0 && `，还空 ${stats.vacantSeats} 个位`}。每月收 {money(stats.monthlyIncome, base)}，付 {money(stats.monthlyCost, base)}，
+            {stats.monthlyIncome >= stats.monthlyCost ? `剩 ${money(round2(stats.monthlyIncome - stats.monthlyCost), base)}` : `自己出 ${money(round2(stats.monthlyCost - stats.monthlyIncome), base)}`}。
+            {stats.overdueCount > 0 && <b className="text-soon"> {stats.overdueCount} 人逾期没交，共 {money(stats.overdueAmount, base)}。</b>}
+          </>
+        ) : '和别人合租的订阅：谁坐哪个位，车费多少，哪天该交'}
         actions={newFleet}
       />
 
       {loading ? (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[118px] rounded-2xl" />)}</div>
-          <Skeleton className="h-28 rounded-2xl" />
-          {[0, 1].map((i) => <Skeleton key={i} className="h-72 rounded-2xl" />)}
+          {[0, 1].map((i) => <Skeleton key={i} className="h-72 rounded-[var(--radius-card)]" />)}
         </div>
       ) : failed ? (
         <Card>
@@ -183,30 +178,7 @@ export default function CarpoolPage() {
         </Card>
       ) : (
         <>
-          {/* 统计 */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <StatCard label="母号" value={stats.fleets} icon={<CarFront />} hint={stats.monthlyCost > 0 ? `每月成本约 ${money(Math.round(stats.monthlyCost), base)}` : undefined} />
-            <StatCard label="在车车友" value={stats.activeMembers} icon={<UsersRound />} tone="info"
-              hint={[stats.vacantSeats ? `${stats.vacantSeats} 个空位` : '', stats.offMembers ? `${stats.offMembers} 位已下车` : ''].filter(Boolean).join('，') || '全部在车'} />
-            <StatCard
-              label="本月应收"
-              value={money(stats.monthlyIncome, base)}
-              icon={<Wallet />}
-              tone="ok"
-              hint={stats.monthlyCost > 0 ? (stats.monthlyIncome >= stats.monthlyCost
-                ? `覆盖母号成本，每月结余约 ${money(Math.round(stats.monthlyIncome - stats.monthlyCost), base)}`
-                : `母号成本还差约 ${money(Math.round(stats.monthlyCost - stats.monthlyIncome), base)}/月`) : '按每月折算'}
-            />
-            {stats.overdueCount > 0 ? (
-              <StatCard label="逾期待收" value={stats.overdueCount} icon={<AlertTriangle />} tone="late" hint={`合计约 ${money(stats.overdueAmount, base)}`} />
-            ) : (
-              <StatCard label="逾期待收" value={0} icon={<CalendarCheck />} tone="ok" hint="车友都按时交了" />
-            )}
-          </div>
-
-          <PendingStrip items={pending} today={today} onPay={(it) => setPaying({ member: it.member, sub: it.sub })} />
-
-          <div className="mt-6 space-y-5">
+          <div className="space-y-14">
             {fleets.map((f) => (
               <FleetCard key={f.sub.id} fleet={f} base={base} highlight={highlight === f.sub.id} h={h} onRenew={setRenewing} onAdd={openAdd} onAddVacant={openAddVacant} />
             ))}
@@ -244,58 +216,5 @@ export default function CarpoolPage() {
       )}
       <RenewDialog key={renewing?.id} sub={renewing} onClose={() => setRenewing(null)} />
     </div>
-  )
-}
-
-/** 待处理：所有母号里逾期和 7 天内到期的车友，按缴费日排 */
-function PendingStrip({ items, today, onPay }: { items: PendingItem[]; today: string; onPay: (it: PendingItem) => void }) {
-  if (!items.length) {
-    return (
-      <div className="mt-6 flex items-center gap-2.5 rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3 text-[13px] text-muted">
-        <CalendarCheck className="size-4 shrink-0 text-ok" />近 7 天没有要收的车费，一切正常
-      </div>
-    )
-  }
-  const lateCount = items.filter((it) => memberStatus(it.member, today) === 'late').length
-  return (
-    <section className="mt-6" aria-label="待处理">
-      <div className="mb-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-1">
-        <h2 className="text-[15px] font-semibold text-fg">待处理</h2>
-        <span className="text-[12.5px] text-muted">
-          {lateCount > 0 && <span className="text-late">{lateCount} 位已逾期</span>}
-          {lateCount > 0 && items.length > lateCount && '，'}
-          {items.length > lateCount && <span className="text-soon">{items.length - lateCount} 位 7 天内到期</span>}
-        </span>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {items.map((it) => {
-          const st = memberStatus(it.member, today)
-          const m = it.member
-          return (
-            <Card key={m.id} className={cn('flex items-center gap-3 p-3.5', st === 'late' ? 'border-late/40 bg-[linear-gradient(180deg,var(--color-late-soft),transparent_70%)]' : 'border-soon/30')}>
-              <div className="relative shrink-0">
-                <MemberAvatar name={m.name} size={40} />
-                <SubIcon icon={it.sub.icon} name={it.sub.name} size={20} className="absolute -right-1.5 -bottom-1 border-2 border-surface" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 items-baseline gap-1.5">
-                  <span className="truncate text-sm font-medium text-fg">{m.name}</span>
-                  <span className="num shrink-0 text-[13px] font-semibold text-fg">
-                    {money(m.amount, m.currency)}<span className="text-[11px] font-normal text-faint">{cycleSuffix(m.cycle, m.cycle_count)}</span>
-                  </span>
-                </div>
-                <div className="truncate text-[12px] text-muted">{it.sub.name}</div>
-                <div className={cn('num text-[12px]', st === 'late' ? 'text-late' : 'text-soon')}>
-                  {shortDate(m.next_due_date)} {weekdayName(m.next_due_date!)} · {memberDueText(m, st)}
-                </div>
-              </div>
-              <Button variant="primary" size="lg" className="h-12 shrink-0 flex-col justify-center gap-0 px-3.5 text-[13px] leading-tight sm:h-11 sm:flex-row sm:gap-1.5 sm:px-4" onClick={() => onPay(it)} aria-label={`${m.name} 已收款`}>
-                <HandCoins className="size-4" />已收款
-              </Button>
-            </Card>
-          )
-        })}
-      </div>
-    </section>
   )
 }

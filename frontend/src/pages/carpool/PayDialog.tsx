@@ -103,7 +103,7 @@ export function PayDialog({ target, onClose }: { target: PayTarget | null; onClo
           </div>
           <div className="min-w-0">
             <div className="truncate font-medium text-fg">{m.name}{sub && <span className="font-normal text-muted"> · {sub.name}</span>}</div>
-            <div className="text-[12px] text-muted">
+            <div className="text-[13px] text-muted">
               {cycleLabel(m.cycle, m.cycle_count)} · 当前缴费日 {m.next_due_date ? `${shortDate(m.next_due_date)}（${daysText(m.next_due_date)}）` : '未设'}
             </div>
           </div>
@@ -130,7 +130,7 @@ export function PayDialog({ target, onClose }: { target: PayTarget | null; onClo
         </div>
 
         <div className="space-y-2" role="radiogroup" aria-label="下次缴费日">
-          <div className="text-[13px] font-medium text-soft">下次缴费日</div>
+          <div className="text-[14px] font-medium text-soft">下次缴费日</div>
           {options.map((o) => {
             const next = payPreview(m, o.value, today)
             const active = mode === o.value
@@ -142,7 +142,7 @@ export function PayDialog({ target, onClose }: { target: PayTarget | null; onClo
                 aria-checked={active}
                 onClick={() => setMode(o.value)}
                 className={cn(
-                  'flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors',
+                  'flex w-full items-start gap-3 rounded-[var(--radius-card)] border p-3 text-left transition-colors',
                   active ? 'border-accent bg-accent-soft' : 'border-line bg-surface-2 hover:border-line-strong',
                 )}
               >
@@ -150,9 +150,9 @@ export function PayDialog({ target, onClose }: { target: PayTarget | null; onClo
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
                     <span className="text-sm font-medium text-fg">{o.title}</span>
-                    {next && <span className="num shrink-0 text-[12px] text-soft">→ {shortDate(next)}</span>}
+                    {next && <span className="num shrink-0 text-[13px] text-soft">→ {shortDate(next)}</span>}
                   </span>
-                  <span className="mt-0.5 block text-[12px] text-muted">{o.desc}</span>
+                  <span className="mt-0.5 block text-[13px] text-muted">{o.desc}</span>
                 </span>
               </button>
             )

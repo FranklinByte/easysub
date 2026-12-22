@@ -101,15 +101,15 @@ export default function SetupPage() {
         {phase === 'checking' && (
           <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">
             <Loader2 className="size-7 animate-spin text-accent" />
-            <p className="text-[13px] text-muted">正在检查数据库状态…</p>
+            <p className="text-[14px] text-muted">正在检查数据库状态…</p>
           </Card>
         )}
 
         {phase === 'offline' && (
           <Card className="px-6 py-10 text-center">
-            <div className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl bg-soon-soft text-soon"><WifiOff className="size-6" /></div>
+            <div className="mx-auto mb-4 grid size-12 place-items-center rounded-[var(--radius-card)] bg-soon-soft text-soon"><WifiOff className="size-6" /></div>
             <h1 className="text-[20px] font-semibold text-fg" role="alert">数据库暂时无法连接</h1>
-            <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-muted">
+            <p className="mx-auto mt-2 max-w-sm text-[14px] leading-relaxed text-muted">
               服务器已经有数据库配置，但现在连不上（例如 MySQL 还在启动）。后端会自动重连，稍等片刻再试；如果一直这样，请检查数据库服务和日志。
             </p>
             <Button variant="primary" className="mt-6" icon={<RefreshCw className="size-4" />} onClick={check}>重试</Button>
@@ -120,7 +120,7 @@ export default function SetupPage() {
           <Card className="overflow-hidden">
             <div className="border-b border-line px-6 pt-6 pb-5">
               <h1 className="text-[20px] font-semibold text-fg">数据库安装向导</h1>
-              <p className="mt-1 text-[13px] text-muted">第一次使用，先选一个存放数据的数据库。配置完成后去注册账号，第一个注册的账号会成为管理员。</p>
+              <p className="mt-1 text-[14px] text-muted">第一次使用，先选一个存放数据的数据库。配置完成后去注册账号，第一个注册的账号会成为管理员。</p>
               <Steps current={done ? 3 : tested ? 2 : 1} />
             </div>
 
@@ -144,9 +144,9 @@ export default function SetupPage() {
               </div>
 
               {engine === 'sqlite' ? (
-                <div className="flex items-start gap-2.5 rounded-xl border border-line bg-surface-2/60 px-3.5 py-3 text-[13px] leading-relaxed text-soft">
+                <div className="flex items-start gap-2.5 rounded-[var(--radius-card)] border border-line bg-surface-2/60 px-3.5 py-3 text-[14px] leading-relaxed text-soft">
                   <Database className="mt-0.5 size-4 shrink-0 text-faint" />
-                  <span>数据会保存在服务器的 <code className="font-mono text-[12px] text-fg">{SQLITE_PATH}</code>。用 Docker 部署时请确认 <code className="font-mono text-[12px] text-fg">data</code> 目录已挂载到宿主机，否则重建容器会丢数据。</span>
+                  <span>数据会保存在服务器的 <code className="font-mono text-[13px] text-fg">{SQLITE_PATH}</code>。用 Docker 部署时请确认 <code className="font-mono text-[13px] text-fg">data</code> 目录已挂载到宿主机，否则重建容器会丢数据。</span>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -169,9 +169,9 @@ export default function SetupPage() {
                   <Field label="数据库名" htmlFor="st-db" hint="需要提前建好空数据库，表会自动创建">
                     <Input id="st-db" value={mysql.database} onChange={(e) => change(() => setMysql({ ...mysql, database: e.target.value }))} autoComplete="off" />
                   </Field>
-                  <div className="flex items-start gap-2.5 rounded-xl border border-info/20 bg-info-soft/60 px-3.5 py-3 text-[13px] leading-relaxed text-soft">
+                  <div className="flex items-start gap-2.5 rounded-[var(--radius-card)] border border-info/20 bg-info-soft/60 px-3.5 py-3 text-[14px] leading-relaxed text-soft">
                     <Info className="mt-0.5 size-4 shrink-0 text-info" />
-                    <span>数据库也在 Docker Compose 里时，主机填服务名（如 <code className="font-mono text-[12px] text-fg">db</code>）；否则填 NAS 或服务器的局域网 IP。</span>
+                    <span>数据库也在 Docker Compose 里时，主机填服务名（如 <code className="font-mono text-[13px] text-fg">db</code>）；否则填 NAS 或服务器的局域网 IP。</span>
                   </div>
                 </div>
               )}
@@ -180,7 +180,7 @@ export default function SetupPage() {
                 <p
                   role="status"
                   className={cn(
-                    'flex items-start gap-2 rounded-lg border px-3 py-2 text-[13px] break-words',
+                    'flex items-start gap-2 rounded-lg border px-3 py-2 text-[14px] break-words',
                     msg.ok ? 'border-accent/25 bg-accent-soft text-accent-strong' : 'border-late/25 bg-late-soft text-late',
                   )}
                 >
@@ -197,12 +197,12 @@ export default function SetupPage() {
                   保存并初始化
                 </Button>
               </div>
-              {!tested && !msg && <p className="text-center text-[12px] text-faint sm:text-right">先测试连接，成功后才能保存</p>}
+              {!tested && !msg && <p className="text-center text-[13px] text-faint sm:text-right">先测试连接，成功后才能保存</p>}
             </form>
           </Card>
         )}
 
-        <p className="mt-6 text-center text-[12px] text-faint">自托管 · 数据只存在你的服务器</p>
+        <p className="mt-6 text-center text-[13px] text-faint">自托管 · 数据只存在你的服务器</p>
       </div>
     </div>
   )
@@ -219,7 +219,7 @@ function Steps({ current }: { current: number }) {
           <li key={t} className="flex min-w-0 flex-1 items-center gap-2">
             <span
               className={cn(
-                'num grid size-6 shrink-0 place-items-center rounded-full border text-[12px] font-semibold',
+                'num grid size-6 shrink-0 place-items-center rounded-full border text-[13px] font-semibold',
                 state === 'done' && 'border-accent bg-accent text-on-accent',
                 state === 'active' && 'border-accent text-accent-strong',
                 state === 'todo' && 'border-line-strong text-faint',
@@ -227,7 +227,7 @@ function Steps({ current }: { current: number }) {
             >
               {state === 'done' ? <CheckCircle2 className="size-3.5" /> : n}
             </span>
-            <span className={cn('truncate text-[12px]', state === 'todo' ? 'text-faint' : 'text-soft')}>{t}</span>
+            <span className={cn('truncate text-[13px]', state === 'todo' ? 'text-faint' : 'text-soft')}>{t}</span>
             {n < items.length && <span className={cn('h-px min-w-3 flex-1', n < current ? 'bg-accent/60' : 'bg-line')} />}
           </li>
         )
@@ -251,14 +251,14 @@ function EngineCard({ active, onClick, icon, title, badge, desc }: {
       aria-checked={active}
       onClick={onClick}
       className={cn(
-        'flex items-start gap-3 rounded-xl border p-3.5 text-left transition-colors',
+        'flex items-start gap-3 rounded-[var(--radius-card)] border p-3.5 text-left transition-colors',
         active ? 'border-accent/60 bg-accent-soft ring-1 ring-accent/30' : 'border-line bg-surface-2/50 hover:border-line-strong',
       )}
     >
       <div className={cn('grid size-9 shrink-0 place-items-center rounded-lg [&>svg]:size-[18px]', active ? 'bg-accent text-on-accent' : 'bg-surface-3 text-soft')}>{icon}</div>
       <div className="min-w-0">
         <div className="flex items-center gap-2 text-sm font-medium text-fg">{title}{badge}</div>
-        <div className="mt-0.5 text-[12px] leading-relaxed text-muted">{desc}</div>
+        <div className="mt-0.5 text-[13px] leading-relaxed text-muted">{desc}</div>
       </div>
     </button>
   )

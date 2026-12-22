@@ -303,7 +303,7 @@ def _checked_undo(undo) -> dict | None:
 
 
 def _checked_renewals(rows) -> list[dict]:
-    """续费记录（2.2.0-local.1 起；旧备份没有）。"""
+    """续费记录（2.1.4-local.6 起；旧备份没有）。"""
     if rows is None:
         return []
     if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):

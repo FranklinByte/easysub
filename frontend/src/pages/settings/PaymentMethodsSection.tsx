@@ -62,7 +62,7 @@ export function PaymentMethodsSection() {
           <div className="grid gap-2 sm:grid-cols-2">{[0, 1].map((i) => <Skeleton key={i} className="h-14" />)}</div>
         ) : custom.length === 0 ? (
           <EmptyState
-            className="rounded-xl border border-dashed border-line py-8"
+            className="rounded-[var(--radius-card)] border border-dashed border-line py-8"
             icon={<CreditCard />}
             title="还没有自定义付款方式"
             desc="例如「招行信用卡 尾号 1234」「PayPal 主账号」，在订阅里选择后更容易对账"
@@ -87,11 +87,11 @@ export function PaymentMethodsSection() {
 
 function MethodRow({ p, count, onDelete }: { p: PaymentMethod; count: number; onDelete?: () => void }) {
   return (
-    <div className="group flex items-center gap-3 rounded-xl border border-line bg-surface-2/50 px-3 py-2.5 transition-colors hover:border-line-strong">
-      <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-3 text-[18px]">{p.icon || <CreditCard className="size-4 text-muted" />}</div>
+    <div className="group flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface-2/50 px-3 py-2.5 transition-colors hover:border-line-strong">
+      <div className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-card)] bg-surface-3 text-[18px]">{p.icon || <CreditCard className="size-4 text-muted" />}</div>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium text-fg">{displayName(p.name)}</div>
-        <div className="text-[12px] text-muted">{count ? `${count} 个订阅` : '暂无订阅'}</div>
+        <div className="text-[13px] text-muted">{count ? `${count} 个订阅` : '暂无订阅'}</div>
       </div>
       {onDelete && (
         <Tip content="删除">

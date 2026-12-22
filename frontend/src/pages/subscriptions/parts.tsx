@@ -55,11 +55,11 @@ export function IpChip({ label, ip, className }: { label: string; ip: string; cl
         type="button"
         onClick={(e) => { stop(e); copyText(ip, `已复制 ${label}`) }}
         className={cn(
-          'group/ip inline-flex h-[22px] max-w-full min-w-0 items-center gap-1 rounded-md border border-line bg-surface-2 px-1.5 text-[11.5px] text-soft transition-colors hover:border-accent/50 hover:text-fg',
+          'group/ip inline-flex h-[22px] max-w-full min-w-0 items-center gap-1 rounded-md border border-line bg-surface-2 px-1.5 text-[12.5px] text-soft transition-colors hover:border-accent/50 hover:text-fg',
           className,
         )}
       >
-        <span className="shrink-0 text-[10px] font-semibold tracking-wide text-faint">{label}</span>
+        <span className="shrink-0 text-[11px] font-semibold tracking-wide text-faint">{label}</span>
         <span className="truncate font-mono">{ip}</span>
         <Copy className="size-3 shrink-0 text-faint opacity-0 transition-opacity group-hover/ip:opacity-100" />
       </button>
@@ -100,7 +100,7 @@ export function CarpoolBadge({ sub }: { sub: Subscription }) {
         to={carpoolHref(sub)}
         onClick={stop}
         aria-label={`${n} 位车友${seats ? `、${seats} 个空位` : ''}，去车队管理`}
-        className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md bg-accent-soft px-1 text-[11px] whitespace-nowrap text-accent-strong transition-colors hover:bg-accent/20"
+        className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md bg-accent-soft px-1 text-[12px] whitespace-nowrap text-accent-strong transition-colors hover:bg-accent/20"
       >
         <CarFront className="size-3" />车友 {n}{seats > 0 && <span className="text-info">+{seats} 空</span>}
       </Link>
@@ -116,7 +116,7 @@ export function Marks({ sub, bundleName, compact }: { sub: Subscription; bundleN
   if (fam.length) {
     marks.push(
       <Tip key="fam" content={<div><div className="mb-0.5 text-muted">家庭成员</div>{fam.join('、')}</div>}>
-        <span className="inline-flex h-5 cursor-default items-center gap-0.5 rounded-md bg-info-soft px-1 text-[11px] text-info" onClick={stop}>
+        <span className="inline-flex h-5 cursor-default items-center gap-0.5 rounded-md bg-info-soft px-1 text-[12px] text-info" onClick={stop}>
           <Users className="size-3" />{fam.length}
         </span>
       </Tip>,
@@ -134,7 +134,7 @@ export function Marks({ sub, bundleName, compact }: { sub: Subscription; bundleN
   if (bundleName && !compact) {
     marks.push(
       <Tip key="bundle" content={`组合：${bundleName}`}>
-        <span className="inline-flex h-5 max-w-28 cursor-default items-center gap-0.5 rounded-md border border-line px-1 text-[11px] text-muted" onClick={stop}>
+        <span className="inline-flex h-5 max-w-28 cursor-default items-center gap-0.5 rounded-md border border-line px-1 text-[12px] text-muted" onClick={stop}>
           <Package className="size-3 shrink-0" /><span className="truncate">{bundleName}</span>
         </span>
       </Tip>,
@@ -144,7 +144,7 @@ export function Marks({ sub, bundleName, compact }: { sub: Subscription; bundleN
   if (sub.trial_end && trial !== null && trial >= 0) {
     marks.push(
       <Tip key="trial" content={`试用到 ${shortDate(sub.trial_end)}`}>
-        <span className={cn('inline-flex h-5 cursor-default items-center gap-0.5 rounded-md px-1 text-[11px]', trial <= 7 ? 'bg-soon-soft text-soon' : 'bg-surface-3 text-muted')} onClick={stop}>
+        <span className={cn('inline-flex h-5 cursor-default items-center gap-0.5 rounded-md px-1 text-[12px]', trial <= 7 ? 'bg-soon-soft text-soon' : 'bg-surface-3 text-muted')} onClick={stop}>
           <Hourglass className="size-3" />试用
         </span>
       </Tip>,
@@ -154,7 +154,7 @@ export function Marks({ sub, bundleName, compact }: { sub: Subscription; bundleN
   if (sub.cancel_by && cancel !== null && cancel >= 0 && cancel <= 30) {
     marks.push(
       <Tip key="cancel" content={`${shortDate(sub.cancel_by)} 前取消`}>
-        <span className={cn('inline-flex h-5 cursor-default items-center gap-0.5 rounded-md px-1 text-[11px]', cancel <= 7 ? 'bg-late-soft text-late' : 'bg-soon-soft text-soon')} onClick={stop}>
+        <span className={cn('inline-flex h-5 cursor-default items-center gap-0.5 rounded-md px-1 text-[12px]', cancel <= 7 ? 'bg-late-soft text-late' : 'bg-soon-soft text-soon')} onClick={stop}>
           <CalendarX2 className="size-3" />待取消
         </span>
       </Tip>,
@@ -168,13 +168,13 @@ export function Amount({ sub, base, size = 'md', align = 'right' }: { sub: Subsc
   const showBase = sub.currency !== base && sub.amount_in_base != null && sub.amount > 0
   return (
     <div className={cn('min-w-0', align === 'right' ? 'text-right' : 'text-left')}>
-      <div className={cn('num font-semibold whitespace-nowrap text-fg', size === 'lg' ? 'text-[24px] leading-tight tracking-tight' : 'text-sm')}>
+      <div className={cn('num font-semibold whitespace-nowrap text-fg', size === 'lg' ? 'text-[30px] leading-tight' : 'text-[18px] leading-tight')}>
         {sub.amount > 0 ? money(sub.amount, sub.currency) : <span className="text-ok">免费</span>}
-        <span className={cn('font-normal text-faint', size === 'lg' ? 'ml-1 text-[13px]' : 'text-[11px]')}>
+        <span className={cn('font-normal text-faint', size === 'lg' ? 'ml-1 text-[14px]' : 'text-[12px]')}>
           {sub.billing_type === 'one_time' ? ' 买断' : cycleSuffix(sub.cycle, sub.cycle_count)}
         </span>
       </div>
-      {showBase && <div className="num text-[11px] whitespace-nowrap text-faint">≈ {money(sub.amount_in_base, base)}</div>}
+      {showBase && <div className="num text-[12px] whitespace-nowrap text-faint">≈ {money(sub.amount_in_base, base)}</div>}
     </div>
   )
 }
@@ -183,7 +183,7 @@ export function subMenuItems(sub: Subscription, h: SubHandlers): (MenuItem | 'se
   const items: (MenuItem | 'sep')[] = [
     { label: '编辑', icon: <Pencil />, onSelect: () => h.onEdit(sub) },
   ]
-  if (sub.billing_type === 'recurring') items.push({ label: '标记已续费', icon: <RefreshCw />, onSelect: () => h.onRenew(sub) })
+  if (sub.billing_type === 'recurring') items.push({ label: '记一次付款', icon: <RefreshCw />, onSelect: () => h.onRenew(sub) })
   items.push({ label: (sub.member_count ?? 0) > 0 ? '管理车友' : '添加车友', icon: <CarFront />, onSelect: () => h.onCarpool(sub) })
   items.push(
     { label: '复制一份', icon: <CopyPlus />, onSelect: () => h.onDuplicate(sub) },
@@ -212,8 +212,8 @@ export function SubMenu({ sub, h, className }: { sub: Subscription; h: SubHandle
 export function RenewMode({ sub }: { sub: Subscription }) {
   if (sub.billing_type !== 'recurring') return null
   return sub.auto_renew
-    ? <span className="text-[11.5px] text-faint">自动续费</span>
-    : <span className="text-[11.5px] text-soon/90">手动续费</span>
+    ? <span className="text-muted">自动扣款</span>
+    : <span className="text-fg">手动续费</span>
 }
 
 export function Checkbox({ checked, onChange, label, indeterminate }: { checked: boolean; onChange: (v: boolean) => void; label: string; indeterminate?: boolean }) {

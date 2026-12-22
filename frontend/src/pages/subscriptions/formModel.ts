@@ -38,7 +38,7 @@ export interface FormState {
   remark: string
 }
 
-export const DEFAULT_REMIND = [7, 3, 1]
+export const DEFAULT_REMIND = [7, 3, 1, 0]
 export const REMIND_PRESETS = [30, 14, 7, 5, 3, 2, 1, 0]
 
 export function parseRemind(raw: string | null | undefined): number[] {

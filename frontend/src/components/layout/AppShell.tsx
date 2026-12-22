@@ -1,124 +1,140 @@
 import {
-  BarChart3, Bell, CalendarDays, CarFront, LayoutDashboard, ListChecks, LogOut, MoreHorizontal, ScrollText, Settings, ShieldAlert, Smartphone, Users,
+  BellOff, CalendarDays, CarFront, ChartNoAxesColumn, ChevronDown, Ellipsis, ListChecks, LogOut, Monitor, Moon, Plus, ScrollText, Settings,
+  ShieldAlert, Smartphone, Sun, TrainFront, Bell, Users,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { useDashboard } from '@/api/hooks'
 import { useAuth } from '@/auth/AuthContext'
+import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
+import { Menu, type MenuItem } from '@/components/ui/misc'
 import { cn } from '@/lib/cn'
+import { setThemePref, useThemePref, type ThemePref } from '@/lib/theme'
 
-interface NavItem { to: string; label: string; icon: ReactNode; tab?: boolean; admin?: boolean }
+interface NavItem { to: string; label: string; icon: ReactNode; admin?: boolean }
 
-const NAV: NavItem[] = [
-  { to: '/dashboard', label: '仪表盘', icon: <LayoutDashboard />, tab: true },
-  { to: '/subscriptions', label: '订阅', icon: <ListChecks />, tab: true },
-  { to: '/carpool', label: '车队', icon: <CarFront />, tab: true },
-  { to: '/sims', label: '保号', icon: <Smartphone />, tab: true },
-  { to: '/calendar', label: '日历', icon: <CalendarDays />, tab: true },
-  { to: '/reports', label: '报表', icon: <BarChart3 /> },
+/** 天天要用的放顶栏；手机底栏放前四个，其余进「更多」 */
+const MAIN: NavItem[] = [
+  { to: '/dashboard', label: '今天', icon: <TrainFront /> },
+  { to: '/subscriptions', label: '订阅', icon: <ListChecks /> },
+  { to: '/carpool', label: '车队', icon: <CarFront /> },
+  { to: '/sims', label: '保号', icon: <Smartphone /> },
+  { to: '/calendar', label: '日历', icon: <CalendarDays /> },
+  { to: '/reports', label: '账目', icon: <ChartNoAxesColumn /> },
+]
+const MORE: NavItem[] = [
   { to: '/notifications', label: '通知', icon: <Bell /> },
-  { to: '/logs', label: '日志', icon: <ScrollText /> },
   { to: '/settings', label: '设置', icon: <Settings /> },
+  { to: '/logs', label: '日志', icon: <ScrollText /> },
   { to: '/users', label: '用户管理', icon: <Users />, admin: true },
 ]
+const THEMES: { value: ThemePref; label: string; icon: ReactNode }[] = [
+  { value: 'system', label: '跟随系统', icon: <Monitor /> },
+  { value: 'light', label: '浅色', icon: <Sun /> },
+  { value: 'dark', label: '深色', icon: <Moon /> },
+]
 
+/** 字标：站名牌的样子，黄条是「现在」 */
 export function Logo({ className }: { className?: string }) {
   return (
-    <div className={cn('flex items-center gap-2.5', className)}>
-      <div className="grid size-8 place-items-center rounded-[10px] bg-gradient-to-br from-accent to-emerald-700 shadow-[0_6px_16px_-6px_rgb(16_185_129/0.7)]">
-        <svg viewBox="0 0 24 24" className="size-[18px] text-on-accent" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-          <path d="M5 12h9" /><path d="M5 7h14" opacity=".55" /><path d="M5 17h5" opacity=".55" />
-        </svg>
-      </div>
-      <div className="leading-tight">
-        <div className="text-[15px] font-semibold tracking-tight text-fg">省心订阅</div>
-        <div className="text-[11px] text-faint">续费不再漏掉</div>
-      </div>
-    </div>
-  )
-}
-
-function SideLink({ item }: { item: NavItem }) {
-  return (
-    <NavLink
-      to={item.to}
-      className={({ isActive }) =>
-        cn(
-          'group flex h-9 items-center gap-3 rounded-[10px] px-3 text-[13.5px] transition-colors [&>svg]:size-[18px]',
-          isActive ? 'bg-accent-soft text-accent-strong' : 'text-muted hover:bg-surface-3 hover:text-fg',
-        )
-      }
-    >
-      {item.icon}
-      <span>{item.label}</span>
-    </NavLink>
+    <span className={cn('inline-flex items-center gap-2.5 text-[19px] font-bold whitespace-nowrap text-fg', className)}>
+      <span className="grid h-7 w-[7px] rounded-[2px] bg-now" aria-hidden />
+      省心订阅
+    </span>
   )
 }
 
 export function AppShell() {
   const { user, logout } = useAuth()
-  const items = NAV.filter((n) => !n.admin || user?.is_admin)
-  const [more, setMore] = useState(false)
   const loc = useLocation()
+  const go = useNavigate()
+  const dash = useDashboard()
+  const pref = useThemePref()
+  const [more, setMore] = useState(false)
+  const moreItems = MORE.filter((n) => !n.admin || user?.is_admin)
+  const silent = dash.data?.channels_enabled === 0 && !loc.pathname.startsWith('/notifications')
+
+  const account: (MenuItem | 'sep')[] = [
+    ...moreItems.map((n) => ({ label: n.label, icon: n.icon, onSelect: () => go(n.to) })),
+    'sep',
+    ...THEMES.map((t) => ({ label: <span className={cn(pref === t.value && 'font-semibold text-fg')}>{t.label}{pref === t.value && ' ✓'}</span>, icon: t.icon, onSelect: () => setThemePref(t.value) })),
+    'sep',
+    { label: '退出登录', icon: <LogOut />, danger: true, onSelect: logout },
+  ]
 
   return (
-    <div className="min-h-dvh lg:pl-60">
-      {/* 桌面侧边栏 */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-surface/70 backdrop-blur-xl lg:flex">
-        <Link to="/dashboard" className="px-5 pt-5 pb-6"><Logo /></Link>
-        <nav className="flex flex-1 flex-col gap-0.5 px-3" aria-label="主导航">
-          {items.map((it) => <SideLink key={it.to} item={it} />)}
-        </nav>
-        <div className="border-t border-line p-3">
-          <div className="flex items-center gap-3 rounded-[10px] px-2 py-2">
-            <div className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-3 text-[13px] font-semibold text-soft">
-              {(user?.username || '?').charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-medium text-fg">{user?.username}</div>
-              <div className="text-[11px] text-faint">{user?.is_admin ? '管理员' : '成员'}</div>
-            </div>
-            <button onClick={logout} className="grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-3 hover:text-fg" aria-label="退出登录" title="退出登录">
-              <LogOut className="size-4" />
-            </button>
+    <div className="min-h-dvh">
+      <div className="sign sticky top-0 z-30">
+        <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-7 px-4 sm:px-6 lg:h-16 lg:px-8">
+          <Link to="/dashboard" aria-label="省心订阅，回到今天"><Logo /></Link>
+          <nav className="hidden h-full flex-1 items-stretch gap-1 lg:flex" aria-label="主导航">
+            {MAIN.map((it) => (
+              <NavLink
+                key={it.to}
+                to={it.to}
+                className={({ isActive }) => cn(
+                  'relative flex items-center px-3.5 text-[16px] transition-colors after:absolute after:inset-x-3.5 after:bottom-0 after:h-[5px]',
+                  isActive ? 'font-semibold text-fg after:bg-now' : 'text-muted hover:text-fg',
+                )}
+              >
+                {it.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <Link to="/subscriptions?new=1" className="hidden sm:block"><Button variant="primary" icon={<Plus className="size-4" />}>添加订阅</Button></Link>
+            <Menu
+              items={account}
+              trigger={
+                <button className="hidden h-9 items-center gap-1.5 rounded-[var(--radius-ctl)] px-2.5 text-[15px] text-soft hover:bg-surface-3 lg:flex" aria-label="账号菜单">
+                  {user?.username}<ChevronDown className="size-4" />
+                </button>
+              }
+            />
+            <Link to="/subscriptions?new=1" aria-label="添加订阅" className="grid size-10 place-items-center rounded-[var(--radius-ctl)] text-fg sm:hidden"><Plus className="size-6" /></Link>
           </div>
         </div>
-      </aside>
+      </div>
 
-      {/* 手机顶栏 */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-bg/80 px-4 backdrop-blur-xl lg:hidden">
-        <Link to="/dashboard"><Logo /></Link>
-      </header>
-
-      <main className="mx-auto w-full max-w-[1400px] px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-12">
+      <main className="mx-auto w-full max-w-[1240px] px-4 pb-28 sm:px-6 lg:px-8 lg:pb-16">
         {user?.insecure_default_password && (
-          <Link to="/settings" className="mb-5 flex items-center gap-2 rounded-xl border border-late/30 bg-late-soft px-4 py-3 text-[13px] text-late">
-            <ShieldAlert className="size-4 shrink-0" /> 当前账号还在用默认密码，请尽快到设置里修改。
+          <Link to="/settings" className="bleed flex items-center gap-2 bg-late-soft py-3 text-[15px] text-late">
+            <ShieldAlert className="size-4 shrink-0" />当前账号还在用默认密码，请尽快到设置里修改。
+          </Link>
+        )}
+        {silent && (
+          <Link to="/notifications" className="bleed flex bg-now py-3 text-[15px] text-on-now">
+            <span className="flex items-center gap-2.5"><BellOff className="size-[18px] shrink-0" /><span><b>现在收不到任何提醒。</b>还没有启用通知渠道，<span className="underline underline-offset-2">去接通</span></span></span>
           </Link>
         )}
         <Outlet />
       </main>
 
       {/* 手机底部标签栏 */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden" aria-label="底部导航">
-        {items.filter((i) => i.tab).map((it) => (
-          <NavLink key={it.to} to={it.to} className={({ isActive }) => cn('flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] [&>svg]:size-5', isActive ? 'text-accent-strong' : 'text-muted')}>
-            {it.icon}
-            {it.label}
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="底部导航">
+        {MAIN.slice(0, 4).map((it) => (
+          <NavLink key={it.to} to={it.to} className={({ isActive }) => cn('relative flex h-[60px] flex-col items-center justify-center gap-0.5 text-[13px] [&>svg]:size-[22px]', isActive ? 'font-semibold text-fg before:absolute before:inset-x-5 before:top-0 before:h-1 before:bg-now' : 'text-muted')}>
+            {it.icon}{it.label}
           </NavLink>
         ))}
-        <button onClick={() => setMore(true)} className={cn('flex h-14 flex-col items-center justify-center gap-0.5 text-[11px]', items.some((i) => !i.tab && loc.pathname.startsWith(i.to)) ? 'text-accent-strong' : 'text-muted')}>
-          <MoreHorizontal className="size-5" />
-          更多
+        <button onClick={() => setMore(true)} className={cn('relative flex h-[60px] flex-col items-center justify-center gap-0.5 text-[13px]', [...MAIN.slice(4), ...moreItems].some((i) => loc.pathname.startsWith(i.to)) ? 'font-semibold text-fg before:absolute before:inset-x-5 before:top-0 before:h-1 before:bg-now' : 'text-muted')}>
+          <Ellipsis className="size-[22px]" />更多
         </button>
       </nav>
-      <Dialog open={more} onOpenChange={setMore} title="更多" size="sm">
-        <div className="flex flex-col gap-1" onClick={() => setMore(false)}>
-          {items.filter((i) => !i.tab).map((it) => <SideLink key={it.to} item={it} />)}
-          <button onClick={logout} className="flex h-9 items-center gap-3 rounded-[10px] px-3 text-[13.5px] text-late hover:bg-late-soft">
-            <LogOut className="size-[18px]" /> 退出登录
-          </button>
+      <Dialog open={more} onOpenChange={setMore} title={user?.username || '更多'} size="sm">
+        <div onClick={() => setMore(false)}>
+          {[...MAIN.slice(4), ...moreItems].map((it) => (
+            <NavLink key={it.to} to={it.to} className={({ isActive }) => cn('flex h-12 items-center gap-3.5 border-b border-line text-[16px] [&>svg]:size-5', isActive ? 'font-semibold text-fg' : 'text-soft')}>{it.icon}{it.label}</NavLink>
+          ))}
         </div>
+        <div className="flex items-center gap-2 py-4" role="radiogroup" aria-label="外观">
+          {THEMES.map((t) => (
+            <button key={t.value} role="radio" aria-checked={pref === t.value} onClick={() => setThemePref(t.value)}
+              className={cn('flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-ctl)] border text-[14px] [&>svg]:size-4', pref === t.value ? 'border-fg font-semibold text-fg' : 'border-line text-muted')}>{t.icon}{t.label}</button>
+          ))}
+        </div>
+        <button onClick={logout} className="flex h-12 w-full items-center gap-3.5 text-[16px] text-late"><LogOut className="size-5" />退出登录</button>
       </Dialog>
     </div>
   )

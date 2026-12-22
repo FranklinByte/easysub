@@ -53,24 +53,24 @@ export function WebhookForm({ value, saved, onChange }: ChannelFormProps<'webhoo
           value={value.template}
           spellCheck={false}
           placeholder={`${tag('subject')}\n${tag('text')}`}
-          className="font-mono text-[13px]"
+          className="font-mono text-[14px]"
           onChange={(e) => onChange({ template: e.target.value })}
         />
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[12px] text-faint">点击插入：</span>
+          <span className="text-[13px] text-faint">点击插入：</span>
           {PLACEHOLDERS.map((p) => (
             <button
               key={p.key}
               type="button"
               title={p.desc}
               onClick={() => insert(p.key)}
-              className="rounded-md border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-soft transition-colors hover:border-accent/50 hover:text-accent-strong"
+              className="rounded-md border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[13px] text-soft transition-colors hover:border-accent/50 hover:text-accent-strong"
             >
               {tag(p.key)}
             </button>
           ))}
         </div>
-        <p className="text-[12px] text-faint">模板渲染后放进请求体的 text 字段；留空则直接发送提醒原文。</p>
+        <p className="text-[13px] text-faint">模板渲染后放进请求体的 text 字段；留空则直接发送提醒原文。</p>
       </Field>
 
       <FormGrid>

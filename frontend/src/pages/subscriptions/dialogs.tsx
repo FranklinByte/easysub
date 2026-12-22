@@ -17,15 +17,15 @@ import { monthlyBase, runSequential } from './model'
 
 function TargetList({ subs, max = 5 }: { subs: Subscription[]; max?: number }) {
   return (
-    <div className="rounded-xl border border-line bg-surface-2/60 p-1.5">
+    <div className="rounded-[var(--radius-card)] border border-line bg-surface-2/60 p-1.5">
       {subs.slice(0, max).map((s) => (
         <div key={s.id} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
           <SubIcon icon={s.icon} name={s.name} size={26} />
-          <span className="min-w-0 flex-1 truncate text-[13px] text-fg">{s.name}</span>
-          <span className="num text-[12px] text-faint">{money(s.amount, s.currency)}</span>
+          <span className="min-w-0 flex-1 truncate text-[14px] text-fg">{s.name}</span>
+          <span className="num text-[13px] text-faint">{money(s.amount, s.currency)}</span>
         </div>
       ))}
-      {subs.length > max && <div className="px-2 py-1 text-[12px] text-muted">……以及另外 {subs.length - max} 项</div>}
+      {subs.length > max && <div className="px-2 py-1 text-[13px] text-muted">……以及另外 {subs.length - max} 项</div>}
     </div>
   )
 }
@@ -140,18 +140,18 @@ export function BulkRenewDialog({ targets, onClose }: { targets: Subscription[];
               key={o.value}
               type="button"
               onClick={() => setMode(o.value)}
-              className={cn('flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors',
+              className={cn('flex w-full items-start gap-3 rounded-[var(--radius-card)] border p-3 text-left transition-colors',
                 mode === o.value ? 'border-accent bg-accent-soft' : 'border-line bg-surface-2 hover:border-line-strong')}
             >
               <span className={cn('mt-0.5 [&>svg]:size-[18px]', mode === o.value ? 'text-accent-strong' : 'text-muted')}>{o.icon}</span>
               <span className="min-w-0">
                 <span className="block text-sm font-medium text-fg">{o.title}</span>
-                <span className="mt-0.5 block text-[12px] text-muted">{o.desc}</span>
+                <span className="mt-0.5 block text-[13px] text-muted">{o.desc}</span>
               </span>
             </button>
           ))}
         </div>
-        {recurring.length > 0 ? <TargetList subs={recurring} /> : <p className="text-[13px] text-muted">选中的都是买断项目，无需续费。</p>}
+        {recurring.length > 0 ? <TargetList subs={recurring} /> : <p className="text-[14px] text-muted">选中的都是买断项目，无需续费。</p>}
       </div>
     </Dialog>
   )
@@ -225,10 +225,10 @@ export function BundlesDialog({ subs, base, onClose, onFilter }: {
           <Field><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="说明（选填）" aria-label="组合说明" maxLength={120} /></Field>
           <Button type="submit" variant="primary" icon={<Plus className="size-4" />} loading={create.isPending} disabled={!name.trim()}>新建</Button>
         </form>
-        {bundles.isLoading ? <p className="text-[13px] text-muted">正在加载…</p> : list.length === 0 ? (
+        {bundles.isLoading ? <p className="text-[14px] text-muted">正在加载…</p> : list.length === 0 ? (
           <EmptyState icon={<Package />} title="还没有组合" desc="也可以在编辑订阅时直接新建组合。" className="py-8" />
         ) : (
-          <div className="divide-y divide-line rounded-xl border border-line">
+          <div className="divide-y divide-line rounded-[var(--radius-card)] border border-line">
             {list.map((b) => {
               const st = stats.get(b.id)
               return (
@@ -236,7 +236,7 @@ export function BundlesDialog({ subs, base, onClose, onFilter }: {
                   <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-3 text-soft"><Package className="size-4" /></span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium text-fg">{b.name}</div>
-                    <div className="truncate text-[12px] text-muted">
+                    <div className="truncate text-[13px] text-muted">
                       {st ? `${st.n} 个订阅${st.monthly > 0 ? ` · 约 ${money(Math.round(st.monthly * 100) / 100, base)}/月` : ''}` : '暂无订阅'}
                       {b.note && <span className="text-faint"> · {b.note}</span>}
                     </div>

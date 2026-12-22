@@ -52,7 +52,7 @@ function ForecastTooltip({ active, payload, base }: { active?: boolean; payload?
   const row = active && payload?.length ? (payload[0].payload as Row | undefined) : undefined
   if (!row) return null
   return (
-    <div className="min-w-44 rounded-lg border border-line bg-surface-3 px-3 py-2.5 text-[12px] shadow-[var(--shadow-pop)]">
+    <div className="min-w-44 rounded-lg border border-line bg-surface-3 px-3 py-2.5 text-[13px] shadow-[var(--shadow-pop)]">
       <div className="num text-[15px] font-semibold text-fg">{money(row.total, base)}</div>
       <div className="mt-0.5 text-muted">{row.full} · {row.count} 笔{row.current ? ' · 含本月已扣' : ' · 预估'}</div>
       {row.top.length > 0 && (
@@ -93,7 +93,7 @@ export function ForecastCard({ subs, base, today, loading }: { subs?: Subscripti
   const peak = rows.reduce<Row | null>((m, r) => (!m || r.total > m.total ? r : m), null)
   const max = Math.max(1, ...rows.map((r) => r.total))
 
-  if (loading) return <Skeleton className="h-[372px] rounded-2xl" />
+  if (loading) return <Skeleton className="h-[372px] rounded-[var(--radius-card)]" />
 
   return (
     <Card className="min-w-0">
@@ -157,16 +157,16 @@ export function ForecastCard({ subs, base, today, loading }: { subs?: Subscripti
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <p className="mt-1 px-2 text-[11.5px] text-faint">
+          <p className="mt-1 px-2 text-[12.5px] text-faint">
             本月含已经扣过的部分；之后各月按每个订阅的周期从下次续费日往后推算，续费金额或汇率变化后会跟着变。
           </p>
         </div>
       ) : (
         <div className="overflow-x-auto px-2 pb-3">
-          <table className="w-full text-[13px]">
+          <table className="w-full text-[14px]">
             <caption className="sr-only">未来 12 个月每月预估支出</caption>
             <thead>
-              <tr className="text-left text-[12px] text-faint">
+              <tr className="text-left text-[13px] text-faint">
                 <th className="px-2 py-2 font-normal sm:px-3">月份</th>
                 <th className="px-2 py-2 text-right font-normal sm:px-3">笔数</th>
                 <th className="px-2 py-2 text-right font-normal sm:px-3">金额</th>
@@ -177,7 +177,7 @@ export function ForecastCard({ subs, base, today, loading }: { subs?: Subscripti
               {rows.map((r) => (
                 <tr key={r.key} className="border-t border-line hover:bg-surface-2">
                   <td className="px-2 py-2 whitespace-nowrap text-soft sm:px-3">
-                    {r.full}{r.current && <span className="ml-1.5 text-[11px] text-faint">本月</span>}
+                    {r.full}{r.current && <span className="ml-1.5 text-[12px] text-faint">本月</span>}
                   </td>
                   <td className="num px-2 py-2 text-right text-muted sm:px-3">{r.count}</td>
                   <td className="px-2 py-2 text-right sm:px-3">
@@ -186,7 +186,7 @@ export function ForecastCard({ subs, base, today, loading }: { subs?: Subscripti
                       <div className={cn('h-full rounded-full bg-accent')} style={{ width: `${(r.total / max) * 100}%` }} />
                     </div>
                   </td>
-                  <td className="hidden w-full max-w-0 truncate px-3 py-2 text-[12px] text-muted md:table-cell">
+                  <td className="hidden w-full max-w-0 truncate px-3 py-2 text-[13px] text-muted md:table-cell">
                     {r.top.slice(0, 3).map((o) => o.sub.name).join('、')}{r.rest + Math.max(0, r.top.length - 3) > 0 ? ' 等' : ''}
                   </td>
                 </tr>

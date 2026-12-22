@@ -128,7 +128,7 @@ export function renderDetail(text: string, kw: string): ReactNode[] {
         type="button"
         onClick={async () => { if (await copyText(id)) toast.success(`已复制 ${id}`); else toast.error('复制失败，请手动选中复制') }}
         title="点击复制"
-        className="mx-0.5 inline rounded border border-info/30 bg-info-soft px-1 font-mono text-[12px] text-info transition-colors hover:border-info/60"
+        className="mx-0.5 inline rounded border border-info/30 bg-info-soft px-1 font-mono text-[13px] text-info transition-colors hover:border-info/60"
       >
         {id}
       </button>,

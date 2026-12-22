@@ -4,7 +4,7 @@ import { Field, Input, NativeSelect } from '@/components/ui/Field'
 import { FormGrid, HelpBox, NumberInput, SecretInput, Steps } from '../fields'
 import type { ChannelFormProps } from './shared'
 
-const mono = 'font-mono text-[13px]'
+const mono = 'font-mono text-[14px]'
 
 export function FeishuForm({ value, saved, onChange }: ChannelFormProps<'feishu'>) {
   const id = useId()
@@ -52,7 +52,7 @@ export function QQForm({ value, saved, onChange }: ChannelFormProps<'qq'>) {
           <Input id={`${id}-users`} value={value.user_ids} placeholder="多个用逗号分隔" spellCheck={false} className={mono} onChange={(e) => onChange({ user_ids: e.target.value })} />
         </Field>
       </FormGrid>
-      <p className="-mt-1 text-[12px] text-faint">先给机器人发一条消息，再到「实时日志」里查看 OpenID 填进来；机器人只会推送到这里填写的会话。群聊和私聊至少填一个。</p>
+      <p className="-mt-1 text-[13px] text-faint">先给机器人发一条消息，再到「实时日志」里查看 OpenID 填进来；机器人只会推送到这里填写的会话。群聊和私聊至少填一个。</p>
     </div>
   )
 }

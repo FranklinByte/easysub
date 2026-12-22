@@ -304,8 +304,7 @@ export default function SubscriptionsPage() {
         title="订阅"
         desc={loading ? '正在加载…' : (
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>共 {all.length} 项{summary.active !== all.length ? `，${summary.active} 项启用` : ''}</span>
-            {summary.monthly > 0 && <span className="num">月均约 {money(Math.round(summary.monthly), base)} · 一年约 {money(Math.round(summary.monthly * 12), base, { compact: true })}</span>}
+            <span>共 {all.length} 项{summary.active !== all.length ? `，${summary.active} 项在用` : ''}{summary.monthly > 0 && `，每月约付 ${money(Math.round(summary.monthly), base)}`}</span>
             {summary.late > 0 && (
               <button type="button" onClick={() => setFilters({ ...filters, status: 'late' })} className="inline-flex items-center gap-1.5 text-late hover:underline">
                 <span className="size-1.5 rounded-full bg-late" />{summary.late} 项已过期
@@ -340,11 +339,11 @@ export default function SubscriptionsPage() {
       />
 
       {/* 工具栏：吸顶，长列表滚动时也能随时搜索 */}
-      <div className="sticky top-14 z-20 -mx-4 mb-4 border-b border-transparent bg-bg/85 px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8">
+      <div className="z-20 mb-3 bg-bg pb-3 lg:sticky lg:top-16 lg:-mt-7 lg:pt-5">
         {mode === 'reorder' ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-accent/40 bg-accent-soft px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border border-accent/40 bg-accent-soft px-4 py-2.5">
             <ArrowDownUp className="size-4 shrink-0 text-accent-strong" />
-            <div className="min-w-0 flex-1 text-[13px] text-fg">
+            <div className="min-w-0 flex-1 text-[14px] text-fg">
               调整顺序：拖动订阅或用 ↑↓ 按钮移动，分类也可以上下移动。改动即时保存。
               <span className="hidden text-muted sm:inline">（只能在同一分类内调整）</span>
             </div>
@@ -372,7 +371,7 @@ export default function SubscriptionsPage() {
         <Card className="divide-y divide-line">
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="flex items-center gap-3 px-4 py-3">
-              <Skeleton className="size-9 rounded-xl" />
+              <Skeleton className="size-9 rounded-[var(--radius-card)]" />
               <div className="flex-1 space-y-2"><Skeleton className="h-3.5 w-40" /><Skeleton className="h-3 w-24" /></div>
               <Skeleton className="h-4 w-16" />
             </div>
@@ -420,7 +419,7 @@ export default function SubscriptionsPage() {
           onDropSub={onDropSub}
           onMoveGroup={onMoveGroup}
           footer={
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted">
               <span>
                 {hasFilters ? `筛选出 ${visible.length} / ${all.length} 项` : `共 ${visible.length} 项`}
                 {visibleMonthly > 0 && <span className="num"> · 月均约 {money(Math.round(visibleMonthly * 100) / 100, base)}</span>}

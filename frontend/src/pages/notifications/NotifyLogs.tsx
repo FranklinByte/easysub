@@ -59,6 +59,19 @@ function dayTitle(d: Date) {
 
 type Filter = 'all' | 'sent' | 'failed'
 
+/** 后端按事件记录，一条合并提醒会有好几行内容相同的记录：合成一行，记下包含几件事 */
+export function mergeLogs(rows: NotifyLog[]): NotifyLog[] {
+  const out: NotifyLog[] = []
+  for (const r of rows) {
+    const last = out[out.length - 1]
+    const same = last && r.event_key && last.event_key && last.channel === r.channel && last.status === r.status && last.message === r.message
+      && Math.abs(parseServerTime(last.sent_at).getTime() - parseServerTime(r.sent_at).getTime()) < 5000
+    if (same) last.count = (last.count ?? 1) + 1
+    else out.push({ ...r, count: 1 })
+  }
+  return out
+}
+
 export function NotifyLogs({ q, limit, onMore }: {
   q: UseQueryResult<NotifyLog[]>
   limit: number
@@ -69,15 +82,15 @@ export function NotifyLogs({ q, limit, onMore }: {
   const members = useMembers()
   const memberMap = useMemo(() => new Map((members.data || []).map((m) => [m.id, m])), [members.data])
   const [filter, setFilter] = useState<Filter>('all')
-  const logs = q.data || []
+  const logs = useMemo(() => mergeLogs(q.data || []), [q.data])
   const counts = {
     all: logs.length,
     sent: logs.filter((l) => l.status === 'sent').length,
     failed: logs.filter((l) => l.status !== 'sent').length,
   }
   const shown = useMemo(
-    () => (filter === 'all' ? q.data || [] : (q.data || []).filter((l) => (filter === 'sent' ? l.status === 'sent' : l.status !== 'sent'))),
-    [q.data, filter],
+    () => (filter === 'all' ? logs : logs.filter((l) => (filter === 'sent' ? l.status === 'sent' : l.status !== 'sent'))),
+    [logs, filter],
   )
 
   const groups = useMemo(() => {
@@ -139,7 +152,7 @@ export function NotifyLogs({ q, limit, onMore }: {
             )}
             {groups.map((g) => (
               <div key={dayKey(g.date)} className="mt-2">
-                <div className="flex items-center gap-2 px-3 py-1.5 text-[12px]">
+                <div className="flex items-center gap-2 px-3 py-1.5 text-[13px]">
                   <span className="size-1.5 rounded-full bg-line-strong" />
                   <span className="font-medium text-soft">{Number.isNaN(g.date.getTime()) ? '未知日期' : dayTitle(g.date)}</span>
                   <span className="text-faint">· {g.items.length} 条</span>
@@ -154,7 +167,7 @@ export function NotifyLogs({ q, limit, onMore }: {
               </div>
             ))}
           </div>
-          {logs.length >= limit && limit < LOG_MAX && (
+          {(q.data?.length ?? 0) >= limit && limit < LOG_MAX && (
             <div className="border-t border-line px-5 py-3 text-center">
               <Button variant="ghost" size="sm" loading={q.isFetching} onClick={onMore}>加载更多</Button>
             </div>
@@ -180,37 +193,32 @@ function LogRow({ log, sub, subsLoading, member }: {
   const d = parseServerTime(log.sent_at)
   const time = Number.isNaN(d.getTime()) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   const channelName = log.channel && !log.channel.startsWith('multi:') ? (CHANNELS[log.channel as ChannelKey]?.name ?? log.channel) : null
-  const name = sub?.name ?? (subsLoading ? '…' : `已删除的订阅 #${log.subscription_id}`)
+  const merged = !!log.event_key
+  const name = merged ? `${log.count ?? 1} 件事` : sub?.name ?? (subsLoading ? '…' : `已删除的订阅 #${log.subscription_id}`)
 
   return (
-    <div className="flex gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-surface-2">
-      <div className="relative shrink-0">
-        <SubIcon icon={sub?.icon} name={sub?.name ?? '?'} size={36} />
-        <span
-          className={cn('absolute -right-1 -bottom-1 size-3.5 rounded-full border-2 border-surface', ok ? 'bg-ok' : 'bg-late')}
-          aria-hidden
-        />
-      </div>
+    <div className="flex gap-3 rounded-[var(--radius-card)] px-3 py-2.5 transition-colors hover:bg-surface-2">
+      {!merged && <SubIcon icon={sub?.icon} name={sub?.name ?? '?'} size={36} />}
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <span className={cn('max-w-full truncate text-sm font-medium', sub ? 'text-fg' : 'text-muted')}>{name}</span>
-          <Badge tone={ev.tone}>{ev.text}</Badge>
-          {member && (
+          <span className={cn('max-w-full truncate text-[16px] font-semibold', sub || merged ? 'text-fg' : 'text-muted')}>{name}</span>
+          {!merged && <Badge tone={ev.tone}>{ev.text}</Badge>}
+          {!merged && member && (
             member.data
-              ? <span className="max-w-full truncate text-[12.5px] text-soft">车友 {member.data.name}</span>
-              : !member.loading && <span className="text-[12.5px] text-faint">已删除的车友 #{member.id}</span>
+              ? <span className="max-w-full truncate text-[13px] text-soft">车友 {member.data.name}</span>
+              : !member.loading && <span className="text-[13px] text-faint">已删除的车友 #{member.id}</span>
           )}
           {channelName && <Badge tone="muted">{channelName}</Badge>}
           <span className="ml-auto flex items-center gap-2">
             <Badge tone={ok ? 'ok' : 'late'} dot>{ok ? '已发送' : '失败'}</Badge>
             <Tip content={dateTime(log.sent_at)}>
-              <span className="num cursor-default text-[12px] text-faint">{time}</span>
+              <span className="num cursor-default text-[13px] text-faint">{time}</span>
             </Tip>
           </span>
         </div>
         {msg && (
           <p className={cn(
-            'mt-1 text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]',
+            'mt-1 text-[14px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]',
             ok ? 'text-muted' : 'text-late',
             !open && long && 'line-clamp-2',
           )}>
@@ -218,7 +226,7 @@ function LogRow({ log, sub, subsLoading, member }: {
           </p>
         )}
         {long && (
-          <button type="button" onClick={() => setOpen((v) => !v)} className="mt-1 inline-flex items-center gap-0.5 text-[12px] text-faint hover:text-soft">
+          <button type="button" onClick={() => setOpen((v) => !v)} className="mt-1 inline-flex items-center gap-0.5 text-[13px] text-faint hover:text-soft">
             {open ? '收起' : '展开全文'}
             <ChevronDown className={cn('size-3.5 transition-transform', open && 'rotate-180')} />
           </button>

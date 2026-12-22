@@ -46,7 +46,7 @@ function OccRow({ o, today, cat, base, onRenew }: { o: Occurrence; today: string
   const deadline = o.kind === 'trial' || o.kind === 'cancel'
   const late = o.kind === 'due' && occTone(o, today) === 'late'
   return (
-    <div className={cn('group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-surface-2', o.kind === 'past' && 'opacity-70')}>
+    <div className={cn('group flex items-center gap-3 rounded-[var(--radius-card)] px-3 py-2.5 transition-colors hover:bg-surface-2', o.kind === 'past' && 'opacity-70')}>
       <div className="relative shrink-0">
         <SubIcon icon={s.icon} name={s.name} size={34} />
         {deadline && (
@@ -58,20 +58,20 @@ function OccRow({ o, today, cat, base, onRenew }: { o: Occurrence; today: string
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="truncate text-sm font-medium text-fg">{s.name}</span>
-          {s.plan && <span className="hidden truncate text-[12px] text-muted sm:inline">· {s.plan}</span>}
+          {s.plan && <span className="hidden truncate text-[13px] text-muted sm:inline">· {s.plan}</span>}
         </div>
-        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
+        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
           <span className={deadline ? 'truncate' : 'shrink-0'}>{deadline ? (o.kind === 'trial' ? '试用到期，记得决定是否继续' : '在这天前取消可避免扣费') : cycleLabel(s.cycle, s.cycle_count)}</span>
           {!deadline && cat && <span className="truncate">· {cat.icon} {displayName(cat.name)}</span>}
           {!deadline && !s.auto_renew && <span className="hidden shrink-0 sm:inline">· 手动续费</span>}
         </div>
-        {s.remark && <div className="mt-0.5 truncate text-[12px] text-faint">{s.remark}</div>}
+        {s.remark && <div className="mt-0.5 truncate text-[13px] text-faint">{s.remark}</div>}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         {!deadline && (
           <div className="num text-right text-sm font-medium text-fg">
             {money(s.amount, s.currency)}
-            {s.currency !== base && o.amount > 0 && <span className="ml-1 hidden text-[11px] font-normal text-faint sm:inline xl:hidden">≈{money(o.amount, base)}</span>}
+            {s.currency !== base && o.amount > 0 && <span className="ml-1 hidden text-[12px] font-normal text-faint sm:inline xl:hidden">≈{money(o.amount, base)}</span>}
           </div>
         )}
         <OccBadge o={o} today={today} />
@@ -100,7 +100,7 @@ function CollectRow({ o, today, base, onPay }: { o: Occurrence; today: string; b
   const st = memberStatus(m, today)
   const late = st === 'late'
   return (
-    <div className="group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-surface-2">
+    <div className="group flex items-center gap-3 rounded-[var(--radius-card)] px-3 py-2.5 transition-colors hover:bg-surface-2">
       <div className="relative shrink-0">
         <MemberAvatar name={m.name} size={34} />
         <CollectMark size={18} round className="absolute -right-1.5 -bottom-1 border-2 border-surface" />
@@ -108,19 +108,19 @@ function CollectRow({ o, today, base, onPay }: { o: Occurrence; today: string; b
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="truncate text-sm font-medium text-fg">{m.name}</span>
-          <span className="shrink-0 text-[12px] text-series-7">收车费</span>
+          <span className="shrink-0 text-[13px] text-ok">收车费</span>
         </div>
-        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
+        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
           <SubIcon icon={s.icon} name={s.name} size={14} />
           <span className="truncate">{s.name}</span>
           <span className="hidden shrink-0 sm:inline">· {cycleLabel(m.cycle, m.cycle_count)}</span>
         </div>
-        {m.contact && <div className="mt-0.5 truncate text-[12px] text-faint">{m.contact}</div>}
+        {m.contact && <div className="mt-0.5 truncate text-[13px] text-faint">{m.contact}</div>}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <div className="num text-right text-sm font-medium text-fg">
           {money(m.amount, m.currency)}
-          {m.currency !== base && o.amount > 0 && <span className="ml-1 hidden text-[11px] font-normal text-faint sm:inline xl:hidden">≈{money(o.amount, base)}</span>}
+          {m.currency !== base && o.amount > 0 && <span className="ml-1 hidden text-[12px] font-normal text-faint sm:inline xl:hidden">≈{money(o.amount, base)}</span>}
         </div>
         <Badge tone={late ? 'late' : st === 'soon' ? 'soon' : 'ok'} dot>{daysText(m.next_due_date)}</Badge>
       </div>
@@ -144,7 +144,7 @@ function Group({ date, today, children }: { date: string; today: string; childre
   const isToday = date === today
   return (
     <div className="mt-2 first:mt-0">
-      <div className="flex items-center gap-2 px-3 py-1.5 text-[12px]">
+      <div className="flex items-center gap-2 px-3 py-1.5 text-[13px]">
         <span className={cn('size-1.5 rounded-full', isToday ? 'bg-accent' : d < 0 ? 'bg-faint' : d <= SOON_DAYS ? 'bg-soon' : 'bg-line-strong')} />
         <span className={cn('num font-medium', d < 0 ? 'text-muted' : 'text-soft')}>{shortDate(date)} {weekdayName(date)}</span>
         <span className={cn(isToday ? 'text-accent-strong' : d >= 0 && d <= SOON_DAYS ? 'text-soon' : 'text-faint')}>· {relDay(date)}</span>
@@ -211,7 +211,7 @@ export function AgendaPanel({ ym, selected, items: renewals, today, base, catMap
         )}
       </div>
       {items.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12px] text-muted">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[13px] text-muted">
           {(['late', 'soon', 'ok', 'projected', 'past', 'deadline', 'collect'] as OccTone[])
             .map((t) => [t, items.filter((o) => occTone(o, today) === t).length] as const)
             .filter(([, n]) => n > 0)

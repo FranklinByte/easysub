@@ -98,10 +98,10 @@ export function Panel({ icon, tone = 'default', title, desc, action, children, c
     <Card className={cn('min-w-0', className)}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 px-5 pt-5 pb-4">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          {icon && <div className={cn('grid size-9 shrink-0 place-items-center rounded-xl [&>svg]:size-[18px]', toneTile[tone])}>{icon}</div>}
+          {icon && <div className={cn('grid size-9 shrink-0 place-items-center rounded-[var(--radius-card)] [&>svg]:size-[18px]', toneTile[tone])}>{icon}</div>}
           <div className="min-w-0 pt-0.5">
             <h3 className="text-[15px] leading-snug font-semibold text-fg">{title}</h3>
-            {desc && <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{desc}</p>}
+            {desc && <p className="mt-0.5 text-[14px] leading-relaxed text-muted">{desc}</p>}
           </div>
         </div>
         {action && <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>}
@@ -130,7 +130,7 @@ export function Notice({ tone = 'muted', icon, title, children, className }: {
 }) {
   const t = noticeTone[tone]
   return (
-    <div className={cn('flex gap-2.5 rounded-xl border px-3.5 py-3 text-[13px] leading-relaxed', t.box, className)}>
+    <div className={cn('flex gap-2.5 rounded-[var(--radius-card)] border px-3.5 py-3 text-[14px] leading-relaxed', t.box, className)}>
       {icon && <span className={cn('mt-[3px] shrink-0 [&>svg]:size-4', t.title)}>{icon}</span>}
       <div className="min-w-0 text-soft">
         {title && <div className={cn('font-medium', t.title)}>{title}</div>}
@@ -145,7 +145,7 @@ export function KV({ items }: { items: { k: ReactNode; v: ReactNode; hidden?: bo
   return (
     <dl className="divide-y divide-line">
       {items.filter((i) => !i.hidden).map((it, i) => (
-        <div key={i} className="flex items-baseline justify-between gap-4 py-2.5 text-[13px] first:pt-0 last:pb-0">
+        <div key={i} className="flex items-baseline justify-between gap-4 py-2.5 text-[14px] first:pt-0 last:pb-0">
           <dt className="shrink-0 text-muted">{it.k}</dt>
           <dd className="num min-w-0 text-right break-words text-fg">{it.v}</dd>
         </div>
@@ -157,12 +157,12 @@ export function KV({ items }: { items: { k: ReactNode; v: ReactNode; hidden?: bo
 /** 代码块 + 复制按钮 */
 export function CodeBlock({ code, label }: { code: string; label?: string }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-bg/60">
+    <div className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-bg/60">
       <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-1.5">
-        <span className="text-[12px] text-faint">{label}</span>
+        <span className="text-[13px] text-faint">{label}</span>
         <CopyButton text={code} variant="ghost" />
       </div>
-      <pre className="overflow-x-auto px-3 py-2.5 font-mono text-[12px] leading-relaxed text-soft"><code>{code}</code></pre>
+      <pre className="overflow-x-auto px-3 py-2.5 font-mono text-[13px] leading-relaxed text-soft"><code>{code}</code></pre>
     </div>
   )
 }
@@ -227,7 +227,7 @@ export const EMOJI_PRESETS = [
 
 export function EmojiPicker({ value, onChange, presets = EMOJI_PRESETS }: { value: string; onChange: (v: string) => void; presets?: string[] }) {
   return (
-    <div className="grid grid-cols-8 gap-1 rounded-xl border border-line bg-surface-2/60 p-1.5 sm:grid-cols-12">
+    <div className="grid grid-cols-8 gap-1 rounded-[var(--radius-card)] border border-line bg-surface-2/60 p-1.5 sm:grid-cols-12">
       {presets.map((e) => (
         <button
           key={e}

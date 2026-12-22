@@ -7,9 +7,11 @@ import { ApiError, api } from '@/api/client'
 import { useCurrencies } from '@/api/hooks'
 import { AuthProvider, useAuth } from '@/auth/AuthContext'
 import { AppShell } from '@/components/layout/AppShell'
+import { Button } from '@/components/ui/Button'
 import { ConfirmProvider } from '@/components/ui/Dialog'
 import { Skeleton } from '@/components/ui/misc'
 import { setCurrencySymbols } from '@/lib/format'
+import { useResolvedTheme } from '@/lib/theme'
 import LoginPage from '@/pages/Login'
 
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
@@ -37,7 +39,7 @@ const queryClient = new QueryClient({
 function PageFallback() {
   return (
     <div className="space-y-4">
-      <Skeleton className="h-8 w-48" />
+      <div className="sign bleed mb-7 h-[132px]" />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}</div>
       <Skeleton className="h-72" />
     </div>
@@ -45,9 +47,20 @@ function PageFallback() {
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { loggedIn, loading } = useAuth()
+  const { loggedIn, loading, offline, retry } = useAuth()
   const loc = useLocation()
   if (loading) return <div className="p-8"><PageFallback /></div>
+  if (offline) {
+    return (
+      <div className="grid min-h-dvh place-items-center px-6 text-center">
+        <div>
+          <h1 className="text-[26px] font-bold text-fg">服务器暂时连不上</h1>
+          <p className="mt-2 mb-5 text-[15px] text-muted">登录还在，等一会儿再试就好。</p>
+          <Button variant="primary" size="lg" onClick={retry}>重试</Button>
+        </div>
+      </div>
+    )
+  }
   if (!loggedIn) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
   return <>{children}</>
 }
@@ -88,6 +101,14 @@ function SetupGate({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+function ThemedToaster() {
+  const theme = useResolvedTheme()
+  return (
+    <Toaster theme={theme} position="top-center"
+      toastOptions={{ style: { background: 'var(--color-surface)', border: '1px solid var(--color-line-strong)', color: 'var(--color-fg)', fontSize: 15 } }} />
+  )
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -120,11 +141,7 @@ export default function App() {
             </ConfirmProvider>
           </AuthProvider>
         </BrowserRouter>
-        <Toaster
-          theme="dark"
-          position="top-center"
-          toastOptions={{ style: { background: 'var(--color-surface-2)', border: '1px solid var(--color-line)', color: 'var(--color-fg)' } }}
-        />
+        <ThemedToaster />
       </RTooltip.Provider>
     </QueryClientProvider>
   )

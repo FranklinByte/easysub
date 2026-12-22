@@ -63,7 +63,7 @@ function ProfileCard() {
 
   return (
     <Panel icon={<UserRound />} title="个人资料" desc="用户名用于登录，邮箱用于找回密码和接收邮件提醒">
-      <div className="mb-5 flex items-center gap-3.5 rounded-xl border border-line bg-surface-2/60 p-3.5">
+      <div className="mb-5 flex items-center gap-3.5 rounded-[var(--radius-card)] border border-line bg-surface-2/60 p-3.5">
         <div className="grid size-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent/30 to-info/20 text-[18px] font-semibold text-fg">
           {user.username.charAt(0).toUpperCase()}
         </div>

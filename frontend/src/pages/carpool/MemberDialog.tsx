@@ -151,7 +151,7 @@ export function MemberDialog({ target, onClose, onSaved }: {
           </div>
           <Field label="缴费周期" htmlFor="mf-cycle_count" error={errors.cycle_count} hint={cycleLabel(f.cycle, count)}>
             <div className="flex items-center gap-2">
-              <span className="text-[13px] text-muted">每</span>
+              <span className="text-[14px] text-muted">每</span>
               <div className="w-[64px] shrink-0">
                 <Input id="mf-cycle_count" type="number" min={1} max={120} inputMode="numeric" value={f.cycle_count} invalid={!!errors.cycle_count}
                   onChange={(e) => update({ cycle_count: e.target.value })} className="num" />
@@ -162,7 +162,7 @@ export function MemberDialog({ target, onClose, onSaved }: {
         </div>
 
         {f.vacant ? (
-          <p className="rounded-xl border border-info/25 bg-info-soft px-3 py-2.5 text-[12.5px] text-info">
+          <p className="rounded-[var(--radius-card)] border border-info/25 bg-info-soft px-3 py-2.5 text-[13px] text-info">
             空位没有缴费日，不会提醒，也不算进每月应收；车队卡片上会显示坐满后每月能多收多少。有人上车时点「有人上车」填上名字和缴费日。
           </p>
         ) : (<>
@@ -185,7 +185,7 @@ export function MemberDialog({ target, onClose, onSaved }: {
           <Textarea id="mf-notes" value={f.notes} rows={2} onChange={(e) => update({ notes: e.target.value })} placeholder="如 用的是哪个席位、怎么付款" />
         </Field>
 
-        <div className="divide-y divide-line rounded-xl border border-line bg-surface-2/50 px-3.5">
+        <div className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface-2/50 px-3.5">
           {!filling && (
             <SwitchRow
               label="空位"
@@ -205,12 +205,12 @@ export function MemberDialog({ target, onClose, onSaved }: {
         </div>
 
         {!sub.is_active && (
-          <p className="flex items-start gap-2 rounded-xl border border-soon/30 bg-soon-soft px-3 py-2.5 text-[12.5px] text-soon">
+          <p className="flex items-start gap-2 rounded-[var(--radius-card)] border border-soon/30 bg-soon-soft px-3 py-2.5 text-[13px] text-soon">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />母号已停用，停用期间不会发车费提醒。
           </p>
         )}
         {apiError && (
-          <div role="alert" className="flex items-start gap-2 rounded-xl border border-late/30 bg-late-soft px-3 py-2.5 text-[13px] text-late">
+          <div role="alert" className="flex items-start gap-2 rounded-[var(--radius-card)] border border-late/30 bg-late-soft px-3 py-2.5 text-[14px] text-late">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />保存失败：{apiError}
           </div>
         )}

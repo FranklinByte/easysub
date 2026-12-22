@@ -129,8 +129,8 @@ def _keep_item(sub: Subscription, today: date) -> Item | None:
     st = stage(left, parse_days(sub.remind_days_before) or KEEP_DEFAULT_DAYS, limit)
     if st is None:
         return None
-    where = " ".join(x for x in (country_name(sub.country), sub.vendor) if x)
-    name = esc(sub.name) + (f"（{esc(where)}）" if where and where != sub.name else "")
+    where = " ".join(x for x in (country_name(sub.country), sub.vendor) if x and x not in sub.name)
+    name = esc(sub.name) + (f"（{esc(where)}）" if where else "")
     how = _KEEP_ACTION_CN.get(sub.keep_action or "", "保号")
     cost = f" {money(sub.amount, sub.currency)}" if sub.amount else ""
     details = []

@@ -47,7 +47,7 @@ export function AboutSection() {
               {version ? <Badge tone="accent" className="num">v{version}</Badge> : <Skeleton className="h-[22px] w-20" />}
               {health.data && <Badge tone={healthy ? 'ok' : 'late'} dot>{healthy ? '服务运行正常' : '服务异常'}</Badge>}
             </div>
-            <p className="mt-3 max-w-md text-[13px] leading-relaxed text-muted">
+            <p className="mt-3 max-w-md text-[14px] leading-relaxed text-muted">
               自托管的订阅与续费提醒工具。数据只存在你自己的服务器上。
             </p>
           </div>
@@ -56,7 +56,7 @@ export function AboutSection() {
             <LinkButton href={UPSTREAM} icon={<Github />}>上游项目 suyijun8182/easysub</LinkButton>
           </div>
         </div>
-        <div className="relative mt-5 flex items-start gap-2 border-t border-line pt-4 text-[12px] leading-relaxed text-faint">
+        <div className="relative mt-5 flex items-start gap-2 border-t border-line pt-4 text-[13px] leading-relaxed text-faint">
           <Heart className="mt-0.5 size-3.5 shrink-0 text-late" />
           <span>
             基于开源项目 <a href={UPSTREAM} target="_blank" rel="noopener noreferrer" className="text-soft underline-offset-2 hover:text-fg hover:underline">easysub</a> 修改。
@@ -69,7 +69,7 @@ export function AboutSection() {
         {info.isLoading ? (
           <div className="space-y-3">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-5" />)}</div>
         ) : info.isError || !info.data ? (
-          <p className="text-[13px] text-late">系统信息加载失败</p>
+          <p className="text-[14px] text-late">系统信息加载失败</p>
         ) : (
           <KV items={[
             { k: '版本', v: <span className="font-mono">{info.data.version}</span> },
@@ -93,7 +93,7 @@ function LinkButton({ href, icon, children }: { href: string; icon: ReactNode; c
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex h-9 max-w-full items-center gap-2 rounded-[var(--radius-ctl)] border border-line bg-surface-3/80 px-3.5 text-[13px] text-fg transition-colors hover:border-line-strong hover:bg-surface-3 [&>svg]:size-4 [&>svg]:shrink-0"
+      className="inline-flex h-9 max-w-full items-center gap-2 rounded-[var(--radius-ctl)] border border-line bg-surface-3/80 px-3.5 text-[14px] text-fg transition-colors hover:border-line-strong hover:bg-surface-3 [&>svg]:size-4 [&>svg]:shrink-0"
     >
       {icon}
       <span className="truncate">{children}</span>

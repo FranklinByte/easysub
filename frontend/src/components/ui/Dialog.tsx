@@ -20,20 +20,20 @@ export function Dialog({ open, onOpenChange, title, desc, children, footer, size
   return (
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
       <RDialog.Portal>
-        <RDialog.Overlay className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
+        <RDialog.Overlay className="fixed inset-0 z-40 bg-black/50 data-[state=open]:animate-fade-in" />
         <RDialog.Content
           onEscapeKeyDown={onEscapeKeyDown}
           className={cn(
-            'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full flex-col rounded-t-2xl border border-line bg-surface shadow-[var(--shadow-pop)]',
-            'sm:inset-x-4 sm:top-[6vh] sm:bottom-auto sm:max-h-[88dvh] sm:rounded-2xl data-[state=open]:animate-pop-in',
+            'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full flex-col rounded-t-[14px] bg-surface shadow-[var(--shadow-pop)]',
+            'sm:inset-x-4 sm:top-[6vh] sm:bottom-auto sm:max-h-[88dvh] sm:rounded-[var(--radius-card)] data-[state=open]:animate-pop-in',
             width,
             className,
           )}
         >
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div className="min-w-0">
-              <RDialog.Title className="text-base font-semibold text-fg">{title}</RDialog.Title>
-              {desc ? <RDialog.Description className="mt-1 text-[13px] text-muted">{desc}</RDialog.Description> : <RDialog.Description className="sr-only">{title}</RDialog.Description>}
+              <RDialog.Title className="text-[19px] leading-snug font-bold text-fg">{title}</RDialog.Title>
+              {desc ? <RDialog.Description className="mt-1 text-[14px] text-muted">{desc}</RDialog.Description> : <RDialog.Description className="sr-only">{title}</RDialog.Description>}
             </div>
             <RDialog.Close asChild>
               <Button variant="ghost" size="icon-sm" aria-label="关闭"><X className="size-4" /></Button>

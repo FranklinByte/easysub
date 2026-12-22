@@ -81,7 +81,7 @@ export function SuggestInput({ id, value, onChange, suggestions, label, placehol
       />
       {shown && (
         <div id={listId} role="listbox" aria-label={label}
-          className="absolute top-full right-0 left-0 z-20 mt-1 max-h-56 overflow-y-auto rounded-xl border border-line bg-surface-2 p-1 shadow-[var(--shadow-pop)]">
+          className="absolute top-full right-0 left-0 z-20 mt-1 max-h-56 overflow-y-auto rounded-[var(--radius-card)] border border-line bg-surface-2 p-1 shadow-[var(--shadow-pop)]">
           {items.map((s, i) => (
             <div
               key={s}
@@ -91,7 +91,7 @@ export function SuggestInput({ id, value, onChange, suggestions, label, placehol
               onMouseDown={(e) => e.preventDefault()}
               onMouseEnter={() => setActive(i)}
               onClick={() => pick(s)}
-              className={cn('cursor-pointer truncate rounded-lg px-2.5 py-1.5 text-[13px]', i === active ? 'bg-surface-3 text-fg' : 'text-soft')}
+              className={cn('cursor-pointer truncate rounded-lg px-2.5 py-1.5 text-[14px]', i === active ? 'bg-surface-3 text-fg' : 'text-soft')}
             >
               {s}
             </div>
@@ -225,7 +225,7 @@ export function CountryPicker({ id, value, onChange }: { id?: string; value: str
         </button>
       )}
       {open && (
-        <div ref={panelRef} className="absolute top-full right-0 left-0 z-20 mt-1 overflow-hidden rounded-xl border border-line bg-surface-2 shadow-[var(--shadow-pop)]">
+        <div ref={panelRef} className="absolute top-full right-0 left-0 z-20 mt-1 overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface-2 shadow-[var(--shadow-pop)]">
           <div className="relative border-b border-line p-1.5">
             <Search className="pointer-events-none absolute top-1/2 left-4 size-3.5 -translate-y-1/2 text-faint" />
             <input
@@ -243,7 +243,7 @@ export function CountryPicker({ id, value, onChange }: { id?: string; value: str
               maxLength={64}
               autoComplete="off"
               spellCheck={false}
-              className="h-8 w-full rounded-lg bg-surface-3/60 pr-2 pl-8 text-[13px] text-fg placeholder:text-faint focus:outline-none"
+              className="h-8 w-full rounded-lg bg-surface-3/60 pr-2 pl-8 text-[14px] text-fg placeholder:text-faint focus:outline-none"
             />
           </div>
           <div id={listId} role="listbox" aria-label="国家/地区" className="max-h-56 overflow-y-auto p-1">
@@ -256,14 +256,14 @@ export function CountryPicker({ id, value, onChange }: { id?: string; value: str
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => choose(i)}
-                className={cn('flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px]', active === i ? 'bg-surface-3 text-fg' : 'text-soft')}
+                className={cn('flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[14px]', active === i ? 'bg-surface-3 text-fg' : 'text-soft')}
               >
-                <span className="num w-7 shrink-0 rounded-[4px] border border-line-strong bg-surface-3 text-center text-[10px] leading-[16px] font-semibold tracking-wide text-soft">{c.code}</span>
+                <span className="num w-7 shrink-0 rounded-[4px] border border-line-strong bg-surface-3 text-center text-[11px] leading-[16px] font-semibold tracking-wide text-soft">{c.code}</span>
                 <span className="min-w-0 flex-1 truncate">{c.name}</span>
                 {selectedCode === c.code && <Check className="size-3.5 shrink-0 text-accent" />}
               </div>
             ))}
-            {!matches.length && <div className="px-2 py-1.5 text-[12px] text-faint">列表里没有「{q}」</div>}
+            {!matches.length && <div className="px-2 py-1.5 text-[13px] text-faint">列表里没有「{q}」</div>}
             <div className="mx-1 my-1 h-px bg-line" />
             <div
               id={`${listId}-${matches.length}`}
@@ -272,7 +272,7 @@ export function CountryPicker({ id, value, onChange }: { id?: string; value: str
               onMouseDown={(e) => e.preventDefault()}
               onMouseEnter={() => setActive(matches.length)}
               onClick={() => choose(matches.length)}
-              className={cn('flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px]', active === matches.length ? 'bg-surface-3 text-fg' : 'text-muted')}
+              className={cn('flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[14px]', active === matches.length ? 'bg-surface-3 text-fg' : 'text-muted')}
             >
               <PencilLine className="size-3.5 shrink-0" />
               <span className="min-w-0 flex-1 truncate">{typedOther ? `其它：使用「${q}」` : '其它（手动填写）'}</span>
@@ -312,7 +312,7 @@ export function TagInput({ value, onChange, placeholder, id, max = 20 }: {
   return (
     <div className="flex min-h-9 w-full flex-wrap items-center gap-1.5 rounded-[var(--radius-ctl)] border border-line bg-surface-2 px-2 py-1.5 transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25 hover:border-line-strong">
       {value.map((m, i) => (
-        <span key={`${m}-${i}`} className="inline-flex h-6 items-center gap-1 rounded-md border border-line bg-surface-3 pr-0.5 pl-2 text-[12.5px] text-fg">
+        <span key={`${m}-${i}`} className="inline-flex h-6 items-center gap-1 rounded-md border border-line bg-surface-3 pr-0.5 pl-2 text-[13px] text-fg">
           {m}
           <button type="button" aria-label={`移除 ${m}`} onClick={() => onChange(value.filter((_, j) => j !== i))}
             className="grid size-5 place-items-center rounded text-muted hover:bg-line-strong hover:text-fg">
@@ -363,7 +363,7 @@ export function RemindChips({ value, onChange }: { value: number[]; onChange: (v
             aria-pressed={on}
             onClick={() => toggle(n)}
             className={cn(
-              'num inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[12.5px] transition-colors',
+              'num inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[13px] transition-colors',
               on ? 'border-accent/50 bg-accent-soft text-accent-strong' : 'border-line bg-surface-2 text-muted hover:border-line-strong hover:text-fg',
             )}
           >
@@ -383,7 +383,7 @@ export function RemindChips({ value, onChange }: { value: number[]; onChange: (v
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom() } }}
           placeholder="自定义"
           aria-label="自定义提前天数"
-          className="num h-full w-14 bg-transparent text-[12.5px] text-fg placeholder:text-faint focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          className="num h-full w-14 bg-transparent text-[13px] text-fg placeholder:text-faint focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
         />
         <button type="button" onClick={addCustom} aria-label="添加提醒天数" className="grid size-5 place-items-center rounded-full text-muted hover:bg-surface-3 hover:text-fg">
           <Plus className="size-3.5" />
@@ -413,7 +413,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
           aria-label={o.title}
           onClick={() => onChange(o.value)}
           className={cn(
-            'inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-[8px] px-2.5 text-[13px] whitespace-nowrap transition-colors [&>svg]:size-4',
+            'inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-[8px] px-2.5 text-[14px] whitespace-nowrap transition-colors [&>svg]:size-4',
             value === o.value ? 'bg-surface-3 text-fg shadow' : 'text-muted hover:text-fg',
           )}
         >
@@ -431,8 +431,8 @@ export function Section({ icon, title, desc, children, action }: { icon: ReactNo
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <span className="grid size-6 shrink-0 place-items-center rounded-md bg-surface-3 text-soft [&>svg]:size-3.5">{icon}</span>
-          <h4 className="text-[13.5px] font-semibold text-fg">{title}</h4>
-          {desc && <span className="truncate text-[12px] text-faint">{desc}</span>}
+          <h4 className="text-[14px] font-semibold text-fg">{title}</h4>
+          {desc && <span className="truncate text-[13px] text-faint">{desc}</span>}
         </div>
         {action}
       </div>
@@ -453,7 +453,7 @@ export function ToggleButton({ active, icon, children, className, ...rest }: Rea
       className={cn(
         'inline-flex h-9 shrink-0 items-center gap-2 rounded-[var(--radius-ctl)] border px-3.5 text-sm whitespace-nowrap transition-colors select-none [&>svg]:size-4',
         'disabled:cursor-not-allowed disabled:opacity-50',
-        active ? 'border-accent/50 bg-accent-soft text-accent-strong hover:bg-accent/20' : 'border-line bg-surface-3 text-fg hover:bg-line-strong/70',
+        active ? 'border-fg bg-surface-2 font-semibold text-fg' : 'border-line-strong bg-surface text-fg hover:border-fg',
         className,
       )}
       {...rest}
@@ -472,7 +472,7 @@ export function DangerTextButton({ icon, children, className, size = 'md', ...re
       className={cn(
         'inline-flex shrink-0 items-center rounded-[var(--radius-ctl)] whitespace-nowrap text-late transition-colors select-none hover:bg-late-soft',
         'disabled:cursor-not-allowed disabled:opacity-50',
-        size === 'sm' ? 'h-8 gap-1.5 px-3 text-[13px] [&>svg]:size-3.5' : 'h-9 gap-2 px-3.5 text-sm [&>svg]:size-4',
+        size === 'sm' ? 'h-8 gap-1.5 px-3 text-[14px] [&>svg]:size-3.5' : 'h-9 gap-2 px-3.5 text-sm [&>svg]:size-4',
         className,
       )}
       {...rest}

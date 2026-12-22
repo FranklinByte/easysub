@@ -113,29 +113,29 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
           onDragOver={(e) => { e.preventDefault(); setOver(true) }}
           onDragLeave={() => setOver(false)}
           onDrop={(e) => { e.preventDefault(); setOver(false); read(e.dataTransfer.files[0]) }}
-          className={cn('flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-6 text-center transition-colors', over ? 'border-accent bg-accent-soft' : 'border-line-strong')}
+          className={cn('flex flex-col items-center gap-2 rounded-[var(--radius-card)] border border-dashed px-4 py-6 text-center transition-colors', over ? 'border-accent bg-accent-soft' : 'border-line-strong')}
         >
-          <span className="grid size-10 place-items-center rounded-xl bg-surface-3 text-soft"><FileSpreadsheet className="size-5" /></span>
+          <span className="grid size-10 place-items-center rounded-[var(--radius-card)] bg-surface-3 text-soft"><FileSpreadsheet className="size-5" /></span>
           {preview ? (
-            <div className="text-[13px] text-fg">{preview.fileName} · 共 {preview.rows.length} 行，可导入 <span className="font-semibold text-accent-strong">{preview.valid}</span> 项</div>
-          ) : <div className="text-[13px] text-soft">把 .csv 文件拖到这里，或</div>}
+            <div className="text-[14px] text-fg">{preview.fileName} · 共 {preview.rows.length} 行，可导入 <span className="font-semibold text-accent-strong">{preview.valid}</span> 项</div>
+          ) : <div className="text-[14px] text-soft">把 .csv 文件拖到这里，或</div>}
           <Button size="sm" icon={<FileUp className="size-3.5" />} onClick={() => ref.current?.click()}>{preview ? '换一个文件' : '选择文件'}</Button>
           <input ref={ref} type="file" accept=".csv,text/csv" hidden onChange={(e) => read(e.target.files?.[0])} />
         </div>
 
         {error && (
-          <div role="alert" className="flex items-start gap-2 rounded-xl border border-late/30 bg-late-soft px-3 py-2.5 text-[13px] text-late">
+          <div role="alert" className="flex items-start gap-2 rounded-[var(--radius-card)] border border-late/30 bg-late-soft px-3 py-2.5 text-[14px] text-late">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />{error}
           </div>
         )}
 
         {preview && preview.unknown.length > 0 && (
-          <p className="text-[12px] text-soon">这些列不认识，会被忽略：{preview.unknown.join('、')}</p>
+          <p className="text-[13px] text-soon">这些列不认识，会被忽略：{preview.unknown.join('、')}</p>
         )}
 
         {preview && preview.rows.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-line">
-            <table className="w-full min-w-[520px] text-left text-[12.5px]">
+          <div className="overflow-x-auto rounded-[var(--radius-card)] border border-line">
+            <table className="w-full min-w-[520px] text-left text-[13px]">
               <thead className="bg-surface-2 text-faint">
                 <tr>{shown.map((c) => <th key={c} className="px-3 py-2 font-medium">{c}</th>)}</tr>
               </thead>
@@ -147,13 +147,13 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
                 ))}
               </tbody>
             </table>
-            {preview.rows.length > 8 && <div className="border-t border-line px-3 py-1.5 text-[12px] text-muted">只预览前 8 行</div>}
+            {preview.rows.length > 8 && <div className="border-t border-line px-3 py-1.5 text-[13px] text-muted">只预览前 8 行</div>}
           </div>
         )}
 
-        <details className="group rounded-xl border border-line bg-surface-2/50 px-3 py-2">
-          <summary className="cursor-pointer text-[13px] text-soft select-none">支持的列（第一行为表头，只有 name 必填）</summary>
-          <dl className="mt-2 grid gap-x-4 gap-y-1 text-[12px] sm:grid-cols-2">
+        <details className="group rounded-[var(--radius-card)] border border-line bg-surface-2/50 px-3 py-2">
+          <summary className="cursor-pointer text-[14px] text-soft select-none">支持的列（第一行为表头，只有 name 必填）</summary>
+          <dl className="mt-2 grid gap-x-4 gap-y-1 text-[13px] sm:grid-cols-2">
             {COLUMNS.map((c) => (
               <div key={c.key} className="flex gap-2">
                 <dt className="shrink-0 font-mono text-accent-strong">{c.key}</dt>
@@ -161,7 +161,7 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
               </div>
             ))}
           </dl>
-          <p className="mt-2 text-[12px] text-faint">「导出 CSV」得到的文件可以直接导入（例如迁移到另一个账号）。</p>
+          <p className="mt-2 text-[13px] text-faint">「导出 CSV」得到的文件可以直接导入（例如迁移到另一个账号）。</p>
         </details>
       </div>
     </Dialog>

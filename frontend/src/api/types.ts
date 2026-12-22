@@ -241,6 +241,12 @@ export interface Dashboard {
   base_currency: string
   month_spend: number
   year_spend: number
+  /** 在车车友每月车费合计 */
+  month_income: number
+  /** 车费 - 支出，正数是结余 */
+  month_net: number
+  /** 启用的通知渠道数；0 = 收不到任何提醒 */
+  channels_enabled: number
   active_count: number
   monthly_budget: number | null
   upcoming: Subscription[]
@@ -270,4 +276,35 @@ export interface Health {
   configured: boolean
   version: string
   sync_protocol: number
+}
+
+/** 一次续费，见 backend/app/routers/renewals.py。source=auto 是自动扣款到期后自动顺延的 */
+export interface RenewalLog {
+  id: number
+  subscription_id: number
+  paid_on: string
+  amount: number
+  currency: string
+  prev_due: string | null
+  new_due: string | null
+  source: 'manual' | 'auto'
+  note: string | null
+  created_at: string
+}
+
+export interface Cashflow {
+  base_currency: string
+  monthly_cost: number
+  monthly_income: number
+  monthly_net: number
+  /** 按实际记录汇总，早的在前 */
+  months: { month: string; paid: number; received: number; net: number }[]
+}
+
+export interface OffsiteBackup {
+  enabled: boolean
+  has_password: boolean
+  telegram_ready: boolean
+  last_ok: string | null
+  last_error: string | null
 }

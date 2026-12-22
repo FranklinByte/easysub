@@ -356,6 +356,11 @@ export function cycleProgress(s: Subscription): number | null {
   } catch { return null }
 }
 
+/** 多半要自己手动续费的分类：服务器、域名、电信运营商。这类默认「手动」，忘了续会一直提醒 */
+export function isManualCategory(c: Category | undefined | null) {
+  return !!c && (isVpsCategory(c) || /域名|domain|运营商|carrier/i.test(c.name))
+}
+
 /** 名称里像 VPS / 服务器 的分类 */
 export function isVpsCategory(c: Category | undefined | null) {
   if (!c) return false

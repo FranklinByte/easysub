@@ -88,7 +88,7 @@ export function SecretInput({ id, value, saved, onChange, placeholder }: {
           className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-ctl)] border border-line bg-surface-2/60 px-3"
         >
           <Lock className="size-3.5 shrink-0 text-ok" />
-          <span className="truncate text-[13px] tracking-[0.25em] text-muted select-none" aria-hidden>••••••••</span>
+          <span className="truncate text-[14px] tracking-[0.25em] text-muted select-none" aria-hidden>••••••••</span>
           <Badge tone="ok" className="ml-auto shrink-0">已保存</Badge>
         </div>
         <Button size="sm" onClick={() => { setEditing(true); onChange(''); requestAnimationFrame(() => ref.current?.focus()) }}>更换</Button>
@@ -116,7 +116,7 @@ export function SecretInput({ id, value, saved, onChange, placeholder }: {
         )}
       </div>
       {changed && (
-        <p className={cn('text-[12px]', value === '' && !editing ? 'text-soon' : 'text-muted')}>
+        <p className={cn('text-[13px]', value === '' && !editing ? 'text-soon' : 'text-muted')}>
           {value === ''
             ? editing ? '输入新的值；留空保存会删除原来保存的值' : '已清空，保存后会删除原来保存的值'
             : '保存后会替换原来保存的值'}
@@ -177,14 +177,14 @@ export function UrlListEditor({ label, urls, onChange, placeholder, emptyText, h
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-medium text-soft">{label}</span>
+        <span className="text-[14px] font-medium text-soft">{label}</span>
         <Button size="sm" variant="ghost" icon={<Plus className="size-3.5" />} onClick={() => onChange([...urls, ''])}>添加地址</Button>
       </div>
       {urls.length === 0 ? (
         <button
           type="button"
           onClick={() => onChange([''])}
-          className="rounded-[var(--radius-ctl)] border border-dashed border-line-strong px-3 py-3 text-center text-[13px] text-muted transition-colors hover:border-muted hover:text-soft"
+          className="rounded-[var(--radius-ctl)] border border-dashed border-line-strong px-3 py-3 text-center text-[14px] text-muted transition-colors hover:border-muted hover:text-soft"
         >
           {emptyText}
         </button>
@@ -192,7 +192,7 @@ export function UrlListEditor({ label, urls, onChange, placeholder, emptyText, h
         <div className="flex flex-col gap-2">
           {urls.map((u, i) => (
             <div key={i} className="flex min-w-0 items-center gap-2">
-              <span className="num w-4 shrink-0 text-right text-[12px] text-faint">{i + 1}</span>
+              <span className="num w-4 shrink-0 text-right text-[13px] text-faint">{i + 1}</span>
               <Input
                 id={`${baseId}-${i}`}
                 aria-label={`${label} ${i + 1}`}
@@ -209,7 +209,7 @@ export function UrlListEditor({ label, urls, onChange, placeholder, emptyText, h
           ))}
         </div>
       )}
-      {hint && <p className="text-[12px] text-faint">{hint}</p>}
+      {hint && <p className="text-[13px] text-faint">{hint}</p>}
     </div>
   )
 }
@@ -220,16 +220,16 @@ export function HeaderListEditor({ headers, onChange }: { headers: WebhookHeader
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-medium text-soft">自定义请求头</span>
+        <span className="text-[14px] font-medium text-soft">自定义请求头</span>
         <Button size="sm" variant="ghost" icon={<Plus className="size-3.5" />} onClick={() => onChange([...headers, { key: '', value: '' }])}>添加请求头</Button>
       </div>
       {headers.length === 0 ? (
-        <p className="text-[12px] text-faint">可选。比如需要鉴权时加一个 Authorization。Content-Type 和签名头由系统设置，不能覆盖。</p>
+        <p className="text-[13px] text-faint">可选。比如需要鉴权时加一个 Authorization。Content-Type 和签名头由系统设置，不能覆盖。</p>
       ) : (
         <div className="flex flex-col gap-2">
           {headers.map((h, i) => (
             <div key={i} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] items-center gap-2">
-              <Input aria-label={`请求头 ${i + 1} 名称`} value={h.key} placeholder="Authorization" spellCheck={false} className="font-mono text-[13px]"
+              <Input aria-label={`请求头 ${i + 1} 名称`} value={h.key} placeholder="Authorization" spellCheck={false} className="font-mono text-[14px]"
                 onChange={(e) => set(i, { key: e.target.value })} />
               <RevealInput ariaLabel={`请求头 ${i + 1} 值`} value={h.value} placeholder="值" onChange={(v) => set(i, { value: v })} />
               <Button variant="ghost" size="icon" aria-label={`删除请求头 ${i + 1}`} className="hover:bg-late-soft hover:text-late"
@@ -263,7 +263,7 @@ export function Segmented<T extends string>({ value, onChange, options, ariaLabe
             aria-checked={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              'flex min-w-0 items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors',
+              'flex min-w-0 items-start gap-2.5 rounded-[var(--radius-card)] border px-3 py-2.5 text-left transition-colors',
               on ? 'border-accent/60 bg-accent-soft' : 'border-line bg-surface-2 hover:border-line-strong',
             )}
           >
@@ -271,8 +271,8 @@ export function Segmented<T extends string>({ value, onChange, options, ariaLabe
               {on && <span className="size-2 rounded-full bg-accent" />}
             </span>
             <span className="min-w-0">
-              <span className={cn('block text-[13px] font-medium', on ? 'text-fg' : 'text-soft')}>{o.label}</span>
-              {o.desc && <span className="mt-0.5 block text-[12px] leading-relaxed text-muted">{o.desc}</span>}
+              <span className={cn('block text-[14px] font-medium', on ? 'text-fg' : 'text-soft')}>{o.label}</span>
+              {o.desc && <span className="mt-0.5 block text-[13px] leading-relaxed text-muted">{o.desc}</span>}
             </span>
           </button>
         )
@@ -285,17 +285,17 @@ export function Segmented<T extends string>({ value, onChange, options, ariaLabe
 export function HelpBox({ title, children, defaultOpen = false }: { title: ReactNode; children: ReactNode; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <div className="min-w-0 rounded-xl border border-line bg-surface-2/50">
+    <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface-2/50">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-[13px] font-medium text-soft transition-colors hover:text-fg"
+        className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-[14px] font-medium text-soft transition-colors hover:text-fg"
       >
         <span className="flex items-center gap-2"><Info className="size-4 text-info" />{title}</span>
         <ChevronDown className={cn('size-4 shrink-0 text-faint transition-transform duration-200', open && 'rotate-180')} />
       </button>
-      {open && <div className="min-w-0 border-t border-line px-3.5 py-3 text-[13px] leading-relaxed text-soft">{children}</div>}
+      {open && <div className="min-w-0 border-t border-line px-3.5 py-3 text-[14px] leading-relaxed text-soft">{children}</div>}
     </div>
   )
 }
@@ -306,7 +306,7 @@ export function Steps({ items }: { items: ReactNode[] }) {
     <ol className="flex flex-col gap-2">
       {items.map((s, i) => (
         <li key={i} className="flex gap-2.5">
-          <span className="num mt-px grid size-5 shrink-0 place-items-center rounded-full bg-surface-3 text-[11px] font-medium text-soft">{i + 1}</span>
+          <span className="num mt-px grid size-5 shrink-0 place-items-center rounded-full bg-surface-3 text-[12px] font-medium text-soft">{i + 1}</span>
           <span className="min-w-0 [overflow-wrap:anywhere] [&_b]:font-semibold [&_b]:text-fg">{s}</span>
         </li>
       ))}
@@ -317,7 +317,7 @@ export function Steps({ items }: { items: ReactNode[] }) {
 /** 代码片段（窄屏在自身容器里横向滚动，不撑宽页面） */
 export function CodeBlock({ children }: { children: string }) {
   return (
-    <pre className="my-2 max-w-full overflow-x-auto rounded-lg border border-line bg-bg/60 px-3 py-2.5 font-mono text-[12px] leading-relaxed whitespace-pre text-fg">
+    <pre className="my-2 max-w-full overflow-x-auto rounded-lg border border-line bg-bg/60 px-3 py-2.5 font-mono text-[13px] leading-relaxed whitespace-pre text-fg">
       {children}
     </pre>
   )
@@ -339,7 +339,7 @@ export function Notice({ tone = 'info', title, children, action, className }: {
     info: 'border-info/25 bg-info-soft [&_.ic]:text-info',
   }[tone]
   return (
-    <div className={cn('flex min-w-0 items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-[13px]', cls, className)}>
+    <div className={cn('flex min-w-0 items-start gap-2.5 rounded-[var(--radius-card)] border px-3.5 py-2.5 text-[14px]', cls, className)}>
       <Icon className="ic mt-0.5 size-4 shrink-0" />
       <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
         {title && <div className="font-medium text-fg">{title}</div>}

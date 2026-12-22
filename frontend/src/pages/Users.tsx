@@ -166,13 +166,13 @@ export default function UsersPage() {
         ].map((x) => (
           <div key={x.label} className="px-2 py-3 text-center">
             <div className={cn('num text-[20px] leading-none font-semibold', q.isLoading ? 'text-faint' : x.tone)}>{q.isLoading ? '–' : x.value}</div>
-            <div className="mt-1.5 text-[11px] text-muted">{x.label}</div>
+            <div className="mt-1.5 text-[12px] text-muted">{x.label}</div>
           </div>
         ))}
       </Card>
 
       <div className="hidden gap-4 sm:grid sm:grid-cols-2 xl:grid-cols-4">
-        {q.isLoading ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[118px] rounded-2xl" />) : (
+        {q.isLoading ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[118px] rounded-[var(--radius-card)]" />) : (
           <>
             <StatCard label="全部用户" value={stats.total} hint={`${stats.total - stats.disabled} 个可正常登录`} icon={<UsersIcon />} />
             <StatCard label="管理员" value={stats.admins} hint={stats.admins <= 1 ? '至少保留一个' : '可管理全站'} icon={<Crown />} tone="info" />
@@ -183,7 +183,7 @@ export default function UsersPage() {
       </div>
 
       {q.isError && (
-        <Card className="mt-6 p-5 text-[13px] text-late">{errText(q.error, '用户列表加载失败')}</Card>
+        <Card className="mt-6 p-5 text-[14px] text-late">{errText(q.error, '用户列表加载失败')}</Card>
       )}
 
       {/* 待审核：服务器开启了注册审核，新用户要管理员通过后才能登录 */}
@@ -195,7 +195,7 @@ export default function UsersPage() {
           />
           <div className="space-y-2 px-3 pb-3 sm:px-4 sm:pb-4">
             {stats.pending.map((u) => (
-              <div key={u.id} className="flex flex-col gap-3 rounded-xl border border-soon/20 bg-soon-soft/50 p-3 sm:flex-row sm:items-center">
+              <div key={u.id} className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-soon/20 bg-soon-soft/50 p-3 sm:flex-row sm:items-center">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <Avatar name={u.username} tone="soon" />
                   <div className="min-w-0">
@@ -203,7 +203,7 @@ export default function UsersPage() {
                       <span className="truncate text-sm font-medium text-fg">{u.username}</span>
                       {!u.email_verified && <Badge tone="late"><MailWarning className="size-3" />邮箱未验证</Badge>}
                     </div>
-                    <div className="truncate text-[12px] text-muted">{u.email} · {dateTime(u.created_at)} 注册</div>
+                    <div className="truncate text-[13px] text-muted">{u.email} · {dateTime(u.created_at)} 注册</div>
                   </div>
                 </div>
                 <div className="flex shrink-0 gap-2 self-end sm:self-auto">
@@ -244,9 +244,9 @@ export default function UsersPage() {
           <>
             {/* 桌面：表格 */}
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full text-[13px]">
+              <table className="w-full text-[14px]">
                 <thead>
-                  <tr className="border-y border-line bg-surface-2/40 text-left text-[12px] text-faint">
+                  <tr className="border-y border-line bg-surface-2/40 text-left text-[13px] text-faint">
                     <th className="py-2 pr-3 pl-5 font-medium">用户</th>
                     <th className="px-3 py-2 font-medium">身份</th>
                     <th className="px-3 py-2 font-medium">状态</th>
@@ -266,7 +266,7 @@ export default function UsersPage() {
                               <span className="truncate font-medium text-fg">{u.username}</span>
                               {u.id === me?.id && <Badge tone="info">你</Badge>}
                             </div>
-                            <div className="flex min-w-0 items-center gap-1 text-[12px] text-muted">
+                            <div className="flex min-w-0 items-center gap-1 text-[13px] text-muted">
                               <span className="truncate">{u.email}</span>
                               {!u.email_verified && <Tip content="邮箱未验证"><MailWarning className="size-3.5 shrink-0 text-late" aria-label="邮箱未验证" /></Tip>}
                             </div>
@@ -289,7 +289,7 @@ export default function UsersPage() {
             {/* 手机：卡片 */}
             <div className="space-y-2 px-3 pb-3 md:hidden">
               {shown.map((u) => (
-                <div key={u.id} className={cn('rounded-xl border border-line bg-surface-2/40 p-3', !u.is_active && 'opacity-75')}>
+                <div key={u.id} className={cn('rounded-[var(--radius-card)] border border-line bg-surface-2/40 p-3', !u.is_active && 'opacity-75')}>
                   <div className="flex items-start gap-3">
                     <Avatar name={u.username} tone={u.is_admin ? 'accent' : 'default'} />
                     <div className="min-w-0 flex-1">
@@ -297,7 +297,7 @@ export default function UsersPage() {
                         <span className="truncate text-sm font-medium text-fg">{u.username}</span>
                         {u.id === me?.id && <Badge tone="info">你</Badge>}
                       </div>
-                      <div className="truncate text-[12px] text-muted">{u.email}</div>
+                      <div className="truncate text-[13px] text-muted">{u.email}</div>
                     </div>
                     <Menu trigger={<Button variant="ghost" size="icon-sm" aria-label={`管理 ${u.username}`} disabled={busyId === u.id}><MoreHorizontal className="size-4" /></Button>} items={menuFor(u)} />
                   </div>
@@ -305,7 +305,7 @@ export default function UsersPage() {
                     {u.is_admin && <Badge tone="accent"><Crown className="size-3" />管理员</Badge>}
                     <StatusBadge u={u} />
                     {!u.email_verified && <Badge tone="late"><MailWarning className="size-3" />未验证</Badge>}
-                    <span className="num ml-auto text-[12px] text-faint">{u.subscription_count} 个订阅 · {shortDate(ymd(u.created_at))}</span>
+                    <span className="num ml-auto text-[13px] text-faint">{u.subscription_count} 个订阅 · {shortDate(ymd(u.created_at))}</span>
                   </div>
                 </div>
               ))}
@@ -328,5 +328,5 @@ function StatusBadge({ u }: { u: AdminUser }) {
 
 function Avatar({ name, tone = 'default' }: { name: string; tone?: 'default' | 'accent' | 'soon' }) {
   const cls = { default: 'bg-surface-3 text-soft', accent: 'bg-accent-soft text-accent-strong', soon: 'bg-soon-soft text-soon' }[tone]
-  return <div className={cn('grid size-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold', cls)}>{name.charAt(0).toUpperCase()}</div>
+  return <div className={cn('grid size-9 shrink-0 place-items-center rounded-full text-[14px] font-semibold', cls)}>{name.charAt(0).toUpperCase()}</div>
 }
