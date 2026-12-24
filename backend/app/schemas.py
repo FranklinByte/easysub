@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field
 
-from app import nodeseek
+from app import contact_links
 
 # 本 fork：保号卡
 KeepAction = Literal["topup", "sms", "call", "data", "spend", "other"]
@@ -326,7 +326,7 @@ class AdminUserUpdate(BaseModel):
 
 
 # ---------- 车友 / 收款记录（本 fork 新增） ----------
-Contact = Annotated[str | None, BeforeValidator(nodeseek.normalize)]
+Contact = Annotated[str | None, BeforeValidator(contact_links.normalize)]
 
 
 class ShareMemberIn(BaseModel):

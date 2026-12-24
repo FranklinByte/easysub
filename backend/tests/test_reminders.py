@@ -33,12 +33,15 @@ class StageTests(unittest.TestCase):
     def test_plain_keeps_underscores_in_names(self):
         self.assertEqual(reminders.plain("*今天* 收 " + reminders.esc("@some_name *x*")), "今天 收 @some_name *x*")
 
-    def test_nodeseek_contact_becomes_message_link(self):
+    def test_contact_becomes_message_links(self):
         url = "https://www.nodeseek.com/notification#/message?mode=talk&to=12345"
         text = reminders.contact_md("a_b@example.com · NodeSeek 12345 · TG @x_y [1](z)")
-        self.assertEqual(text, f"a\\_b@example.com · [NodeSeek 12345]({url}) · TG @x\\_y \\[1](z)")
+        self.assertEqual(text, f"a\\_b@example.com · [NodeSeek 12345]({url}) · TG @x\\_y \\[1](z)")  # @x_y 太短，不是 TG 用户名
         self.assertEqual(reminders.plain(text), f"a_b@example.com · NodeSeek 12345 {url} · TG @x_y [1](z)")
         self.assertEqual(reminders.contact_md("NodeSeek 12345678901"), "NodeSeek 12345678901")
+        tg = reminders.contact_md("a@example.com，TG @some_one")
+        self.assertEqual(tg, "a@example.com，[TG @some_one](https://t.me/some_one)")
+        self.assertEqual(reminders.plain(tg), "a@example.com，TG @some_one https://t.me/some_one")
 
 
 class DailyReminderTests(unittest.TestCase):

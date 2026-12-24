@@ -116,7 +116,7 @@ function CollectRow({ o, today, base, onPay }: { o: Occurrence; today: string; b
           <span className="truncate">{s.name}</span>
           <span className="hidden shrink-0 sm:inline">· {cycleLabel(m.cycle, m.cycle_count)}</span>
         </div>
-        <MemberContact contact={m.contact} className="mt-0.5 truncate text-[13px] text-faint" />
+        <MemberContact contact={m.contact} className="mt-0.5 text-[13px] break-words text-faint" />
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <div className="num text-right text-sm font-medium text-fg">

@@ -3,7 +3,7 @@
 import type { Cycle, ShareMember, ShareMemberInput, SharePayment, Subscription } from '@/api/types'
 import { addCycle, daysInMonth, diffDays, initialAnchor, parseYMD, todayYMD } from '@/lib/billing'
 import { SOON_DAYS, monthlyAmount, type SubStatus } from '@/lib/format'
-import { normalizeContact } from '@/lib/nodeseek'
+import { normalizeContact } from '@/lib/contact'
 
 // ---------- 车友状态 ----------
 /** late 逾期未收 / soon 7 天内到期 / ok 正常 / off 已下车 / none 没填缴费日 / vacant 空位（还没人上车） */

@@ -1,7 +1,9 @@
-// 车友的名字和联系方式：有 NodeSeek 编号时，名字进主页，编号打开私信
+// 车友的名字和联系方式：NodeSeek 编号、TG 用户名点了打开私信；有 NodeSeek 编号时，名字进主页
 import type { ShareMember } from '@/api/types'
 import { cn } from '@/lib/cn'
-import { contactParts, nodeseekId, nodeseekMessageUrl, nodeseekSpaceUrl } from '@/lib/nodeseek'
+import { contactParts, messageTargets, nodeseekId, nodeseekSpaceUrl, type MessageTarget } from '@/lib/contact'
+
+const LINK = 'text-accent-strong underline-offset-2 hover:underline'
 
 export function MemberName({ m, className }: { m: Pick<ShareMember, 'name' | 'contact'>; className?: string }) {
   const uid = nodeseekId(m.contact)
@@ -13,16 +15,24 @@ export function MemberContact({ contact, className }: { contact: string | null; 
   if (!contact) return null
   return (
     <div className={className}>
-      {contactParts(contact).map((p, i) => (p.uid
-        ? <a key={i} href={nodeseekMessageUrl(p.uid)} target="_blank" rel="noreferrer" title="打开 NodeSeek 私信" className="text-accent-strong underline-offset-2 hover:underline">{p.text}</a>
+      {contactParts(contact).map((p, i) => (p.target
+        ? <a key={i} href={p.target.url} target="_blank" rel="noreferrer" title={`打开 ${p.target.site} 私信`} className={LINK}>{p.text}</a>
         : <span key={i}>{p.text}</span>))}
     </div>
   )
 }
 
-/** 只有「私信」两个字的链接，用在不显示联系方式的地方 */
-export function MessageLink({ m, className }: { m: Pick<ShareMember, 'name' | 'contact'>; className?: string }) {
-  const uid = nodeseekId(m.contact)
-  if (!uid) return null
-  return <a href={nodeseekMessageUrl(uid)} target="_blank" rel="noreferrer" aria-label={`在 NodeSeek 私信 ${m.name}`} className={cn('text-accent-strong underline-offset-2 hover:underline', className)}>私信</a>
+const SHORT: Record<MessageTarget['site'], string> = { NodeSeek: 'NodeSeek', Telegram: 'TG' }
+
+/** 只写「私信」的链接，用在不显示联系方式的地方；有两个账号时注明是哪个 */
+export function MessageLinks({ m, className }: { m: Pick<ShareMember, 'name' | 'contact'>; className?: string }) {
+  const targets = messageTargets(m.contact)
+  if (!targets.length) return null
+  return (
+    <span className={cn('inline-flex gap-x-2 whitespace-nowrap', className)}>
+      {targets.map((t) => (
+        <a key={t.url} href={t.url} target="_blank" rel="noreferrer" aria-label={`在 ${t.site} 私信 ${m.name}`} className={LINK}>{targets.length > 1 && `${SHORT[t.site]} `}私信</a>
+      ))}
+    </span>
+  )
 }

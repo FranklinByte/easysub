@@ -236,7 +236,7 @@ function MemberRow({ m, sub, base, today, h }: { m: ShareMember; sub: Subscripti
               <MemberName m={m} className={cn('truncate text-sm font-medium', off ? 'text-muted' : 'text-fg')} />
               {m.notes && <Tip content={<span className="whitespace-pre-wrap">{m.notes}</span>}><span className="shrink-0 cursor-default rounded border border-line px-1 text-[11.5px] leading-4 text-faint">备注</span></Tip>}
             </div>
-            <MemberContact contact={m.contact} className="truncate text-[13px] text-muted" />
+            <MemberContact contact={m.contact} className="text-[13px] break-words text-muted" />
             <div className="num truncate text-[12.5px] text-faint xl:hidden">{paid}{last && ` · ${last}`}</div>
           </div>
         </div>

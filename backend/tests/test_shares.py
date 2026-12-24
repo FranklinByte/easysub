@@ -66,7 +66,7 @@ class ShareTests(unittest.TestCase):
         today = self.client.post(f"/api/members/{m['id']}/pay", json={"mode": "today"}).json()
         self.assertGreater(today["next_due_date"], date.today().isoformat())
 
-    def test_nodeseek_link_is_stored_as_number(self):
+    def test_pasted_contact_links_are_stored_as_text(self):
         url = f"/api/subscriptions/{self.make_sub()['id']}/members"
         talk = "https://www.nodeseek.com/notification#/message?mode=talk&to=12345"
         long = "someone_with_a_long_address@example.com · QQ 100200300 · " + talk  # 换成编号后才量长度
@@ -76,6 +76,10 @@ class ShareTests(unittest.TestCase):
         self.assertEqual(put("https://www.nodeseek.com/space/678#/general").json()["contact"], "NodeSeek 678")
         self.assertEqual(put("nodeseek.com/space/678，微信 b").json()["contact"], "NodeSeek 678，微信 b")
         self.assertEqual(put("https://www.nodeseek.com/post-1-1").json()["contact"], "https://www.nodeseek.com/post-1-1")
+        self.assertEqual(put("QQ 1 · https://t.me/some_one?start=x").json()["contact"], "QQ 1 · TG @some_one")
+        self.assertEqual(put("TG：t.me/some_one").json()["contact"], "TG @some_one")
+        for other in ("https://t.me/+AbCdEfGh", "https://t.me/joinchat/AbCdE", "https://chat.me/some_one"):
+            self.assertEqual(put(other).json()["contact"], other)
         self.assertIsNone(put(None).json()["contact"])
         self.assertEqual(put("x" * 129).status_code, 422)
 

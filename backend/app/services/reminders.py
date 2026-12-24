@@ -15,7 +15,7 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
 
-from app import database, nodeseek
+from app import contact_links, database
 from app.billing import add_cycle
 from app.config import settings
 from app.countries import country_name
@@ -92,8 +92,8 @@ def plain(markdown: str) -> str:
 
 
 def contact_md(contact: str) -> str:
-    """联系方式；NodeSeek 编号变成私信链接。"""
-    return "".join(f"[{text}]({nodeseek.message_url(uid)})" if uid else esc(text) for text, uid in nodeseek.split(contact))
+    """联系方式；NodeSeek 编号、TG 用户名变成私信链接。方括号里的文字不用转义（旧版 Markdown 不支持在链接里转义）。"""
+    return "".join(f"[{text}]({url})" if url else esc(text) for text, url in contact_links.split(contact))
 
 
 def money(amount: float, currency: str) -> str:
