@@ -56,10 +56,10 @@ def test_notify(payload: NotifyTestIn, user: User = Depends(get_current_user)):
     subject = "省心订阅 EasySub · 测试通知"
     text = (
         "✅ *连接成功！*\n\n这是一条来自 *省心订阅 EasySub* 的测试通知。\n"
-        "之后订阅快到期时，我会通过该渠道带上完整信息提前提醒你 🎉"
+        "之后每天有要付、要收、要保号的，会合成一条发到这里。"
     )
     try:
-        notify.send_one(payload.channel, conf, subject, text)
+        notify.send_one(payload.channel, conf, subject, text, telegram_bot.TEST_KEYBOARD if payload.channel == "telegram" else None)
     except Exception as e:  # noqa: BLE001
         e = outbound.error_summary(e)
         activity.log("notify.test", f"{payload.channel} 测试发送失败：{e}", user=user, level="error")

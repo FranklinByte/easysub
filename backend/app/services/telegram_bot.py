@@ -65,6 +65,9 @@ def keyboard(items: list[reminders.Item]) -> list[list[dict]]:
     return rows[:MAX_BUTTONS]
 
 
+TEST_KEYBOARD = [[_btn("点一下，试试按钮", "test")]]
+
+
 # --------------------------------------------------------------------------- #
 # 点了按钮
 # --------------------------------------------------------------------------- #
@@ -153,6 +156,8 @@ def press(db, user: User, data: str) -> tuple[str, dict[str, dict | None]]:
                 swaps[key] = _mark_member(db, user, m.id, due)[1]
                 total += 1
             return (f"已记下：{sub.name} {total} 人的车费都收到了" if total else "这期已经都收过了"), swaps
+        elif kind == "test":
+            text, button = "按钮能用。以后提醒里点一下，就会直接记下来", _btn("✓ 按钮能用", "done")
         else:
             return "这条已经处理过了", {}
         return text, {data: button}

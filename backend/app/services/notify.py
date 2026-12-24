@@ -568,7 +568,7 @@ _SENDERS = {
 }
 
 
-def send_one(channel: str, conf: dict, subject: str, text: str) -> None:
+def send_one(channel: str, conf: dict, subject: str, text: str, buttons: list | None = None) -> None:
     """按单个渠道配置发送（供测试按钮使用）。失败抛异常。"""
     outbound.validate_config(channel, conf)
     fn = _SENDERS.get(channel)
@@ -576,7 +576,10 @@ def send_one(channel: str, conf: dict, subject: str, text: str) -> None:
         raise RuntimeError(f"未知渠道：{channel}")
     # 非 Telegram 渠道用纯文本
     body = text if channel == "telegram" else _strip_md(text)
-    fn(conf, subject, body)
+    if channel == "telegram" and buttons:
+        _send_telegram(conf, subject, body, buttons)
+    else:
+        fn(conf, subject, body)
 
 
 def in_quiet_hours(user) -> bool:

@@ -116,6 +116,13 @@ class BotTests(unittest.TestCase):
             notify.apply_config(db.get(User, 1), {"telegram": {"enabled": True, "bot_token": TOKEN, "chat_id": "-100", "admin_id": "77"}}); db.commit()
         self.assertIn("已记下", self.press(pay, -100, 77))
 
+    def test_test_message_has_a_working_button(self):
+        with patch.object(telegram, "call") as call, patch.object(notify.outbound, "validate_config"):
+            self.assertEqual(self.client.post("/api/notifications/test", json={"channel": "telegram"}).status_code, 200)
+        self.rows = call.call_args.args[2]["reply_markup"]["inline_keyboard"]
+        self.assertIn("按钮能用", self.press("test"))
+        self.assertEqual(self.labels(), ["✓ 按钮能用"])
+
     def test_garbage_does_not_break_anything(self):
         for data in ("", "pay", "pay:x:y", "undo:z:1", "done", "all:1", "got:999:20270101", "pay:1:20261340"):
             self.assertTrue(self.press(data))
