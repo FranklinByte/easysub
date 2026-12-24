@@ -1,7 +1,9 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field
+
+from app import nodeseek
 
 # 本 fork：保号卡
 KeepAction = Literal["topup", "sms", "call", "data", "spend", "other"]
@@ -324,9 +326,12 @@ class AdminUserUpdate(BaseModel):
 
 
 # ---------- 车友 / 收款记录（本 fork 新增） ----------
+Contact = Annotated[str | None, BeforeValidator(nodeseek.normalize)]
+
+
 class ShareMemberIn(BaseModel):
     name: str = Field(min_length=1, max_length=64)
-    contact: str | None = Field(default=None, max_length=128)
+    contact: Contact = Field(default=None, max_length=128)
     amount: float = Field(default=0.0, ge=0)
     currency: str | None = Field(default=None, max_length=8)   # 为空时用母号的货币
     cycle: str = "month"                                      # day | week | month | year
@@ -342,7 +347,7 @@ class ShareMemberIn(BaseModel):
 
 class ShareMemberUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=64)
-    contact: str | None = Field(default=None, max_length=128)
+    contact: Contact = Field(default=None, max_length=128)
     amount: float | None = Field(default=None, ge=0)
     currency: str | None = Field(default=None, max_length=8)
     cycle: str | None = None

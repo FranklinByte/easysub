@@ -9,6 +9,7 @@ import { daysFromToday } from '@/lib/billing'
 import { cn } from '@/lib/cn'
 import { SOON_DAYS, cycleLabel, daysText, displayName, money, shortDate, weekdayName } from '@/lib/format'
 import { memberStatus } from '@/pages/carpool/model'
+import { MemberContact, MemberName } from '@/pages/carpool/MemberLinks'
 import { MemberAvatar } from '@/pages/carpool/parts'
 import { PayDialog, type PayTarget } from '@/pages/carpool/PayDialog'
 import { CollectMark, dotTone } from './MonthGrid'
@@ -107,7 +108,7 @@ function CollectRow({ o, today, base, onPay }: { o: Occurrence; today: string; b
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate text-sm font-medium text-fg">{m.name}</span>
+          <MemberName m={m} className="truncate text-sm font-medium text-fg" />
           <span className="shrink-0 text-[13px] text-ok">收车费</span>
         </div>
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
@@ -115,7 +116,7 @@ function CollectRow({ o, today, base, onPay }: { o: Occurrence; today: string; b
           <span className="truncate">{s.name}</span>
           <span className="hidden shrink-0 sm:inline">· {cycleLabel(m.cycle, m.cycle_count)}</span>
         </div>
-        {m.contact && <div className="mt-0.5 truncate text-[13px] text-faint">{m.contact}</div>}
+        <MemberContact contact={m.contact} className="mt-0.5 truncate text-[13px] text-faint" />
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <div className="num text-right text-sm font-medium text-fg">

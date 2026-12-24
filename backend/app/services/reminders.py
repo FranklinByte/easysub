@@ -15,7 +15,7 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
 
-from app import database
+from app import database, nodeseek
 from app.billing import add_cycle
 from app.config import settings
 from app.countries import country_name
@@ -86,8 +86,14 @@ def esc(text) -> str:
 
 
 def plain(markdown: str) -> str:
-    """给不支持 Markdown 的渠道：去掉加粗标记，再还原转义，@some_name 这类名字里的下划线不能丢。"""
+    """给不支持 Markdown 的渠道：链接写成「文字 网址」，去掉加粗标记，再还原转义，@some_name 这类名字里的下划线不能丢。"""
+    markdown = re.sub(r"(?<!\\)\[([^\]]*)\]\((https?://[^)\s]+)\)", r"\1 \2", markdown)
     return re.sub(r"\\([_*`\[])", r"\1", re.sub(r"(?<!\\)\*", "", markdown))
+
+
+def contact_md(contact: str) -> str:
+    """联系方式；NodeSeek 编号变成私信链接。"""
+    return "".join(f"[{text}]({nodeseek.message_url(uid)})" if uid else esc(text) for text, uid in nodeseek.split(contact))
 
 
 def money(amount: float, currency: str) -> str:
@@ -246,7 +252,7 @@ def compose(items: list[Item], today: date) -> tuple[str, str]:
                     by_cur[i.member.currency] = by_cur.get(i.member.currency, 0) + i.member.amount
                 total = "，共 " + " + ".join(money(v, c) for c, v in by_cur.items()) if len(bucket) > 1 else ""
                 text = f"收 {esc(first.sub.name)} 车费：{people}{total}"
-                contacts = [f"{esc(i.member.name)}：{esc(i.member.contact)}" for i in bucket if i.member.contact and i.days_left <= 0]
+                contacts = [f"{esc(i.member.name)}：{contact_md(i.member.contact)}" for i in bucket if i.member.contact and i.days_left <= 0]
                 details = contacts
             else:
                 text, details = first.text, first.details

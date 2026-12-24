@@ -14,6 +14,7 @@ import { SwitchRow } from '@/components/ui/Switch'
 import { todayYMD } from '@/lib/billing'
 import { cycleLabel, cycleSuffix, daysText, money, monthlyAmount, shortDate } from '@/lib/format'
 import { useInvalidateMembers } from './hooks'
+import { normalizeContact } from '@/lib/nodeseek'
 import {
   blankMemberForm, memberFormFrom, memberPayload, remindHint, round2, validateMemberForm, type MemberForm, type MemberFormErrors,
 } from './model'
@@ -130,8 +131,8 @@ export function MemberDialog({ target, onClose, onSaved }: {
             <Input id="mf-name" value={f.name} autoFocus={!isEdit || filling} autoComplete="off" maxLength={64} invalid={!!errors.name}
               onChange={(e) => update({ name: e.target.value })} placeholder={f.vacant ? '空位' : '如 老张、小美'} />
           </Field>
-          <Field label="联系方式" htmlFor="mf-contact" error={errors.contact} hint="方便催缴时找人，只有你能看到">
-            <Input id="mf-contact" value={f.contact} autoComplete="off" maxLength={128} onChange={(e) => update({ contact: e.target.value })} placeholder="如 微信 zhang_88" />
+          <Field label="联系方式" htmlFor="mf-contact" error={errors.contact} hint="只有你能看到。写「NodeSeek 编号」或粘贴对方的对话、主页网址，会变成可点的私信链接">
+            <Input id="mf-contact" value={f.contact} autoComplete="off" maxLength={200} onChange={(e) => update({ contact: e.target.value })} onBlur={() => { const c = normalizeContact(f.contact); if (c !== f.contact) update({ contact: c }) }} placeholder="如 微信 zhang_88 · NodeSeek 12345" />
           </Field>
         </div>
 

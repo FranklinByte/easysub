@@ -51,7 +51,8 @@ def send_message(
 ) -> dict:
     if not token:
         raise RuntimeError("未配置 Bot Token")
-    payload = {"chat_id": chat_id, "text": text, "parse_mode": parse_mode}
+    # 不要链接预览：提醒里的私信链接会带出一大块没用的卡片
+    payload = {"chat_id": chat_id, "text": text, "parse_mode": parse_mode, "disable_web_page_preview": True}
     if buttons:
         payload["reply_markup"] = {"inline_keyboard": buttons}
     return call(token, "sendMessage", payload, api_base, proxy)
