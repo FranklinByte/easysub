@@ -126,8 +126,8 @@ export default function LoginPage() {
           ].map(([d, m, k, t, v], i) => (
             <div key={i} className="grid grid-cols-[84px_26px_1fr_auto] items-center gap-x-4">
               <div className="py-4 text-right"><div className="num text-[56px] leading-[0.9] font-semibold">{d}</div><div className="text-[14px] text-muted">{m}</div></div>
-              <div className="relative self-stretch"><span className="absolute inset-y-0 left-1/2 w-[4px] -translate-x-1/2 bg-white/45" /><span className={`absolute top-1/2 left-1/2 size-[22px] -translate-1/2 rounded-full border-[5px] border-white ${i === 0 ? 'bg-now' : 'bg-sign'}`} /></div>
-              <div className="flex items-center gap-3 text-[19px] font-semibold"><span className="grid size-8 place-items-center rounded-full bg-white text-[15px] font-bold text-on-accent">{k}</span>{t}</div>
+              <div className="relative self-stretch"><span className="absolute inset-y-0 left-1/2 w-[4px] -translate-x-1/2 bg-white/45" /><span className={`absolute top-1/2 left-1/2 size-[22px] -translate-1/2 rounded-full border-[5px] border-fg ${i === 0 ? 'bg-now' : 'bg-sign'}`} /></div>
+              <div className="flex items-center gap-3 text-[19px] font-semibold"><span className="grid size-8 place-items-center rounded-full bg-accent text-[15px] font-bold text-on-accent">{k}</span>{t}</div>
               <div className="num text-[24px] font-semibold">{v}</div>
             </div>
           ))}

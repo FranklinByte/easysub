@@ -1,7 +1,7 @@
-// 外观：跟随系统 / 浅色 / 深色。选择存在本机，<html data-theme> 永远是解析后的 light 或 dark。
+// 外观：默认深色（用户习惯护眼的暗色），也可以手动选浅色或跟随系统。选择存在本机，<html data-theme> 永远是解析后的 light 或 dark。
 import { useSyncExternalStore } from 'react'
 
-export type ThemePref = 'system' | 'light' | 'dark'
+export type ThemePref = 'dark' | 'light' | 'system'
 const KEY = 'easysub.theme'
 const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null
 const listeners = new Set<() => void>()
@@ -9,8 +9,8 @@ const listeners = new Set<() => void>()
 export function themePref(): ThemePref {
   try {
     const v = localStorage.getItem(KEY)
-    return v === 'light' || v === 'dark' ? v : 'system'
-  } catch { return 'system' }
+    return v === 'light' || v === 'system' ? v : 'dark'
+  } catch { return 'dark' }
 }
 
 export function resolvedTheme(): 'light' | 'dark' {
@@ -26,7 +26,7 @@ function apply() {
 }
 
 export function setThemePref(p: ThemePref) {
-  try { if (p === 'system') localStorage.removeItem(KEY); else localStorage.setItem(KEY, p) } catch { /* 隐私模式下只在本次生效 */ }
+  try { if (p === 'dark') localStorage.removeItem(KEY); else localStorage.setItem(KEY, p) } catch { /* 隐私模式下只在本次生效 */ }
   apply()
 }
 

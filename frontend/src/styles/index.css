@@ -75,8 +75,8 @@
   --color-line: #33383f;
   --color-line-strong: #4d545e;
 
-  --color-fg: #f2f3f4;
-  --color-soft: #cfd2d7;
+  --color-fg: #e4e6e9;
+  --color-soft: #c6cad0;
   --color-muted: #a5abb4;
   --color-faint: #8b929d;
 
@@ -85,6 +85,7 @@
   --color-accent-soft: rgb(96 124 255 / 0.18);
 
   --color-sign: #1b2f8f;
+  --color-now: #e9bf3a;
 
   --color-ok: #5fd39b;
   --color-ok-soft: rgb(95 211 155 / 0.14);
@@ -153,6 +154,13 @@
     --color-info: #ffffff;
     background: var(--color-sign);
     color: var(--color-fg);
+  }
+  /* 深色下站牌里不用纯白，免得晚上刺眼 */
+  [data-theme="dark"] .sign {
+    --color-fg: #eceffa;
+    --color-accent: #d5ddfb;
+    --color-accent-strong: #d5ddfb;
+    --color-on-accent: #16277a;
   }
   /* 从内容区里撑满整屏宽，内容仍和下面对齐 */
   .bleed {
