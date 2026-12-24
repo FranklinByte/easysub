@@ -301,6 +301,12 @@ export interface Cashflow {
   months: { month: string; paid: number; received: number; net: number }[]
 }
 
+export interface Rates {
+  base: string
+  updated_at: string | null
+  rates: Record<string, number>
+}
+
 export interface ProjectTotals { cost: number; income: number; net: number }
 export interface ProjectCost { id: number; name: string; monthly: number }
 

@@ -3,7 +3,7 @@ import { Coins, Plus, RefreshCw, Search, Sparkles, Trash2, TrendingUp } from 'lu
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
-import { qk, useCurrencies, useInvalidateSubscriptionData, useSubscriptions } from '@/api/hooks'
+import { qk, useCurrencies, useInvalidateSubscriptionData, useRates, useSubscriptions } from '@/api/hooks'
 import type { Currency } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
 import { Button } from '@/components/ui/Button'
@@ -19,14 +19,8 @@ interface RateTable {
   updated_at: string | null
   items: { code: string; name: string; symbol: string; per_unit_in_base: number }[]
 }
-interface Rates {
-  base: string
-  updated_at: string | null
-  rates: Record<string, number>
-}
 
 const RATE_TABLE_KEY = ['currencies', 'rate-table']
-const RATES_KEY = ['currencies', 'rates']
 
 function fmtRate(v: number) {
   if (!Number.isFinite(v)) return '—'
@@ -53,7 +47,7 @@ function RatesPanel() {
   const [kw, setKw] = useState('')
   const autoTried = useRef(false)
 
-  // 和旧版一样：打开页面时如果汇率超过 12 小时没更新，后台自动联网刷新一次
+  // 和旧版一样：打开页面时如果当天的汇率已经发布、本地还是旧的，后台自动联网刷新一次
   useEffect(() => {
     if (autoTried.current) return
     autoTried.current = true
@@ -97,8 +91,8 @@ function RatesPanel() {
       desc={
         <>
           1 单位外币折合多少 <b className="font-medium text-soft">{base}</b>（你的基准货币）
-          {table.data?.updated_at && <> · 更新于 {dateTime(table.data.updated_at)}</>}
-          <span className="hidden sm:inline"> · 服务器每天 4:00 自动更新</span>
+          {table.data?.updated_at && <> · {dateTime(table.data.updated_at)} 发布</>}
+          <span className="hidden sm:inline"> · 每天早上 8:40 自动更新</span>
         </>
       }
       action={<Button icon={<RefreshCw className={cn('size-4', refreshing && 'animate-spin')} />} disabled={refreshing} onClick={refresh}>立即更新</Button>}
@@ -223,7 +217,7 @@ function CustomCurrenciesPanel() {
 function CreateCurrencyDialog({ open, onClose, existing }: { open: boolean; onClose: () => void; existing: string[] }) {
   const qc = useQueryClient()
   const invalidateSubs = useInvalidateSubscriptionData()
-  const rates = useQuery({ queryKey: RATES_KEY, queryFn: () => api.get<Rates>('/api/currencies/rates'), enabled: open })
+  const rates = useRates(open)
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
   const [symbol, setSymbol] = useState('')

@@ -15,6 +15,7 @@ import { parseYMD, todayYMD } from '@/lib/billing'
 import { cn } from '@/lib/cn'
 import { daysText, displayName, money, shortDate, weekdayName } from '@/lib/format'
 import { buildFleets } from '@/pages/carpool/model'
+import { RateNote } from '@/components/RateNote'
 import { PayDialog, type PayTarget } from '@/pages/carpool/PayDialog'
 import { Seats } from '@/pages/carpool/Seats'
 import { KeepDialog } from '@/pages/sims/KeepDialog'
@@ -239,6 +240,7 @@ function MonthBalance({ cost, income, net, budget, base }: { cost: number; incom
             ))}
           </dl>
         )}
+        <RateNote className="mt-3 block text-[13px] text-muted" />
         {budget ? (
           <p className={cn('mt-3 text-[14px]', out > budget ? 'font-medium text-late' : 'text-muted')}>
             {out > budget ? `超出预算 ${money(out - budget, base)}` : `预算 ${money(budget, base)}，还有 ${money(budget - out, base)}`}

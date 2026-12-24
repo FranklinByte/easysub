@@ -94,6 +94,15 @@ export function dateTime(iso: string | null | undefined) {
   return d.toLocaleString('zh-CN', { hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
+/** 后端的 UTC 时间 → 本地日期 YYYY-MM-DD */
+export function localDay(iso: string | null | undefined): string | null {
+  if (!iso) return null
+  const d = new Date(iso.endsWith('Z') || /[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`)
+  if (Number.isNaN(d.getTime())) return null
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
 /** 系统预置的分类/付款方式名是「流媒体 / Streaming」这种双语格式，界面只显示中文部分 */
 export function displayName(name: string | null | undefined) {
   if (!name) return ''

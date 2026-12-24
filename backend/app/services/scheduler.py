@@ -64,7 +64,8 @@ def start_scheduler() -> None:
     _scheduler = BackgroundScheduler(timezone=settings.tz, job_defaults={"coalesce": True, "max_instances": 1, "misfire_grace_time": 3600})
     _scheduler.add_job(tick, "interval", minutes=5, id="tick", replace_existing=True,
                        next_run_time=datetime.now(_scheduler.timezone) + timedelta(seconds=20))
-    _scheduler.add_job(_refresh_rates_job, CronTrigger(hour=4, minute=0, timezone=settings.tz), id="daily_rate_refresh", replace_existing=True)
+    # 汇率接口在 UTC 0 点多发布当天的汇率；0:40 去拿，北京时间就是 8:40，赶在 9 点的提醒前
+    _scheduler.add_job(_refresh_rates_job, CronTrigger(hour=0, minute=40, timezone="UTC"), id="daily_rate_refresh", replace_existing=True)
     _scheduler.start()
 
 

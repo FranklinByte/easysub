@@ -4,6 +4,7 @@
     GET https://open.er-api.com/v6/latest/USD
 返回 { "rates": { "CNY": 7.2, "EUR": 0.93, ... } }
 """
+import time
 from datetime import datetime, timedelta
 
 import httpx
@@ -14,7 +15,8 @@ from app.config import settings
 from app.models import ExchangeRate
 
 
-def fetch_rates(base: str | None = None) -> dict[str, float]:
+def fetch_rates(base: str | None = None) -> tuple[dict[str, float], datetime]:
+    """返回 (汇率, 这份汇率的发布时间 UTC)。接口没给发布时间就用现在。"""
     base = (base or settings.exchange_api_base or "USD").upper()
     url = f"{settings.exchange_api_url.rstrip('/')}/{base}"
     params = {}
@@ -26,13 +28,18 @@ def fetch_rates(base: str | None = None) -> dict[str, float]:
     rates = data.get("rates") or data.get("conversion_rates") or {}
     if not rates:
         raise RuntimeError(f"汇率接口未返回 rates: {data}")
-    return {k.upper(): float(v) for k, v in rates.items()}
+    now = datetime.utcnow()
+    try:
+        published = min(now, datetime(1970, 1, 1) + timedelta(seconds=int(data["time_last_update_unix"])))
+    except (KeyError, TypeError, ValueError, OverflowError):
+        published = now
+    return {k.upper(): float(v) for k, v in rates.items()}, published
 
 
 def refresh_rates(db: Session) -> int:
-    """拉取最新汇率并写入数据库（以配置的 base 为基准）。返回更新条数。"""
+    """拉取最新汇率并写入数据库（以配置的 base 为基准）。返回更新条数。updated_at 记汇率的发布时间，不是拉取时间。"""
     base = (settings.exchange_api_base or "USD").upper()
-    rates = fetch_rates(base)
+    rates, published = fetch_rates(base)
     count = 0
     for quote, rate in rates.items():
         row = db.scalar(
@@ -40,34 +47,37 @@ def refresh_rates(db: Session) -> int:
         )
         if row:
             row.rate = rate
-            from datetime import datetime
-
-            row.updated_at = datetime.utcnow()
+            row.updated_at = published
         else:
-            db.add(ExchangeRate(base=base, quote=quote, rate=rate))
+            db.add(ExchangeRate(base=base, quote=quote, rate=rate, updated_at=published))
         count += 1
     db.commit()
     return count
 
 
-def is_stale(db: Session, max_age_hours: int = 12) -> bool:
-    """判断当前基准货币的汇率是否需要刷新（无数据或超过 max_age_hours）。"""
+def rates_date(db: Session) -> datetime | None:
+    """现有汇率的发布时间（UTC）。看基准货币自己那一行：它只由接口写入，不受手动添加的自定义货币影响。"""
     base = (settings.exchange_api_base or "USD").upper()
-    newest = db.scalar(
-        select(ExchangeRate.updated_at)
-        .where(ExchangeRate.base == base)
-        .order_by(ExchangeRate.updated_at.desc())
-        .limit(1)
-    )
+    return db.scalar(select(ExchangeRate.updated_at).where(ExchangeRate.base == base, ExchangeRate.quote == base))
+
+
+def is_stale(db: Session, max_age_hours: float = 24.5) -> bool:
+    """判断汇率是否需要刷新（无数据，或发布已超过 max_age_hours；接口每天发布一次）。"""
+    newest = rates_date(db)
     if newest is None:
         return True
     return datetime.utcnow() - newest > timedelta(hours=max_age_hours)
 
 
-def refresh_if_stale(db: Session, max_age_hours: int = 12) -> dict:
-    """仅当汇率过期时才联网刷新。返回 {refreshed: bool, updated: int}。"""
-    if not is_stale(db, max_age_hours):
+_last_try = float("-inf")
+
+
+def refresh_if_stale(db: Session, max_age_hours: float = 24.5) -> dict:
+    """仅当汇率过期时才联网刷新，一小时最多试一次。返回 {refreshed: bool, updated: int}。"""
+    global _last_try
+    if not is_stale(db, max_age_hours) or time.monotonic() - _last_try < 3600:
         return {"refreshed": False, "updated": 0}
+    _last_try = time.monotonic()
     try:
         count = refresh_rates(db)
         return {"refreshed": True, "updated": count}

@@ -59,10 +59,9 @@ def delete_currency(
 def get_rates(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     base = (settings.exchange_api_base or "USD").upper()
     rows = db.scalars(select(ExchangeRate).where(ExchangeRate.base == base)).all()
-    updated = max((r.updated_at for r in rows), default=None)
     return {
         "base": base,
-        "updated_at": updated,
+        "updated_at": exchange.rates_date(db),
         "rates": {r.quote: r.rate for r in rows},
     }
 
@@ -76,9 +75,6 @@ def rate_table(user: User = Depends(get_current_user), db: Session = Depends(get
             or_(Currency.is_custom.is_(False), Currency.user_id == user.id)
         )
     ).all()
-    sys_base = (settings.exchange_api_base or "USD").upper()
-    rows = db.scalars(select(ExchangeRate).where(ExchangeRate.base == sys_base)).all()
-    updated = max((r.updated_at for r in rows), default=None)
     items = []
     for c in curs:
         if c.code.upper() == base:
@@ -93,7 +89,7 @@ def rate_table(user: User = Depends(get_current_user), db: Session = Depends(get
             }
         )
     items.sort(key=lambda x: x["code"])
-    return {"base": base, "updated_at": updated, "items": items}
+    return {"base": base, "updated_at": exchange.rates_date(db), "items": items}
 
 
 @router.post("/rates/refresh")

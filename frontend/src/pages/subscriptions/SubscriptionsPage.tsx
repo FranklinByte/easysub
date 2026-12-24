@@ -13,6 +13,7 @@ import { RenewDialog } from '@/components/RenewDialog'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useConfirm } from '@/components/ui/Dialog'
+import { RateNote } from '@/components/RateNote'
 import { EmptyState, Menu, PageHeader, Skeleton } from '@/components/ui/misc'
 import { cn } from '@/lib/cn'
 import { displayName, money } from '@/lib/format'
@@ -305,6 +306,7 @@ export default function SubscriptionsPage() {
         desc={loading ? '正在加载…' : (
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>共 {all.length} 项{summary.active !== all.length ? `，${summary.active} 项在用` : ''}{summary.monthly > 0 && `，每月约付 ${money(Math.round(summary.monthly), base)}`}</span>
+            <RateNote />
             {summary.late > 0 && (
               <button type="button" onClick={() => setFilters({ ...filters, status: 'late' })} className="inline-flex items-center gap-1.5 text-late hover:underline">
                 <span className="size-1.5 rounded-full bg-late" />{summary.late} 项已过期

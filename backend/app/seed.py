@@ -29,6 +29,7 @@ CURRENCIES = [
     ("IDR", "印尼盾 Indonesian Rupiah", "Rp"),
     ("TRY", "土耳其里拉 Turkish Lira", "₺"),
     ("AED", "阿联酋迪拉姆 UAE Dirham", "د.إ"),
+    ("IQD", "伊拉克第纳尔 Iraqi Dinar", "IQD "),
 ]
 
 # 订阅分类（流媒体 / AI / 游戏 / VPS 等）
@@ -64,8 +65,10 @@ PAYMENT_METHODS = [
 
 
 def seed_all(db: Session) -> None:
-    if not db.scalar(select(Currency).limit(1)):
-        for code, name, symbol in CURRENCIES:
+    # 内置货币不能删，所以缺的就是后来新增的，老数据库也补上；用户自己加过同代码的不动
+    have = set(db.scalars(select(Currency.code)))
+    for code, name, symbol in CURRENCIES:
+        if code not in have:
             db.add(Currency(code=code, name=name, symbol=symbol, is_custom=False))
 
     if not db.scalar(select(Category).where(Category.is_system.is_(True)).limit(1)):

@@ -6,6 +6,7 @@ import { api, download } from '@/api/client'
 import { useCategories, useSubscriptions } from '@/api/hooks'
 import type { Insights, Subscription } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
+import { RateNote } from '@/components/RateNote'
 import { Button } from '@/components/ui/Button'
 import { StatCard } from '@/components/ui/Card'
 import { PageHeader, Skeleton } from '@/components/ui/misc'
@@ -60,7 +61,7 @@ export default function ReportsPage() {
     <div>
       <PageHeader
         title="账目"
-        desc={`付出去和收回来的都在这里，按 ${base} 折算`}
+        desc={<>付出去和收回来的都在这里，按 {base} 折算<RateNote className="block" /></>}
         actions={<Button icon={<Download className="size-4" />} loading={exporting} onClick={exportCsv}>导出 CSV</Button>}
       />
 

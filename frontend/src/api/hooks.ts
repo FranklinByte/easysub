@@ -1,7 +1,7 @@
 // 各页面共用的数据查询。页面专属的接口直接在页面里用 useQuery/useMutation + api 调用即可。
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
-import type { Bundle, Category, Currency, Dashboard, PaymentMethod, ShareMember, Subscription, User } from './types'
+import type { Bundle, Category, Currency, Dashboard, PaymentMethod, Rates, ShareMember, Subscription, User } from './types'
 
 export const qk = {
   me: ['me'] as const,
@@ -10,6 +10,7 @@ export const qk = {
   categories: ['categories'] as const,
   paymentMethods: ['payment-methods'] as const,
   currencies: ['currencies'] as const,
+  rates: ['currencies', 'rates'] as const,
   bundles: ['bundles'] as const,
   dashboard: ['dashboard'] as const,
 }
@@ -32,6 +33,11 @@ export function usePaymentMethods() {
 
 export function useCurrencies() {
   return useQuery({ queryKey: qk.currencies, queryFn: () => api.get<Currency[]>('/api/currencies'), staleTime: 10 * 60_000 })
+}
+
+/** 汇率（以系统基准货币中转）；updated_at 是这份汇率的发布时间 */
+export function useRates(enabled = true) {
+  return useQuery({ queryKey: qk.rates, queryFn: () => api.get<Rates>('/api/currencies/rates'), staleTime: 5 * 60_000, enabled })
 }
 
 export function useBundles() {
