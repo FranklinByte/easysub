@@ -11,6 +11,9 @@ export function useInvalidateMembers() {
   return useCallback((withSubs = false) => {
     qc.invalidateQueries({ queryKey: qk.members })
     qc.invalidateQueries({ queryKey: ['member-payments'] })
+    // 车费和收款会改变每月收支
+    qc.invalidateQueries({ queryKey: qk.dashboard })
+    qc.invalidateQueries({ queryKey: ['reports'] })
     if (withSubs) qc.invalidateQueries({ queryKey: qk.subscriptions })
   }, [qc])
 }

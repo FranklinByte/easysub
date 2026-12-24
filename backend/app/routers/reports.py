@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import get_current_user
-from app.models import KeepLog, RenewalLog, ShareMember, SharePayment, Subscription, User
+from app.models import Bundle, KeepLog, RenewalLog, ShareMember, SharePayment, Subscription, User
 from app.routers.dashboard import carpool_income, monthly_in_base
 from app.schemas import SubscriptionOut
 from app.services import exchange
@@ -289,4 +289,49 @@ def cashflow(months: int = 6, user: User = Depends(get_current_user), db: Sessio
         "monthly_cost": round(cost, 2), "monthly_income": round(income, 2), "monthly_net": round(income - cost, 2),
         "months": [{**r, "paid": round(r["paid"], 2), "received": round(r["received"], 2),
                     "net": round(r["received"] - r["paid"], 2)} for r in rows.values()],
+    }
+
+
+@router.get("/projects")
+def projects(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """各项目每月盈亏（本 fork）：同一个组合的订阅合成一个项目，没进组合的各算一个。
+
+    有车友的列在 projects；没有车友的不算项目，合在 own 里。合计和 /cashflow 的 monthly_* 一致。
+    """
+    base = user.base_currency
+    bundles = {b.id: b.name for b in db.scalars(select(Bundle).where(Bundle.user_id == user.id))}
+    groups: dict[str, dict] = {}
+    for s in db.scalars(
+        select(Subscription).where(Subscription.user_id == user.id, Subscription.is_active.is_(True)).order_by(Subscription.id)
+    ):
+        bundled = s.bundle_id in bundles
+        g = groups.setdefault(f"b{s.bundle_id}" if bundled else f"s{s.id}", {
+            "name": bundles[s.bundle_id] if bundled else s.name, "icon": None, "sub_id": None, "members": 0,
+            "cost": 0.0, "income": 0.0, "costs": [],
+        })
+        riders = sum(1 for m in s.members if m.is_active and not m.vacant)
+        if riders and g["sub_id"] is None:  # 图标和点进去的车队，用第一个有车友的订阅
+            g["sub_id"], g["icon"] = s.id, s.icon
+        g["members"] += riders
+        g["income"] += carpool_income(db, [s], base)
+        cost = monthly_in_base(db, s, base) if s.billing_type == "recurring" else 0.0
+        g["cost"] += cost
+        if cost > 0:
+            g["costs"].append({"id": s.id, "name": s.name, "monthly": cost})
+
+    def costs(rows):
+        return [{**r, "monthly": round(r["monthly"], 2)} for r in sorted(rows, key=lambda r: -r["monthly"])]
+
+    def totals(rows):
+        cost, income = sum(g["cost"] for g in rows), sum(g["income"] for g in rows)
+        return {"cost": round(cost, 2), "income": round(income, 2), "net": round(income - cost, 2)}
+
+    shared = sorted((g for g in groups.values() if g["members"]), key=lambda g: g["cost"] - g["income"])
+    own = [g for g in groups.values() if not g["members"]]
+    return {
+        "base_currency": base,
+        "projects": [{"key": f"s{g['sub_id']}", "name": g["name"], "icon": g["icon"], "sub_id": g["sub_id"], "members": g["members"],
+                      "costs": costs(g["costs"]), **totals([g])} for g in shared],
+        "own": {**totals(own), "costs": costs([c for g in own for c in g["costs"]])},
+        "total": totals(list(groups.values())),
     }

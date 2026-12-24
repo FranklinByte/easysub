@@ -14,6 +14,7 @@ import { money } from '@/lib/format'
 import { CashflowCard, useCashflow } from './reports/CashflowCard'
 import { CategoryCard } from './reports/CategoryCard'
 import { ForecastCard } from './reports/ForecastCard'
+import { ProjectsCard } from './reports/ProjectsCard'
 import { OneTimeCard, RankingCard, RecentPaymentsCard, type CatLookup } from './reports/ListCards'
 import type { CategoryDetail, RecentPayments } from './reports/types'
 
@@ -74,6 +75,8 @@ export default function ReportsPage() {
           </>
         )}
       </div>
+
+      <div className="mt-12"><ProjectsCard /></div>
 
       <div className="mt-12"><CashflowCard /></div>
 

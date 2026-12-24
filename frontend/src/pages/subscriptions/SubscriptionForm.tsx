@@ -253,7 +253,7 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
                 {(pays.data || []).map((p) => <option key={p.id} value={p.id}>{p.icon ? `${p.icon} ` : ''}{displayName(p.name)}</option>)}
               </NativeSelect>
             </Field>
-            <Field label="组合" htmlFor="sf-bundle_id" hint={bundleDraft === null ? '一起付费的几项可以归为一个组合，如运营商合约、全家桶' : '保存时会同时创建这个组合'}>
+            <Field label="组合" htmlFor="sf-bundle_id" hint={bundleDraft === null ? '归为一个组合的几项，盈亏合在一起算，如拼车用的几台服务器' : '保存时会同时创建这个组合'}>
               {bundleDraft === null ? (
                 <NativeSelect id="sf-bundle_id" value={f.bundle_id ?? ''} onChange={(e) => {
                   if (e.target.value === NEW_BUNDLE) { setBundleDraft(''); return }

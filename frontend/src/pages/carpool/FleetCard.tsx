@@ -92,7 +92,11 @@ export function FleetCard({ fleet, base, highlight, h, onRenew, onAdd, onAddVaca
         </div>
         <dl className="space-y-1.5 text-[15px] lg:border-l lg:border-line lg:pl-8">
           <Money label="每月收车费" value={money(fleet.income, base)} />
-          <Money label="每月付母号" value={fleet.cost > 0 ? `−${money(fleet.cost, base)}` : '—'} note={showBase ? `${money(sub.amount, sub.currency)}${cycleSuffix(sub.cycle, sub.cycle_count)}` : undefined} />
+          <Money
+            label={fleet.shared.length ? '每月付' : '每月付母号'}
+            value={fleet.cost > 0 ? `−${money(fleet.cost, base)}` : '—'}
+            note={fleet.shared.length ? `含 ${fleet.shared.map((s) => s.name).join('、')}` : showBase ? `${money(sub.amount, sub.currency)}${cycleSuffix(sub.cycle, sub.cycle_count)}` : undefined}
+          />
           <div className="flex items-baseline justify-between border-t border-line pt-1.5">
             <dt className="font-medium text-fg">{fleet.net >= 0 ? '剩下' : '自己出'}</dt>
             <dd className={cn('num text-[30px] leading-tight font-semibold', fleet.net >= 0 ? 'text-ok' : 'text-fg')}>{money(Math.abs(fleet.net), base)}</dd>
@@ -120,8 +124,8 @@ export function FleetCard({ fleet, base, highlight, h, onRenew, onAdd, onAddVaca
 function Money({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <dt className="text-muted">{label}</dt>
-      <dd className="num text-[19px] text-fg">{value}{note && <span className="block text-right text-[14px] text-muted">{note}</span>}</dd>
+      <dt className="shrink-0 text-muted">{label}</dt>
+      <dd className="num text-right text-[19px] text-fg">{value}{note && <span className="block text-right text-[14px] text-muted">{note}</span>}</dd>
     </div>
   )
 }

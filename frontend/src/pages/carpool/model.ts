@@ -76,7 +76,9 @@ export interface Fleet {
   income: number
   /** 空位都坐满后每月能多收多少（基准货币） */
   potential: number
-  /** 母号每月成本（基准货币） */
+  /** 同一个组合里没有车友的订阅（如拼车用的几台服务器），成本算进这辆车 */
+  shared: Subscription[]
+  /** 母号 + shared 每月成本（基准货币） */
   cost: number
   /** income - cost：正数是结余，负数是自付 */
   net: number
@@ -98,6 +100,8 @@ export function buildFleets(subs: Subscription[], members: ShareMember[], base: 
     if (!bySub.has(m.subscription_id)) bySub.set(m.subscription_id, [])
     bySub.get(m.subscription_id)!.push(m)
   }
+  // 组合里只有一辆车时，组合里其它订阅的成本才归它；有几辆车就说不清该算谁的，只在账目页按组合合计
+  const carsIn = (bundle: number) => subs.filter((s) => s.bundle_id === bundle && bySub.has(s.id)).length
   const out: Fleet[] = []
   for (const sub of subs) {
     const list = bySub.get(sub.id)
@@ -107,8 +111,10 @@ export function buildFleets(subs: Subscription[], members: ShareMember[], base: 
     const vacant = sorted.filter((m) => m.is_active && m.vacant)
     const income = round2(active.reduce((n, m) => n + memberMonthly(m, base), 0))
     const potential = round2(vacant.reduce((n, m) => n + memberMonthly(m, base), 0))
-    const cost = round2(subMonthlyCost(sub, base))
-    out.push({ sub, members: sorted, active, vacant, income, potential, cost, net: round2(income - cost) })
+    const shared = sub.is_active && sub.bundle_id != null && carsIn(sub.bundle_id) === 1
+      ? subs.filter((s) => s.id !== sub.id && s.bundle_id === sub.bundle_id && subMonthlyCost(s, base) > 0) : []
+    const cost = round2([sub, ...shared].reduce((n, s) => n + subMonthlyCost(s, base), 0))
+    out.push({ sub, members: sorted, active, vacant, income, potential, shared, cost, net: round2(income - cost) })
   }
   return out.sort((a, b) => {
     const da = a.sub.next_renewal_date

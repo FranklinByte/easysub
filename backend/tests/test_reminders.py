@@ -11,7 +11,7 @@ from app import crypto
 from app.backup_crypto import decrypt_backup
 from app.database import Base
 from app.models import NotificationLog, RenewalLog, ReminderRun, ShareMember, Subscription, User
-from app.routers import admin, dashboard, keeps, notifications, renewals, reports, shares
+from app.routers import admin, bundles, dashboard, keeps, notifications, renewals, reports, shares
 from app.services import autobackup, notify, reminders, scheduler
 from tests import test_sync
 
@@ -173,7 +173,7 @@ class ApiTests(unittest.TestCase):
 
     def setUp(self):
         test_sync.SyncTests.setUp(self)
-        for r in (shares.router, keeps.router, renewals.router, reports.router, dashboard.router, notifications.router, admin.router):
+        for r in (shares.router, bundles.router, keeps.router, renewals.router, reports.router, dashboard.router, notifications.router, admin.router):
             self.client.app.include_router(r)
         self.client.headers.update(self.headers)
 
@@ -223,6 +223,29 @@ class ApiTests(unittest.TestCase):
         flow = self.client.get("/api/reports/cashflow", params={"months": 3}).json()
         self.assertEqual((flow["monthly_net"], len(flow["months"])), (-160, 3))
         self.assertEqual({k: flow["months"][-1][k] for k in ("paid", "received", "net")}, {"paid": 1000, "received": 340, "net": -660})
+
+    def test_projects_group_by_bundle_and_match_cashflow(self):
+        bundle = self.client.post("/api/bundles", json={"name": "机房拼车"}).json()["id"]
+        car = self.make_sub(name="合租车1", amount=1000)
+        self.client.post(f"/api/subscriptions/{car['id']}/members", json={"name": "a", "amount": 1200})
+        # 只收款、自己没有成本的订阅，和两台机器放进同一个组合
+        seat = self.make_sub(name="机房座位", amount=0, billing_type="one_time", bundle_id=bundle)
+        self.client.post(f"/api/subscriptions/{seat['id']}/members", json={"name": "b", "amount": 90, "cycle_count": 3, "next_due_date": "2027-01-29"})
+        self.client.post(f"/api/subscriptions/{seat['id']}/members", json={"name": "空位", "amount": 90, "vacant": True})
+        self.make_sub(name="机器月付", amount=20, bundle_id=bundle)
+        self.make_sub(name="机器年付", amount=600, cycle="year", bundle_id=bundle)
+        self.make_sub(name="自己的", amount=15)
+        self.make_sub(name="停用的", amount=999, is_active=False)
+        self.make_sub(name="没填价格", amount=0)
+        r = self.client.get("/api/reports/projects").json()
+        self.assertEqual([(p["name"], p["members"], p["income"], p["cost"], p["net"]) for p in r["projects"]],
+                         [("合租车1", 1, 1200, 1000, 200), ("机房拼车", 1, 30, 70, -40)])
+        self.assertEqual((r["projects"][1]["sub_id"], [(c["name"], c["monthly"]) for c in r["projects"][1]["costs"]]),
+                         (seat["id"], [("机器年付", 50), ("机器月付", 20)]))
+        self.assertEqual((r["own"]["cost"], r["own"]["net"], [c["name"] for c in r["own"]["costs"]]), (15, -15, ["自己的"]))
+        flow = self.client.get("/api/reports/cashflow").json()
+        self.assertEqual(r["total"], {"cost": flow["monthly_cost"], "income": flow["monthly_income"], "net": flow["monthly_net"]})
+        self.assertEqual(r["total"]["net"], 145)
 
     def test_backup_keeps_renewals_and_admin_can_delete_user_with_members(self):
         sub = self.make_sub()

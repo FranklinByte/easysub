@@ -126,6 +126,22 @@ describe('buildFleets / carpoolStats', () => {
     expect(pendingMembers(withSeats, subs, TODAY).map((x) => x.member.id)).toEqual([1, 4])
   })
 
+  it('同一个组合里没有车友的订阅，成本算进这辆车；组合里有两辆车时不分摊', () => {
+    const list = [
+      ...subs.map((s) => (s.id === 4 ? { ...s, bundle_id: 9 } : s)),
+      sub({ id: 6, name: '机器年付', bundle_id: 9, amount: 600, amount_in_base: 600, cycle: 'year' }),
+      sub({ id: 7, name: '机器月付', bundle_id: 9, amount: 3, currency: 'USD', amount_in_base: 21 }),
+      sub({ id: 8, name: '停用的机器', bundle_id: 9, is_active: false }),
+    ]
+    const own = buildFleets(subs, members, 'CNY').find((f) => f.sub.id === 4)!
+    const c = buildFleets(list, members, 'CNY').find((f) => f.sub.id === 4)!
+    expect([own.shared.length, own.cost]).toEqual([0, 0])
+    expect(c.shared.map((s) => s.name)).toEqual(['机器年付', '机器月付'])
+    expect([c.cost, c.net]).toEqual([71, own.income - 71])
+    const two = list.map((s) => (s.id === 1 ? { ...s, bundle_id: 9 } : s))
+    expect(buildFleets(two, members, 'CNY').filter((f) => f.sub.bundle_id === 9).map((f) => [f.shared.length, f.cost])).toEqual([[0, 600], [0, 0]])
+  })
+
   it('新建车队只能选还没有车友的订阅，启用的周期订阅在前', () => {
     const extra = [...subs, sub({ id: 5, name: '停用的', is_active: false, next_renewal_date: '2026-12-01' })]
     expect(fleetCandidates(extra, members).map((s) => s.name)).toEqual(['没车友', '停用的'])

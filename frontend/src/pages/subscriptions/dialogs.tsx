@@ -215,7 +215,7 @@ export function BundlesDialog({ subs, base, onClose, onFilter }: {
 
   const list = bundles.data || []
   return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose() }} title="组合" desc="把一起付费、一起续订的订阅归为一组，例如运营商合约、全家桶、同一家 VPS 商的多台机器。" size="md">
+    <Dialog open onOpenChange={(o) => { if (!o) onClose() }} title="组合" desc="把相关的订阅归为一组，例如运营商合约、全家桶、拼车用的几台服务器。账目页按组合合算盈亏。" size="md">
       <div className="space-y-4">
         <form
           className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"

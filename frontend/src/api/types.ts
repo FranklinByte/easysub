@@ -301,6 +301,20 @@ export interface Cashflow {
   months: { month: string; paid: number; received: number; net: number }[]
 }
 
+export interface ProjectTotals { cost: number; income: number; net: number }
+export interface ProjectCost { id: number; name: string; monthly: number }
+
+/** 各项目每月盈亏：同一个组合的订阅合成一个项目 */
+export interface ProjectsReport {
+  base_currency: string
+  /** 有车友的项目，赚得多的在前 */
+  projects: (ProjectTotals & { key: string; name: string; icon: string | null; sub_id: number; members: number; costs: ProjectCost[] })[]
+  /** 没有车友分摊的订阅 */
+  own: ProjectTotals & { costs: ProjectCost[] }
+  /** 和 Cashflow 的 monthly_* 一致 */
+  total: ProjectTotals
+}
+
 export interface OffsiteBackup {
   enabled: boolean
   has_password: boolean
