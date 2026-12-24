@@ -20,14 +20,14 @@ _lock = RLock()
 
 def tick(now: datetime | None = None) -> None:
     """每 5 分钟：顺延自动扣款的订阅、发当天还没发的提醒、补做今天的备份。互不影响，一项出错不挡下一项。"""
-    from app.services import autobackup  # 延迟导入避免循环依赖
+    from app.services import autobackup, telegram_bot  # 延迟导入避免循环依赖
     now = now or datetime.now()
     with _lock:
-        for job in (reminders.tick, autobackup.tick):
+        for job in (reminders.tick, autobackup.tick, lambda _now: telegram_bot.sync()):
             try:
                 job(now)
             except Exception:  # noqa: BLE001
-                log.exception("定时任务 %s 失败，下一轮再试", job.__module__)
+                log.exception("定时任务 %s 失败，下一轮再试", job.__qualname__)
 
 
 def run_now(user_id: int) -> dict:
@@ -68,8 +68,14 @@ def start_scheduler() -> None:
     _scheduler.start()
 
 
+def running() -> bool:
+    return _scheduler is not None
+
+
 def shutdown_scheduler() -> None:
     global _scheduler
     if _scheduler:
+        from app.services import telegram_bot
+        telegram_bot.stop()
         _scheduler.shutdown(wait=False)
         _scheduler = None

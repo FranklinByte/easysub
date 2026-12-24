@@ -72,12 +72,12 @@ export function RenewDialog({ sub, onClose }: { sub: Subscription | null; onClos
     <Dialog
       open
       onOpenChange={(o) => { if (!o) onClose() }}
-      title="记一次付款"
+      title="标记已付"
       size="sm"
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>取消</Button>
-          <Button variant="primary" loading={save.isPending} disabled={bad || !paidOn || paidOn > today} onClick={() => save.mutate(sub)}>已付</Button>
+          <Button variant="primary" loading={save.isPending} disabled={bad || !paidOn || paidOn > today} onClick={() => save.mutate(sub)}>确认已付</Button>
         </>
       }
     >

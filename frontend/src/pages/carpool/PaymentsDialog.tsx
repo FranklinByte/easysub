@@ -100,7 +100,7 @@ export function PaymentsDialog({ member: initial, sub, base, onClose, onPay }: {
       ) : q.isError ? (
         <EmptyState icon={<ReceiptText />} title="收款记录加载失败" desc={(q.error as Error)?.message} action={<Button size="sm" onClick={() => q.refetch()}>重试</Button>} className="py-8" />
       ) : list.length === 0 ? (
-        <EmptyState icon={<ReceiptText />} title="还没有收款记录" desc="点「已收款」记下的每一笔都会出现在这里" className="py-8" />
+        <EmptyState icon={<ReceiptText />} title="还没有收款记录" desc="标记已收后每一笔都会出现在这里" className="py-8" />
       ) : (
         <ul className="divide-y divide-line rounded-[var(--radius-card)] border border-line">
           {list.map((p) => (

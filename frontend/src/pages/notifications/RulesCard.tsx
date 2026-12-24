@@ -131,7 +131,7 @@ export function RulesCard({ user, info, infoLoading }: { user: User; info?: Syst
             <EventRow name="付款卡到期" desc="45 天内到期，每月提一次" />
             <EventRow name="每周汇总" desc={rules.digest_enabled ? `每${WEEKDAYS[rules.digest_weekday]}` : '未开启'} muted={!rules.digest_enabled} />
           </ul>
-          <p className="mt-2.5 text-[13px] text-faint">每个渠道一天只发一条，把当天的事合在一起。没发出去会自动重试，服务器当时没在运行也会补发。</p>
+          <p className="mt-2.5 text-[13px] text-faint">每个渠道一天只发一条，把当天的事合在一起。没发出去会自动重试，服务器当时没在运行也会补发。Telegram 消息下面带按钮，点了直接标记，点错能撤销。</p>
         </Section>
       </div>
 

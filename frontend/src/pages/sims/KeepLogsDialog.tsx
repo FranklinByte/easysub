@@ -62,7 +62,7 @@ export function KeepLogsDialog({ sim, onClose, onKeep }: { sim: Subscription; on
       ) : q.isError ? (
         <EmptyState icon={<TriangleAlert />} title="记录加载失败" desc={(q.error as Error).message} action={<Button onClick={() => q.refetch()}>重试</Button>} />
       ) : logs.length === 0 ? (
-        <EmptyState icon={<History />} title="还没有保号记录" desc="每次保号后点「已保号」，这里会记下日期、费用和截止日的变化。" />
+        <EmptyState icon={<History />} title="还没有保号记录" desc="每次保号后点「标记已保号」，这里会记下日期、费用和截止日的变化。" />
       ) : (
         <div>
           <p className="mb-3 text-[13px] text-muted">

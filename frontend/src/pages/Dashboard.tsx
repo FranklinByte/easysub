@@ -162,9 +162,9 @@ function EventRow({ e, h, base, showDate }: { e: AgendaEvent; h: Handlers; base:
   if (e.kind === 'keep') sub.push(<span key="k">{keepActionLabel(s.keep_action)}{s.keep_detail ? `：${s.keep_detail}` : ''}</span>)
   if (e.kind !== 'collect' && s.plan) sub.push(<span key="p">{s.plan}</span>)
 
-  const action = e.kind === 'pay' ? <Button size="sm" onClick={() => h.onRenew(s)}>已付</Button>
-    : e.kind === 'keep' ? <Button size="sm" onClick={() => h.onKeep(s)}>已保号</Button>
-      : e.kind === 'collect' && e.members.length === 1 ? <Button size="sm" onClick={() => h.onPay(e.members[0], s)}>已收到</Button> : null
+  const action = e.kind === 'pay' ? <Button size="sm" onClick={() => h.onRenew(s)}>标记已付</Button>
+    : e.kind === 'keep' ? <Button size="sm" onClick={() => h.onKeep(s)}>标记已保号</Button>
+      : e.kind === 'collect' && e.members.length === 1 ? <Button size="sm" onClick={() => h.onPay(e.members[0], s)}>标记已收</Button> : null
 
   return (
     <li className="py-3">
@@ -190,18 +190,21 @@ function EventRow({ e, h, base, showDate }: { e: AgendaEvent; h: Handlers; base:
         )}
       </div>
       {e.members.length > 1 && (
-        <ul className="mt-2.5 flex flex-wrap gap-2 sm:pl-10">
+        <>
+        <p className="mt-1.5 text-[14px] text-muted sm:pl-10">交了就点名字标记</p>
+        <ul className="mt-2 flex flex-wrap gap-2 sm:pl-10">
           {e.members.map((m) => (
             <li key={m.id}>
               <button onClick={() => h.onPay(m, s)} title={m.contact || undefined}
                 className="group flex h-9 items-center gap-2 rounded-[var(--radius-ctl)] border border-line-strong bg-surface pr-2 pl-3 text-[14px] hover:border-fg">
                 <span className="max-w-36 truncate text-fg">{m.name}</span><span className="num text-[15px] text-muted">{money(m.amount, m.currency)}</span>
                 <span className="grid size-5 place-items-center rounded-full border border-line-strong text-transparent group-hover:border-ok group-hover:text-ok" aria-hidden><Check className="size-3.5" /></span>
-                <span className="sr-only">，点击记收款</span>
+                <span className="sr-only">，点击标记已收</span>
               </button>
             </li>
           ))}
         </ul>
+        </>
       )}
     </li>
   )

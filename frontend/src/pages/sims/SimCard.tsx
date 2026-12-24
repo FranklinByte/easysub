@@ -86,7 +86,7 @@ export function SimCard({ sim, base, today, highlight, h }: { sim: Subscription;
         </div>
 
         <div className="flex items-center gap-1.5 px-5 pb-4">
-          <Button variant={urgent || st === 'soon' ? 'primary' : 'secondary'} onClick={() => h.onKeep(sim)} disabled={!sim.is_active} aria-label={`${sim.name} 已保号`}>已保号</Button>
+          <Button variant={urgent || st === 'soon' ? 'primary' : 'secondary'} onClick={() => h.onKeep(sim)} disabled={!sim.is_active} aria-label={`标记 ${sim.name} 已保号`}>标记已保号</Button>
           <Button variant="ghost" icon={<History className="size-4" />} onClick={() => h.onHistory(sim)}>记录</Button>
           <div className="flex-1" />
           <Button variant="ghost" size="icon" aria-label={`编辑 ${sim.name}`} title="编辑" onClick={() => h.onEdit(sim)}><Pencil className="size-4" /></Button>

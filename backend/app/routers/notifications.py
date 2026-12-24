@@ -10,7 +10,7 @@ from app.database import get_db
 from app.deps import get_current_user
 from app.models import NotificationLog, User
 from app.schemas import TelegramTestIn
-from app.services import notify, reminders, scheduler, telegram
+from app.services import notify, reminders, scheduler, telegram, telegram_bot
 
 router = APIRouter(prefix="/api/notifications", tags=["notifications"])
 
@@ -40,6 +40,8 @@ def save_notify_config(
     """保存通知渠道配置。"""
     cfg = notify.apply_config(user, payload.config)
     db.commit()
+    if scheduler.running():
+        telegram_bot.sync()   # 令牌换了、开关变了，立刻按新配置接收按钮
     enabled = [c for c in notify.CHANNELS if cfg.get(c, {}).get("enabled")]
     activity.log("notify.config", f"更新通知配置（启用：{', '.join(enabled) or '无'}）", user=user)
     return {"ok": True, "config": cfg}
@@ -111,6 +113,9 @@ def telegram_updates(user: User = Depends(get_current_user)):
     """辅助绑定：用户向 Bot 发消息后，从这里读取 chat_id。"""
     if not user.telegram_bot_token:
         raise HTTPException(400, "请先填写 Bot Token")
+    recent = telegram_bot.recent_updates(user.telegram_bot_token)
+    if recent is not None:   # 机器人正在接收按钮，再调 getUpdates 会互相打断
+        return {"ok": True, "result": recent}
     try:
         return telegram.get_updates(**_tg_args(user))
     except Exception as e:  # noqa: BLE001

@@ -257,7 +257,7 @@ export function RecentPaymentsCard({ data, loading }: { data?: RecentPayments; l
     <Card className="min-w-0">
       <CardHeader title="近期付款" desc={list.length ? `最近 ${list.length} 笔，合计约 ${money(sum, base)}` : '按最近一次续费 / 购买日期'} />
       {loading ? <ListSkeleton /> : list.length === 0 ? (
-        <EmptyState className="py-8" icon={<Receipt />} title="还没有付款记录" desc="在订阅上点「续费」后，最近一次付款会出现在这里" />
+        <EmptyState className="py-8" icon={<Receipt />} title="还没有付款记录" desc="在订阅上点「标记已付」后，最近一次付款会出现在这里" />
       ) : (
         <div className="px-2 pb-3">
           {shown.map((p) => {

@@ -348,7 +348,9 @@ def process_user(db, user: User, now: datetime, force: bool = False) -> dict:
             db.commit()
             continue
         subject, text = compose(batch, today)
-        outcome = notify.dispatch(user, subject, plain(text), text_md=text, only_channels={channel})
+        from app.services import telegram_bot  # 延迟导入避免循环依赖
+        outcome = notify.dispatch(user, subject, plain(text), text_md=text, only_channels={channel},
+                                  buttons=telegram_bot.keyboard(batch) if channel == "telegram" else None)
         ok = bool(outcome and outcome[0].get("ok"))
         run.status, run.deferred = ("sent" if ok else "failed"), deferred
         run.attempts, run.last_try_at = (run.attempts or 0) + 1, now

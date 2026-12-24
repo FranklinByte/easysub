@@ -20,7 +20,7 @@ export function CashflowCard() {
   return (
     <section>
       <h2 className="text-[22px] font-bold text-fg">实际收付</h2>
-      <p className="mt-1 mb-4 text-[15px] text-muted">按你点过的「已付」「已收到」「已保号」和自动扣款记录汇总</p>
+      <p className="mt-1 mb-4 text-[15px] text-muted">按你标记过的已付、已收、已保号，加上自动扣款记录汇总</p>
       {empty ? <p className="border-y border-line py-6 text-[15px] text-muted">还没有记录。付款或收款后点一下，这里就会开始累计。</p> : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[320px] border-collapse text-[15px]">

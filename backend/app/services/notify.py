@@ -130,14 +130,14 @@ def _split(csv: str) -> list[str]:
 
 
 # ---- 各渠道发送实现（失败抛异常） ------------------------------------------ #
-def _send_telegram(conf: dict, subject: str, text: str) -> None:
+def _send_telegram(conf: dict, subject: str, text: str, buttons: list | None = None) -> None:
     token = conf.get("bot_token")
     chat_id = conf.get("chat_id")
     if not token or not chat_id:
         raise RuntimeError("Telegram 未配置 Bot Token 或 Chat ID")
     telegram.send_message(
         chat_id, text, token=token,
-        api_base=conf.get("api_base") or None, proxy=conf.get("proxy") or None,
+        api_base=conf.get("api_base") or None, proxy=conf.get("proxy") or None, buttons=buttons,
     )
 
 
@@ -592,8 +592,8 @@ def in_quiet_hours(user) -> bool:
 
 
 def dispatch(user, subject: str, text_plain: str, text_md: str | None = None,
-             event: str = "reminder", only_channels: set[str] | None = None) -> list[dict]:
-    """向该用户所有已启用渠道推送。返回每个渠道的结果列表。"""
+             event: str = "reminder", only_channels: set[str] | None = None, buttons: list | None = None) -> list[dict]:
+    """向该用户所有已启用渠道推送。返回每个渠道的结果列表。buttons 只有 Telegram 支持，其它渠道忽略。"""
     cfg = load_config(user)
     results: list[dict] = []
     for channel in CHANNELS:
@@ -605,7 +605,7 @@ def dispatch(user, subject: str, text_plain: str, text_md: str | None = None,
         try:
             outbound.validate_config(channel, conf)
             if channel == "telegram":
-                _send_telegram(conf, subject, text_md or text_plain)
+                _send_telegram(conf, subject, text_md or text_plain, buttons)
             elif channel == "webhook":
                 _send_webhook(conf, subject, text_plain, event=event)
             else:

@@ -35,7 +35,7 @@ const subDayTone: Record<SubStatus, string> = {
 }
 
 // 车友表格列：md 不含「已收」列（并到名字下面），xl 单独一列
-const COLS = 'md:grid-cols-[minmax(0,1fr)_100px_172px_188px] xl:grid-cols-[minmax(0,1fr)_100px_172px_128px_188px]'
+const COLS = 'md:grid-cols-[minmax(0,1fr)_100px_172px_208px] xl:grid-cols-[minmax(0,1fr)_100px_172px_128px_208px]'
 
 export function FleetCard({ fleet, base, highlight, h, onRenew, onAdd, onAddVacant }: {
   fleet: Fleet
@@ -80,13 +80,16 @@ export function FleetCard({ fleet, base, highlight, h, onRenew, onAdd, onAddVaca
                 {sub.next_renewal_date && st !== 'paused' && <span className={cn('text-[14px]', subDayTone[st])}>{daysText(sub.next_renewal_date)}</span>}
               </div>
             </div>
-            <Button variant={st === 'late' ? 'danger' : 'secondary'} onClick={() => onRenew(sub)}>已付</Button>
+            <Button variant={st === 'late' ? 'danger' : 'secondary'} onClick={() => onRenew(sub)}>标记已付</Button>
           </div>
         )}
       </div>
 
       <div className="mt-6 grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <Seats members={members} onSeat={(m, status) => (status === 'vacant' ? h.onFill(m, sub) : h.onPay(m, sub))} />
+        <div>
+          <Seats members={members} onSeat={(m, status) => (status === 'vacant' ? h.onFill(m, sub) : h.onPay(m, sub))} />
+          <p className="mt-3 text-[14px] text-muted">点座位标记已收{fleet.vacant.length > 0 && '，点空位填新车友'}</p>
+        </div>
         <dl className="space-y-1.5 text-[15px] lg:border-l lg:border-line lg:pl-8">
           <Money label="每月收车费" value={money(fleet.income, base)} />
           <Money label="每月付母号" value={fleet.cost > 0 ? `−${money(fleet.cost, base)}` : '—'} note={showBase ? `${money(sub.amount, sub.currency)}${cycleSuffix(sub.cycle, sub.cycle_count)}` : undefined} />
@@ -199,7 +202,7 @@ function MemberRow({ m, sub, base, today, h }: { m: ShareMember; sub: Subscripti
   const primary = off ? (
     <Button size="sm" variant="secondary" icon={<UserCheck className="size-3.5" />} onClick={() => h.onToggle(m)}>上车</Button>
   ) : (
-    <Button size="sm" variant={urgent ? 'primary' : 'secondary'} icon={<HandCoins className="size-3.5" />} onClick={() => h.onPay(m, sub)}>已收到</Button>
+    <Button size="sm" variant={urgent ? 'primary' : 'secondary'} icon={<HandCoins className="size-3.5" />} onClick={() => h.onPay(m, sub)}>标记已收</Button>
   )
   const icons = (
     <>

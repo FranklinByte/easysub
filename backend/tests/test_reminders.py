@@ -47,8 +47,9 @@ class DailyReminderTests(unittest.TestCase):
             db.add(User(id=1, username="alice", email="a@example.com", password_hash="x", notify_config={"telegram": {"enabled": True}}))
             db.commit()
 
-    def dispatch(self, user, subject, plain, text_md=None, only_channels=None, event="reminder"):
+    def dispatch(self, user, subject, plain, text_md=None, only_channels=None, event="reminder", buttons=None):
         out = []
+        self.buttons = buttons
         for ch in only_channels or {"telegram"}:
             ok = ch not in self.down
             if ok:

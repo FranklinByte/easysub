@@ -93,7 +93,7 @@ function OccRow({ o, today, cat, base, onRenew }: { o: Occurrence; today: string
   )
 }
 
-/** 收车费：车友 + 母号，带「已收款」 */
+/** 收车费：车友 + 母号，带「标记已收」 */
 function CollectRow({ o, today, base, onPay }: { o: Occurrence; today: string; base: string; onPay: (o: Occurrence) => void }) {
   const m = o.member!
   const s = o.sub

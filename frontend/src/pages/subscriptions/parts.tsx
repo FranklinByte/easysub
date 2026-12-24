@@ -183,7 +183,7 @@ export function subMenuItems(sub: Subscription, h: SubHandlers): (MenuItem | 'se
   const items: (MenuItem | 'sep')[] = [
     { label: '编辑', icon: <Pencil />, onSelect: () => h.onEdit(sub) },
   ]
-  if (sub.billing_type === 'recurring') items.push({ label: '记一次付款', icon: <RefreshCw />, onSelect: () => h.onRenew(sub) })
+  if (sub.billing_type === 'recurring') items.push({ label: '标记已付', icon: <RefreshCw />, onSelect: () => h.onRenew(sub) })
   items.push({ label: (sub.member_count ?? 0) > 0 ? '管理车友' : '添加车友', icon: <CarFront />, onSelect: () => h.onCarpool(sub) })
   items.push(
     { label: '复制一份', icon: <CopyPlus />, onSelect: () => h.onDuplicate(sub) },

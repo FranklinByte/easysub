@@ -348,7 +348,7 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
           </div>
           <div className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface-2/50 px-3.5">
             {recurring && (
-              <SwitchRow label="自动扣款" desc={f.auto_renew ? '到期后自动记一笔付款，续费日顺延到下一期' : '要自己手动续费：过期后会一直提醒，直到你点「已付」'} checked={f.auto_renew} onChange={(v) => update({ auto_renew: v })} />
+              <SwitchRow label="自动扣款" desc={f.auto_renew ? '到期后自动记一笔付款，续费日顺延到下一期' : '要自己手动续费：过期后会一直提醒，直到你标记已付'} checked={f.auto_renew} onChange={(v) => update({ auto_renew: v })} />
             )}
             <SwitchRow label="启用" desc="停用后不再提醒，也不计入支出统计" checked={f.is_active} onChange={(v) => update({ is_active: v })} />
             <SwitchRow label="在日历中显示" checked={f.show_in_calendar} onChange={(v) => update({ show_in_calendar: v })} />

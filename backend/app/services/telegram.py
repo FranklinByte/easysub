@@ -11,8 +11,8 @@ from app import outbound
 DEFAULT_API_BASE = "https://api.telegram.org"
 
 
-def _client(proxy: str | None) -> httpx.Client:
-    kwargs = {"timeout": 15}
+def _client(proxy: str | None, timeout: float = 15) -> httpx.Client:
+    kwargs = {"timeout": timeout}
     if proxy:
         kwargs["proxy"] = proxy
     return outbound.client(**kwargs)
@@ -21,6 +21,14 @@ def _client(proxy: str | None) -> httpx.Client:
 def _url(api_base: str | None, token: str, method: str) -> str:
     base = (api_base or DEFAULT_API_BASE).rstrip("/")
     return f"{base}/bot{token}/{method}"
+
+
+def call(token: str, method: str, payload: dict, api_base: str | None = None, proxy: str | None = None, timeout: float = 15) -> dict:
+    """调用任意 Bot API 方法。"""
+    with _client(proxy, timeout) as c:
+        resp = c.post(_url(api_base, token, method), json=payload)
+        resp.raise_for_status()
+        return resp.json()
 
 
 def get_me(token: str, api_base: str | None = None, proxy: str | None = None) -> dict:
@@ -39,16 +47,14 @@ def send_message(
     api_base: str | None = None,
     proxy: str | None = None,
     parse_mode: str = "Markdown",
+    buttons: list[list[dict]] | None = None,
 ) -> dict:
     if not token:
         raise RuntimeError("未配置 Bot Token")
-    with _client(proxy) as c:
-        resp = c.post(
-            _url(api_base, token, "sendMessage"),
-            json={"chat_id": chat_id, "text": text, "parse_mode": parse_mode},
-        )
-        resp.raise_for_status()
-        return resp.json()
+    payload = {"chat_id": chat_id, "text": text, "parse_mode": parse_mode}
+    if buttons:
+        payload["reply_markup"] = {"inline_keyboard": buttons}
+    return call(token, "sendMessage", payload, api_base, proxy)
 
 
 def send_document(

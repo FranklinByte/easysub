@@ -81,8 +81,8 @@ function Lead({ p, className }: { p: ItemProps; className?: string }) {
 
 // 列表列宽：md 不含分类列；xl 加上分类/付款列。有前置列（复选框/拖动柄）时多一列。
 const COLS = {
-  plain: 'md:grid-cols-[minmax(0,1fr)_120px_170px_128px] xl:grid-cols-[minmax(0,1fr)_minmax(0,0.45fr)_130px_190px_128px]',
-  lead: 'md:grid-cols-[20px_minmax(0,1fr)_120px_170px_128px] xl:grid-cols-[20px_minmax(0,1fr)_minmax(0,0.45fr)_130px_190px_128px]',
+  plain: 'md:grid-cols-[minmax(0,1fr)_120px_170px_156px] xl:grid-cols-[minmax(0,1fr)_minmax(0,0.45fr)_130px_190px_156px]',
+  lead: 'md:grid-cols-[20px_minmax(0,1fr)_120px_170px_156px] xl:grid-cols-[20px_minmax(0,1fr)_minmax(0,0.45fr)_130px_190px_156px]',
 }
 
 export function ListHeader({ lead, showCategory }: { lead: boolean; showCategory: boolean }) {
@@ -118,7 +118,7 @@ export function SubRow(p: ItemProps) {
   const actions: ReactNode = mode === 'reorder' && r ? <MoveButtons r={r} name={s.name} /> : mode === 'normal' ? (
     <>
       {s.billing_type === 'recurring' && (
-        <Button variant={st === 'late' ? 'danger' : 'secondary'} size="sm" aria-label={`${s.name} 已付`} onClick={() => h.onRenew(s)}>已付</Button>
+        <Button variant={st === 'late' ? 'danger' : 'secondary'} size="sm" aria-label={`标记 ${s.name} 已付`} onClick={() => h.onRenew(s)}>标记已付</Button>
       )}
       <Tip content="编辑">
         <Button variant="ghost" size="icon-sm" aria-label={`编辑 ${s.name}`} onClick={() => h.onEdit(s)} className="opacity-70 group-hover:opacity-100">
@@ -196,6 +196,7 @@ export function SubRow(p: ItemProps) {
             {dueText(s, st)}
             {s.billing_type === 'recurring' && !s.auto_renew && s.is_active && <span className="text-soon/80"> · 手动</span>}
           </div>
+          {mode === 'normal' && (st === 'late' || st === 'soon') && <Button size="sm" className="mt-1.5" variant={st === 'late' ? 'danger' : 'secondary'} aria-label={`标记 ${s.name} 已付`} onClick={() => h.onRenew(s)}>标记已付</Button>}
         </div>
         {mode === 'normal' && <SubMenu sub={s} h={h} className="-mr-1" />}
         {mode === 'reorder' && r && <MoveButtons r={r} name={s.name} vertical />}
@@ -284,7 +285,7 @@ export function SubCard(p: ItemProps) {
       {mode === 'normal' && (
         <div className="mt-auto flex items-center gap-2 border-t border-line pt-3">
           {s.billing_type === 'recurring' && (
-            <Button size="sm" variant={st === 'late' ? 'danger' : 'secondary'} icon={<RefreshCw className="size-3.5" />} className="flex-1 justify-center" onClick={() => h.onRenew(s)}>已付</Button>
+            <Button size="sm" variant={st === 'late' ? 'danger' : 'secondary'} icon={<RefreshCw className="size-3.5" />} className="flex-1 justify-center" onClick={() => h.onRenew(s)}>标记已付</Button>
           )}
           <Button size="sm" variant="ghost" icon={<Pencil className="size-3.5" />} className="flex-1 justify-center" onClick={() => h.onEdit(s)}>编辑</Button>
           <SubMenu sub={s} h={h} />
