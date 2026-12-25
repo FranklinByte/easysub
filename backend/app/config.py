@@ -5,6 +5,8 @@ from pydantic import PrivateAttr
 
 from app.secrets_store import INSECURE_SECRETS, resolve_jwt_secret
 
+APP_NAME = "小账房"   # 显示给人看的名字（本 fork；上游叫「省心订阅 EasySub」）
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")

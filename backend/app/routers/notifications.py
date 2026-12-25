@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import APP_NAME
 from app import activity, outbound
 from app.database import get_db
 from app.deps import get_current_user
@@ -53,9 +54,9 @@ def test_notify(payload: NotifyTestIn, user: User = Depends(get_current_user)):
     if payload.channel not in notify.CHANNELS:
         raise HTTPException(400, f"未知渠道：{payload.channel}")
     conf = (payload.config or {}) or notify.load_config(user).get(payload.channel, {})
-    subject = "省心订阅 EasySub · 测试通知"
+    subject = f"{APP_NAME} · 测试通知"
     text = (
-        "✅ *连接成功！*\n\n这是一条来自 *省心订阅 EasySub* 的测试通知。\n"
+        f"✅ *连接成功！*\n\n这是一条来自 *{APP_NAME}* 的测试通知。\n"
         "之后每天有要付、要收、要保号的，会合成一条发到这里。"
     )
     try:
@@ -140,9 +141,8 @@ def telegram_test(
         telegram.send_message(
             chat_id,
             "✅ *连接成功！*\n\n"
-            "省心订阅 *EasySub* 已和你的 Telegram 绑定～\n"
-            "之后有订阅快到期，我会带上完整信息提前提醒你，"
-            "保号 / 续费再也不怕忘记啦 🎉",
+            f"*{APP_NAME}* 已和你的 Telegram 绑定。\n"
+            "之后每天有要付、要收、要保号的，会合成一条发到这里。",
             token=token,
             api_base=user.telegram_api_base,
             proxy=user.telegram_proxy,

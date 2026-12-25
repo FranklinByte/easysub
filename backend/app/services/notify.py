@@ -25,6 +25,7 @@ from email.message import EmailMessage
 
 import httpx
 
+from app.config import APP_NAME
 from app import crypto, outbound
 from app.services import telegram
 
@@ -202,7 +203,7 @@ def _send_bark(conf: dict, subject: str, text: str) -> None:
     urls = [u for u in (conf.get("urls") or []) if u]
     if not urls:
         raise RuntimeError("Bark 未配置任何目标 URL")
-    payload = {"title": subject or "省心订阅 EasySub", "body": text}
+    payload = {"title": subject or APP_NAME, "body": text}
     if conf.get("group"):
         payload["group"] = conf["group"]
     if conf.get("level"):
@@ -225,7 +226,7 @@ def _send_email(conf: dict, subject: str, text: str) -> None:
         raise RuntimeError("Email 未配置 SMTP 主机 / 发件人 / 收件人")
     port = int(conf.get("port") or (465 if conf.get("ssl") else 587))
     msg = EmailMessage()
-    msg["Subject"] = subject or "省心订阅 EasySub 通知"
+    msg["Subject"] = subject or f"{APP_NAME} 通知"
     msg["From"] = sender
     msg["To"] = ", ".join(to_list)
     msg.set_content(text)
@@ -248,7 +249,7 @@ def _send_pushplus(conf: dict, subject: str, text: str) -> None:
     token = conf.get("token")
     if not token:
         raise RuntimeError("Pushplus 未配置 Token")
-    body = {"token": token, "title": subject or "省心订阅 EasySub 通知",
+    body = {"token": token, "title": subject or f"{APP_NAME} 通知",
             "content": text, "template": "txt"}
     if conf.get("topic"):
         body["topic"] = conf["topic"]
@@ -310,7 +311,7 @@ def _send_serverchan(conf: dict, subject: str, text: str) -> None:
         raise RuntimeError("Server酱未配置 SendKey")
     with outbound.client(timeout=15) as c:
         r = c.post(f"https://sctapi.ftqq.com/{key}.send",
-                   data={"title": subject or "省心订阅 EasySub", "desp": text})
+                   data={"title": subject or APP_NAME, "desp": text})
         r.raise_for_status()
         if r.json().get("code", 0) != 0:
             raise RuntimeError(f"Server酱发送失败：{r.text}")
@@ -411,7 +412,7 @@ def _wecom_payload(conf: dict, subject: str, text: str) -> dict:
                 "markdown": {"content": _trunc_bytes(body_text, 4096)}}
     if msg_type == "textcard":
         return {"msgtype": "textcard", "textcard": {
-            "title": _trunc_bytes(subject or "省心订阅 EasySub", 128),
+            "title": _trunc_bytes(subject or APP_NAME, 128),
             "description": _trunc_bytes(text, 512),
             "url": conf.get("card_url") or "https://github.com/suyijun8182/easysub",
             "btntxt": "查看详情",
@@ -546,7 +547,7 @@ def _send_gotify(conf: dict, subject: str, text: str) -> None:
         raise RuntimeError("Gotify 未配置 Server / Token")
     with outbound.client(timeout=15) as c:
         c.post(f"{server}/message", params={"token": token},
-               json={"title": subject or "省心订阅 EasySub", "message": text,
+               json={"title": subject or APP_NAME, "message": text,
                      "priority": int(conf.get("priority") or 5)}).raise_for_status()
 
 

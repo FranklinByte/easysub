@@ -9,6 +9,7 @@ import { useAuth } from '@/auth/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { Menu, type MenuItem } from '@/components/ui/misc'
+import { APP_NAME } from '@/lib/brand'
 import { cn } from '@/lib/cn'
 import { setThemePref, useThemePref, type ThemePref } from '@/lib/theme'
 
@@ -40,7 +41,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-2.5 text-[19px] font-bold whitespace-nowrap text-fg', className)}>
       <span className="grid h-7 w-[7px] rounded-[2px] bg-now" aria-hidden />
-      省心订阅
+      {APP_NAME}
     </span>
   )
 }
@@ -67,7 +68,7 @@ export function AppShell() {
     <div className="min-h-dvh">
       <div className="sign sticky top-0 z-30">
         <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-7 px-4 sm:px-6 lg:h-16 lg:px-8">
-          <Link to="/dashboard" aria-label="省心订阅，回到今天"><Logo /></Link>
+          <Link to="/dashboard" aria-label={`${APP_NAME}，回到今天`}><Logo /></Link>
           <nav className="hidden h-full flex-1 items-stretch gap-1 lg:flex" aria-label="主导航">
             {MAIN.map((it) => (
               <NavLink

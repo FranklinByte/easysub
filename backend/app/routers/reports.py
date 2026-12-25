@@ -181,11 +181,11 @@ def recent_payments(
     cats = category_names(db, user.id)
     rows = []
     for s in subs:
-        paid = [(r.paid_on, r.amount, r.currency, r.source) for r in s.renewals] \
-            + [(k.done_on, k.amount, k.currency, "keep") for k in s.keep_logs]
+        paid = [(r.paid_on, r.amount, r.currency, r.source, exchange.recorded(db, r, base)) for r in s.renewals] \
+            + [(k.done_on, k.amount, k.currency, "keep", exchange.recorded(db, k, base)) for k in s.keep_logs]
         if not paid:
             fallback = s.last_renewed_at or (s.start_date if s.billing_type == "one_time" else None)
-            paid = [(fallback, s.amount, s.currency, "manual")] if fallback else []
+            paid = [(fallback, s.amount, s.currency, "manual", exchange.convert(db, s.amount, s.currency, base))] if fallback else []
         rows += [
             {
                 "id": s.id,
@@ -197,11 +197,11 @@ def recent_payments(
                 "date": paid_on,
                 "amount": round(amount, 2),
                 "currency": currency,
-                "amount_in_base": round(exchange.convert(db, amount, currency, base), 2),
+                "amount_in_base": round(in_base, 2),
                 "billing_type": s.billing_type,
                 "source": source,
             }
-            for paid_on, amount, currency, source in paid
+            for paid_on, amount, currency, source, in_base in paid
         ]
     rows.sort(key=lambda r: r["date"], reverse=True)
     return {"base_currency": base, "items": rows[:limit]}
@@ -267,19 +267,19 @@ def cashflow(months: int = 6, user: User = Depends(get_current_user), db: Sessio
         y, m = (y - 1, 12) if m == 1 else (y, m - 1)
     rows = {k: {"month": k, "paid": 0.0, "received": 0.0} for k in reversed(keys)}
 
-    def add(day, amount, currency, field):
+    def add(day, amount_in_base, field):
         row = rows.get(f"{day:%Y-%m}")
         if row:
-            row[field] += exchange.convert(db, amount, currency, base)
+            row[field] += amount_in_base
 
     for r in db.scalars(select(RenewalLog).where(RenewalLog.user_id == user.id)):
-        add(r.paid_on, r.amount, r.currency, "paid")
+        add(r.paid_on, exchange.recorded(db, r, base), "paid")
     for k in db.scalars(select(KeepLog).where(KeepLog.user_id == user.id)):
-        add(k.done_on, k.amount, k.currency, "paid")
+        add(k.done_on, exchange.recorded(db, k, base), "paid")
     for s in db.scalars(select(Subscription).where(Subscription.user_id == user.id, Subscription.billing_type == "one_time")):
-        add(s.start_date, s.amount, s.currency, "paid")
+        add(s.start_date, exchange.convert(db, s.amount, s.currency, base), "paid")
     for p in db.scalars(select(SharePayment).join(ShareMember).where(SharePayment.user_id == user.id)):
-        add(p.paid_on, p.amount, p.currency, "received")
+        add(p.paid_on, exchange.recorded(db, p, base), "received")
 
     active = db.scalars(select(Subscription).where(Subscription.user_id == user.id, Subscription.is_active.is_(True))).all()
     cost = sum(monthly_in_base(db, s, base) for s in active if s.billing_type == "recurring")

@@ -61,7 +61,7 @@ def member_out(db: Session, user: User, m: ShareMember) -> ShareMemberOut:
     out = ShareMemberOut.model_validate(m)
     out.amount_in_base = round(exchange.convert(db, m.amount, m.currency, base), 2)
     out.payment_count = len(m.payments)
-    out.total_paid_in_base = round(sum(exchange.convert(db, p.amount, p.currency, base) for p in m.payments), 2)
+    out.total_paid_in_base = round(sum(exchange.recorded(db, p, base) for p in m.payments), 2)
     out.last_paid_on = max((p.paid_on for p in m.payments), default=None)
     return out
 

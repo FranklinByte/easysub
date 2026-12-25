@@ -125,7 +125,7 @@ export function WecomForm({ value, saved, onChange }: ChannelFormProps<'wecom'>)
       <HelpBox title="企业微信配置说明">
         {mode === 'webhook' ? (
           <Steps items={[
-            <>在企业微信里打开目标群 → 右上角「···」→ <b>群机器人</b> → <b>添加机器人</b>，起个名字（如 EasySub）。</>,
+            <>在企业微信里打开目标群 → 右上角「···」→ <b>群机器人</b> → <b>添加机器人</b>，起个名字（如 小账房）。</>,
             <>复制生成的 <b>Webhook 地址</b>（形如 https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxx）粘贴到上方。</>,
             <>打开右上角开关、保存，再点 <b>测试</b>，群里收到消息即成功。群机器人不需要管理员权限，也不受可见范围和 IP 白名单限制。</>,
           ]} />

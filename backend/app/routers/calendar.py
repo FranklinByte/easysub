@@ -11,6 +11,7 @@ from fastapi.responses import PlainTextResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import APP_NAME
 from app.database import get_db
 from app.deps import get_current_user
 from app.models import Subscription, User
@@ -69,7 +70,7 @@ def ics_feed(token: str, db: Session = Depends(get_db)):
         "PRODID:-//EasySub//Subscription Renewals//CN",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
-        "X-WR-CALNAME:EasySub 续费提醒",
+        f"X-WR-CALNAME:{APP_NAME} 续费提醒",
     ]
     if user:
         subs = db.scalars(

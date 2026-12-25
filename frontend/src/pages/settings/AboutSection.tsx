@@ -48,7 +48,7 @@ export function AboutSection() {
               {health.data && <Badge tone={healthy ? 'ok' : 'late'} dot>{healthy ? '服务运行正常' : '服务异常'}</Badge>}
             </div>
             <p className="mt-3 max-w-md text-[14px] leading-relaxed text-muted">
-              自托管的订阅与续费提醒工具。数据只存在你自己的服务器上。
+              要付的、要收的、要保号的，都在这里。数据只存在你自己的服务器上。
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:items-end">

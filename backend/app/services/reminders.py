@@ -17,7 +17,7 @@ from sqlalchemy import select
 
 from app import contact_links, database
 from app.billing import add_cycle
-from app.config import settings
+from app.config import APP_NAME, settings
 from app.countries import country_name
 from app.models import NotificationLog, ReminderRun, RenewalLog, ShareMember, Subscription, User
 from app.services import notify
@@ -264,7 +264,7 @@ def compose(items: list[Item], today: date) -> tuple[str, str]:
     if len(lines) > MAX_LINES:
         lines = lines[:MAX_LINES] + ["…还有更多，打开网页查看"]
     head = f"*{today.month}月{today.day}日 周{_WEEKDAY_CN[today.weekday()]}*"
-    subject = f"省心订阅：{todo} 件事要处理" if todo else "省心订阅：有订阅自动顺延了"
+    subject = f"{APP_NAME}：{todo} 件事要处理" if todo else f"{APP_NAME}：有订阅自动顺延了"
     return subject, "\n".join([f"{head}　{subject.split('：')[1]}", "", *lines]).strip()
 
 
@@ -425,7 +425,7 @@ def weekly_digest(db, user: User, now: datetime) -> bool:
             by_cur[m.currency] = by_cur.get(m.currency, 0) + m.amount
         lines += ["", f"要收 {len(members)} 笔，共 " + " + ".join(money(v, c) for c, v in by_cur.items())]
     text = "\n".join(lines)
-    results = notify.dispatch(user, "省心订阅：本周汇总", plain(text), text_md=text, event="digest")
+    results = notify.dispatch(user, f"{APP_NAME}：本周汇总", plain(text), text_md=text, event="digest")
     ok = any(r.get("ok") for r in results)
     run.status, run.attempts, run.last_try_at = ("sent" if ok else "failed"), (run.attempts or 0) + 1, now
     db.commit()

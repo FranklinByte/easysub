@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 
 from app import crypto, database, outbound
-from app.config import settings
+from app.config import APP_NAME, settings
 from app.backup_crypto import encrypt_backup
 from app.models import User
 from app.routers.backup import build_full_backup
@@ -146,7 +146,7 @@ def send_offsite(db, user, now: datetime) -> dict:
         content = json.dumps(encrypt_backup(build_full_backup(db), password), ensure_ascii=False).encode()
         telegram.send_document(
             tg["chat_id"], f"easysub-backup-{now:%Y%m%d}.json", content, token=tg["bot_token"],
-            caption=f"省心订阅加密备份 {now:%Y-%m-%d}。恢复：设置 → 数据备份 → 导入整站备份，输入你设的异地备份密码。",
+            caption=f"{APP_NAME}加密备份 {now:%Y-%m-%d}。恢复：设置 → 数据备份 → 导入整站备份，输入你设的异地备份密码。",
             api_base=tg.get("api_base") or None, proxy=tg.get("proxy") or None,
         )
         conf["last_ok"], conf["last_error"] = conf["last_try"], None

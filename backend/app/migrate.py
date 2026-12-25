@@ -9,6 +9,7 @@ import re
 
 from sqlalchemy import inspect, select, text, update
 from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
 
 # (表名, 列名, 列定义) —— 仅追加，不删除/改名，确保安全幂等
 _COLUMNS = [
@@ -61,6 +62,9 @@ _COLUMNS = [
     # 本 fork 2.1.4-local.6（续费记录 renewal_logs、每日提醒状态 reminder_runs 由 create_all 新建）
     ("notification_log", "event_key", "VARCHAR(80) NULL"),
     ("users", "offsite_backup", "JSON NULL"),
+    # 本 fork 2.1.4-local.15：付款、收款、保号记录按记账当时的汇率折好存下来
+    *((table, column, ddl) for table in ("renewal_logs", "share_payments", "keep_logs")
+      for column, ddl in (("base_amount", "DOUBLE NULL"), ("base_currency", "VARCHAR(8) NULL"))),
 ]
 
 
@@ -99,6 +103,18 @@ def run_migrations(engine: Engine) -> None:
             except Exception as e:  # noqa: BLE001
                 print(f"[migrate] 跳过 {table}.{column}：{e}")
     _hash_legacy_api_tokens(engine)
+    _freeze_old_records(engine)
+
+
+def _freeze_old_records(engine: Engine) -> None:
+    """以前的记录没存当时的汇率，按现在的汇率补一次，之后就固定了。"""
+    from app.services import exchange
+
+    tables = ("users", "exchange_rates", *(m.__tablename__ for m in exchange.RECORDS))
+    if all(inspect(engine).has_table(t) for t in tables):
+        with Session(engine) as db:
+            exchange.freeze_missing(db)
+            db.commit()
 
 
 def _hash_legacy_api_tokens(engine: Engine) -> None:

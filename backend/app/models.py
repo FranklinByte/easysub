@@ -262,6 +262,8 @@ class SharePayment(Base):
     member_id: Mapped[int] = mapped_column(ForeignKey("share_members.id"), index=True)
     amount: Mapped[float] = mapped_column(Float, default=0.0)
     currency: Mapped[str] = mapped_column(String(8), default="CNY")
+    base_amount: Mapped[float | None] = mapped_column(Float, nullable=True)        # 按记账当时的汇率折成基准货币，之后不再变
+    base_currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
     paid_on: Mapped[date] = mapped_column(Date, default=date.today)
     prev_due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     new_due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
@@ -373,6 +375,8 @@ class KeepLog(Base):
     action: Mapped[str | None] = mapped_column(String(16), nullable=True)
     amount: Mapped[float] = mapped_column(Float, default=0.0)
     currency: Mapped[str] = mapped_column(String(8), default="CNY")
+    base_amount: Mapped[float | None] = mapped_column(Float, nullable=True)        # 按记账当时的汇率折成基准货币，之后不再变
+    base_currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
     prev_due: Mapped[date | None] = mapped_column(Date, nullable=True)
     new_due: Mapped[date | None] = mapped_column(Date, nullable=True)
     balance: Mapped[float | None] = mapped_column(Float, nullable=True)   # 保号后的余额（填了才有）
@@ -393,6 +397,8 @@ class RenewalLog(Base):
     paid_on: Mapped[date] = mapped_column(Date, default=date.today, index=True)
     amount: Mapped[float] = mapped_column(Float, default=0.0)
     currency: Mapped[str] = mapped_column(String(8), default="CNY")
+    base_amount: Mapped[float | None] = mapped_column(Float, nullable=True)        # 按记账当时的汇率折成基准货币，之后不再变
+    base_currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
     prev_due: Mapped[date | None] = mapped_column(Date, nullable=True)
     new_due: Mapped[date | None] = mapped_column(Date, nullable=True)
     source: Mapped[str] = mapped_column(String(8), default="manual")       # manual | auto

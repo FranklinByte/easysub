@@ -8,11 +8,11 @@ import time
 from datetime import datetime, timedelta
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import event, select, update
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import ExchangeRate
+from app.models import ExchangeRate, KeepLog, RenewalLog, SharePayment, User
 
 
 def fetch_rates(base: str | None = None) -> tuple[dict[str, float], datetime]:
@@ -96,7 +96,13 @@ def _rate_from_base(db: Session, base: str, quote: str) -> float | None:
 
 
 def convert(db: Session, amount: float, from_cur: str, to_cur: str) -> float:
-    """换算金额。汇率以系统基准货币(base)存储，通过基准货币中转。"""
+    """换算金额；缺汇率时原样返回，避免报错。"""
+    value = convert_known(db, amount, from_cur, to_cur)
+    return amount if value is None else value
+
+
+def convert_known(db: Session, amount: float, from_cur: str, to_cur: str) -> float | None:
+    """换算金额，缺汇率时返回 None。汇率以系统基准货币(base)存储，通过基准货币中转。"""
     from_cur = from_cur.upper()
     to_cur = to_cur.upper()
     if from_cur == to_cur:
@@ -107,8 +113,43 @@ def convert(db: Session, amount: float, from_cur: str, to_cur: str) -> float:
     r_from = _rate_from_base(db, base, from_cur)
     r_to = _rate_from_base(db, base, to_cur)
     if not r_from or not r_to:
-        # 缺失汇率时原样返回，避免报错
-        return amount
+        return None
     # amount(from) -> base -> to
     amount_in_base = amount / r_from
     return amount_in_base * r_to
+
+
+# --------------------------------------------------------------------------- #
+# 已经发生的付款和收款：按记账当时的汇率折好，之后汇率再变也不改历史
+# --------------------------------------------------------------------------- #
+RECORDS = (RenewalLog, SharePayment, KeepLog)
+
+
+@event.listens_for(Session, "before_flush")
+def _freeze_new_records(db: Session, *_) -> None:
+    """新记录入库前自动折好；放在这里，网页、Telegram 按钮、自动扣款、备份恢复都不会漏。"""
+    for r in db.new:
+        if isinstance(r, RECORDS) and r.base_amount is None and (user := db.get(User, r.user_id)):
+            value = convert_known(db, r.amount or 0, r.currency or user.base_currency, user.base_currency)
+            if value is not None:
+                r.base_amount, r.base_currency = round(value, 2), user.base_currency
+
+
+def freeze_missing(db: Session) -> None:
+    """给还没折过的旧记录补上（没有汇率的先跳过，下次启动再补）。"""
+    for model in RECORDS:
+        rows = db.execute(
+            select(model.id, model.amount, model.currency, User.base_currency)
+            .join(User, User.id == model.user_id).where(model.base_amount.is_(None))
+        ).all()
+        for id_, amount, currency, base in rows:
+            value = convert_known(db, amount or 0, currency, base)
+            if value is not None:
+                db.execute(update(model).where(model.id == id_).values(base_amount=round(value, 2), base_currency=base))
+
+
+def recorded(db: Session, r, base: str) -> float:
+    """一条付款或收款记录值多少基准货币：用当时折好的数；没有、或后来换了基准货币，才按现在的汇率算。"""
+    if r.base_amount is not None and r.base_currency == base:
+        return r.base_amount
+    return convert(db, r.amount, r.currency, base)

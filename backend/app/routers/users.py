@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import activity
-from app.config import settings
+from app.config import APP_NAME, settings
 from app.database import get_db
 from app.deps import get_current_user
 from app.models import ApiToken, User
@@ -110,7 +110,7 @@ def twofa_setup(payload: PwdIn, user: User = Depends(get_current_user), db: Sess
     secret = pyotp.random_base32()
     user.totp_pending_secret = secret
     db.commit()
-    issuer = "EasySub"
+    issuer = APP_NAME
     uri = pyotp.TOTP(secret).provisioning_uri(name=user.username, issuer_name=issuer)
     img = qrcode.make(uri)
     buf = io.BytesIO()

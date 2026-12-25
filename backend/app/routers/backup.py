@@ -88,6 +88,7 @@ def _renewal_dict(r: RenewalLog) -> dict:
     return {
         "paid_on": _iso(r.paid_on), "amount": r.amount, "currency": r.currency, "prev_due": _iso(r.prev_due),
         "new_due": _iso(r.new_due), "source": r.source, "note": r.note, "undo": r.undo, "created_at": _iso(r.created_at),
+        "base_amount": r.base_amount, "base_currency": r.base_currency,
     }
 
 
@@ -95,7 +96,7 @@ def _keep_log_dict(k: KeepLog) -> dict:
     return {
         "done_on": _iso(k.done_on), "action": k.action, "amount": k.amount, "currency": k.currency,
         "prev_due": _iso(k.prev_due), "new_due": _iso(k.new_due), "balance": k.balance, "note": k.note,
-        "undo": k.undo, "created_at": _iso(k.created_at),
+        "undo": k.undo, "created_at": _iso(k.created_at), "base_amount": k.base_amount, "base_currency": k.base_currency,
     }
 
 
@@ -111,7 +112,7 @@ def _member_dict(m: ShareMember) -> dict:
             {
                 "amount": p.amount, "currency": p.currency, "paid_on": _iso(p.paid_on),
                 "prev_due_date": _iso(p.prev_due_date), "new_due_date": _iso(p.new_due_date),
-                "note": p.note, "created_at": _iso(p.created_at),
+                "note": p.note, "created_at": _iso(p.created_at), "base_amount": p.base_amount, "base_currency": p.base_currency,
             }
             for p in m.payments
         ],
@@ -302,6 +303,15 @@ def _checked_undo(undo) -> dict | None:
     return {k: undo[k] for k in _UNDO_KEYS if k in undo and isinstance(undo[k], (str, int, float, type(None)))}
 
 
+def _checked_base(row: dict) -> dict:
+    """记账当时折好的金额（2.1.4-local.15 起）；旧备份没有，入库时按现在的汇率折。"""
+    amount, currency = row.get("base_amount"), row.get("base_currency")
+    if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount) or amount < 0 \
+            or not isinstance(currency, str) or not currency.strip():
+        return {}
+    return {"base_amount": float(amount), "base_currency": currency.strip().upper()[:8]}
+
+
 def _checked_renewals(rows) -> list[dict]:
     """续费记录（2.1.4-local.6 起；旧备份没有）。"""
     if rows is None:
@@ -317,6 +327,7 @@ def _checked_renewals(rows) -> list[dict]:
         "source": "auto" if r.get("source") == "auto" else "manual",
         "note": _s(r.get("note"), 255) if isinstance(r.get("note"), str) else None,
         "undo": _checked_undo(r.get("undo")),
+        **_checked_base(r),
     } for r in rows]
 
 
@@ -346,6 +357,7 @@ def _checked_keep_logs(rows) -> list[dict]:
             "balance": float(bal) if bal is not None else None,
             "note": _s(r.get("note"), 255) if isinstance(r.get("note"), str) else None,
             "undo": undo,
+            **_checked_base(r),
         })
     return out
 
@@ -388,6 +400,7 @@ def _checked_member(row: dict) -> dict:
                 "prev_due_date": _date_or_none(p.get("prev_due_date")),
                 "new_due_date": _date_or_none(p.get("new_due_date")),
                 "note": _s(p.get("note"), 255) if isinstance(p.get("note"), str) else None,
+                **_checked_base(p),
             }
             for p in pays if isinstance(p, dict)
         ],

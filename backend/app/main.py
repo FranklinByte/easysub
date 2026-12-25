@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import bootstrap, database
-from app.config import settings
+from app.config import APP_NAME, settings
 from app.routers import (
     admin,
     keeps,
@@ -64,7 +64,7 @@ async def lifespan(app: FastAPI):
 
 
 _docs = {} if settings.enable_api_docs else {"docs_url": None, "redoc_url": None, "openapi_url": None}
-app = FastAPI(title="订阅保号通知系统 API", version=APP_VERSION, lifespan=lifespan, **_docs)
+app = FastAPI(title=f"{APP_NAME} API", version=APP_VERSION, lifespan=lifespan, **_docs)
 
 
 @app.exception_handler(Exception)

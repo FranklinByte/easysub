@@ -3,14 +3,14 @@ import unittest
 from datetime import date, datetime, timedelta
 from unittest.mock import patch
 
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, delete, select, update
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app import crypto
+from app import crypto, migrate
 from app.backup_crypto import decrypt_backup
 from app.database import Base
-from app.models import NotificationLog, RenewalLog, ReminderRun, ShareMember, Subscription, User
+from app.models import ExchangeRate, NotificationLog, RenewalLog, ReminderRun, ShareMember, Subscription, User
 from app.routers import admin, bundles, dashboard, keeps, notifications, renewals, reports, shares
 from app.services import autobackup, notify, reminders, scheduler
 from tests import test_sync
@@ -172,7 +172,7 @@ class DailyReminderTests(unittest.TestCase):
             db.get(User, 1).notify_settings = {"digest_enabled": True, "digest_weekday": 0}; db.commit()
         n = len(self.sent)
         reminders.tick(at(D(2027, 1, 25), 8, 10)); reminders.tick(at(D(2027, 1, 25), 8, 15))
-        self.assertEqual([s for _, s, _ in self.sent[n:]], ["省心订阅：本周汇总"])
+        self.assertEqual([s for _, s, _ in self.sent[n:]], ["小账房：本周汇总"])
         self.assertIn("VPS", self.sent[-1][2])
 
 
@@ -233,6 +233,35 @@ class ApiTests(unittest.TestCase):
         flow = self.client.get("/api/reports/cashflow", params={"months": 3}).json()
         self.assertEqual((flow["monthly_net"], len(flow["months"])), (-160, 3))
         self.assertEqual({k: flow["months"][-1][k] for k in ("paid", "received", "net")}, {"paid": 1000, "received": 340, "net": -660})
+
+    def test_history_keeps_the_rate_of_the_day(self):
+        def rates(cny):
+            with Session(self.engine) as db:
+                db.execute(delete(ExchangeRate))
+                db.add_all([ExchangeRate(base="USD", quote=q, rate=v) for q, v in (("USD", 1), ("CNY", cny))])
+                db.commit()
+        flow = lambda: {k: self.client.get("/api/reports/cashflow").json()["months"][-1][k] for k in ("paid", "received")}
+        rates(7)
+        sub = self.make_sub(name="母号", amount=20, currency="USD")
+        m = self.client.post(f"/api/subscriptions/{sub['id']}/members", json={"name": "a", "amount": 10, "currency": "USD"}).json()
+        self.client.post(f"/api/subscriptions/{sub['id']}/renew", json={"mode": "due"})
+        self.client.post(f"/api/members/{m['id']}/pay", json={"mode": "due"})
+        self.assertEqual(flow(), {"paid": 140, "received": 70})
+        rates(6)
+        self.assertEqual(flow(), {"paid": 140, "received": 70})            # 历史不变
+        self.assertEqual(self.client.get("/api/dashboard").json()["month_spend"], 120)   # 现在的月费按新汇率
+        member = self.client.get("/api/members").json()[0]
+        self.assertEqual((member["total_paid_in_base"], member["amount_in_base"]), (70, 60))
+        self.assertEqual(self.client.get("/api/reports/recent-payments").json()["items"][0]["amount_in_base"], 140)
+        data = self.client.get("/api/backup/export").json()                 # 备份恢复后也不变
+        self.assertEqual(self.client.post("/api/backup/import", json={"data": data, "replace": True}).status_code, 200)
+        self.assertEqual(flow(), {"paid": 140, "received": 70})
+        with Session(self.engine) as db:                                    # 升级前的旧记录按现在的汇率补一次
+            db.execute(update(RenewalLog).values(base_amount=None, base_currency=None))
+            db.commit()
+        migrate.run_migrations(self.engine)
+        rates(5)
+        self.assertEqual(flow()["paid"], 120)
 
     def test_projects_group_by_bundle_and_match_cashflow(self):
         bundle = self.client.post("/api/bundles", json={"name": "机房拼车"}).json()["id"]

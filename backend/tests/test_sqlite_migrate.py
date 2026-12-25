@@ -12,6 +12,8 @@ class SQLiteMigrationTests(unittest.TestCase):
                 conn.execute(text('create table users (id integer primary key, username text)'))
                 conn.execute(text('create table share_members (id integer primary key, name text)'))  # 本 fork 2.1.4-local.2 的表
                 conn.execute(text('create table notification_log (id integer primary key, user_id integer)'))
+                for table in ('renewal_logs', 'share_payments', 'keep_logs'):  # 本 fork 2.1.4-local.15 之前的记录表
+                    conn.execute(text(f'create table {table} (id integer primary key, user_id integer)'))
                 conn.execute(text("insert into subscriptions values (1, '旧数据')"))
             run_migrations(engine)
             run_migrations(engine)

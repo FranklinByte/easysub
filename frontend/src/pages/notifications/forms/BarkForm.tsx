@@ -24,7 +24,7 @@ export function BarkForm({ value, onChange }: ChannelFormProps<'bark'>) {
       />
       <FormGrid>
         <Field label="分组（可选）" htmlFor={`${id}-group`} hint="通知在 Bark 里按分组归类">
-          <Input id={`${id}-group`} value={value.group} placeholder="EasySub" onChange={(e) => onChange({ group: e.target.value })} />
+          <Input id={`${id}-group`} value={value.group} placeholder="小账房" onChange={(e) => onChange({ group: e.target.value })} />
         </Field>
         <Field label="通知级别" htmlFor={`${id}-level`}>
           <NativeSelect id={`${id}-level`} value={value.level} onChange={(e) => onChange({ level: e.target.value })}>

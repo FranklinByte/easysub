@@ -7,7 +7,7 @@ import smtplib
 import ssl
 from email.message import EmailMessage
 
-from app.config import settings
+from app.config import APP_NAME, settings
 
 
 def smtp_configured() -> bool:
@@ -27,9 +27,9 @@ def _send(to_email: str, subject: str, body: str) -> None:
 
 def send_reset(to_email: str, code: str) -> None:
     _send(
-        to_email, "省心订阅 EasySub — 密码重置码",
+        to_email, f"{APP_NAME} — 密码重置码",
         f"你好，\n\n你的密码重置码是：{code}\n\n"
-        f"该验证码 15 分钟内有效。如果不是你本人操作，请忽略此邮件并注意账号安全。\n\n— 省心订阅 EasySub",
+        f"该验证码 15 分钟内有效。如果不是你本人操作，请忽略此邮件并注意账号安全。\n\n— {APP_NAME}",
     )
 
 
@@ -37,12 +37,12 @@ def send_code(to_email: str, code: str) -> None:
     if not smtp_configured():
         raise RuntimeError("未配置 SMTP")
     msg = EmailMessage()
-    msg["Subject"] = "省心订阅 EasySub — 注册验证码"
+    msg["Subject"] = f"{APP_NAME} — 注册验证码"
     msg["From"] = settings.smtp_from
     msg["To"] = to_email
     msg.set_content(
         f"你好，\n\n你的注册验证码是：{code}\n\n"
-        f"该验证码 10 分钟内有效。如果不是你本人操作，请忽略此邮件。\n\n— 省心订阅 EasySub"
+        f"该验证码 10 分钟内有效。如果不是你本人操作，请忽略此邮件。\n\n— {APP_NAME}"
     )
     _deliver(msg)
 

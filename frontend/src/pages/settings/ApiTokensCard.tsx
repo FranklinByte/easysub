@@ -69,7 +69,7 @@ export function ApiTokensCard() {
   const ha = [
     'sensor:',
     '  - platform: rest',
-    '    name: 省心订阅',
+    '    name: 小账房',
     `    resource: ${origin}/api/integrations/summary`,
     '    headers:',
     `      Authorization: Bearer ${sample}`,

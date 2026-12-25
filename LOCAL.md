@@ -22,6 +22,7 @@
 | 2.1.4-local.12 | **Telegram 车友一键私信**：联系方式里的「TG @用户名」（或单独的 @用户名）也变成私信链接（`https://t.me/用户名`，会唤起 Telegram），粘贴 t.me 链接自动换成用户名。`nodeseek.py` / `nodeseek.ts` 改名为 `contact_links.py` / `contact.ts`。 |
 | 2.1.4-local.13 | **暖色主题**：站牌从钴蓝换成赭红，按钮和链接换成铜色，底色和文字都带暖调，座位图里正常的座位是皮椅棕（`--color-seat`）；应用图标同步换色。**只收款的项目**：`billing_type = "collect"`，自己不用付钱、只向车友收（如代付的上网费），金额固定为 0、没有续费日，不算买断；提醒里写「收 朋友上网费：某某 ¥120」，不叫车费；车队页「新建车队」里可以直接建。**复制催款话术**：车队和今天页每位车友多一个按钮，按快到期 / 今天 / 逾期生成一句话复制到剪贴板。账目页的 12 个月预测图改成自己画，去掉 recharts（账目页少 460 KB）。新增 `.github/workflows/test.yml`，推送后自动跑测试。 |
 | 2.1.4-local.14 | **公网安全**：已有账号后默认关闭注册（`ALLOW_REGISTRATION=true` 可打开，第一个账号不受影响），登录页不再显示注册；接口文档默认关闭（`ENABLE_API_DOCS=true` 打开，本地开发脚本已打开）；去掉允许任何网站跨站调用接口的设置（需要时用 `CORS_ORIGINS`）；页面加内容安全策略（只运行自己的脚本、不许被别的网站嵌入）。 |
+| 2.1.4-local.15 | **改名「小账房」**：界面、提醒、邮件、两步验证里显示的名字都换掉（后端 `APP_NAME`，前端 `lib/brand.ts`），应用图标换成「账」字；备份文件里的 `app` 标记、`X-EasySub-Signature` 请求头和仓库名不变，旧备份照样能恢复。**历史金额固定成当时的汇率**：`renewal_logs`、`share_payments`、`keep_logs` 新增 `base_amount`、`base_currency`，入库时自动折好（`services/exchange.py` 的 `before_flush`），收支图、已收合计和付款记录都用它；以前的记录升级时按当天汇率补一次。 |
 
 ## 本地开发
 

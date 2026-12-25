@@ -1,7 +1,7 @@
 {
-  "name": "省心订阅",
-  "short_name": "省心订阅",
-  "description": "自托管的订阅 / 续费 / 保号管理系统",
+  "name": "小账房",
+  "short_name": "小账房",
+  "description": "自己的账房：要付的、要收的、要保号的，都按日子排好",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
