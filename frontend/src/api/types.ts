@@ -302,6 +302,13 @@ export interface Cashflow {
   months: { month: string; paid: number; received: number; net: number }[]
 }
 
+export interface SetupStatus {
+  configured: boolean
+  config_present: boolean
+  /** 还能不能注册：已有账号后默认关闭 */
+  registration_open: boolean
+}
+
 export interface Rates {
   base: string
   updated_at: string | null

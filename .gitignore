@@ -98,3 +98,6 @@ frontend/node_modules/
 frontend/dist/
 # 上面的 logs/ 规则不要误伤前端源码目录
 !frontend/src/pages/logs/
+
+# 本地用正式构建检查页面时复制过来的前端产物
+backend/frontend_dist/

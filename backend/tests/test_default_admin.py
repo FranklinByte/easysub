@@ -52,6 +52,15 @@ class DefaultAdminTests(unittest.TestCase):
                 with Session(self.engine) as db:
                     self.assertTrue(db.scalar(select(User)).is_admin)
 
+    def test_registration_closes_after_first_account(self):
+        body = lambda n: {'username': n, 'email': f'{n}@example.com', 'password': 'a-strong-password'}
+        self.assertEqual(self.client.post('/api/auth/register', json=body('first')).status_code, 200)
+        for name in ('second', 'first'):  # 用户名存不存在，回答都一样
+            r = self.client.post('/api/auth/register', json=body(name))
+            self.assertEqual((r.status_code, r.json()['detail']), (403, '本站没有开放注册'))
+        with patch.object(config.settings, 'allow_registration', True):
+            self.assertEqual(self.client.post('/api/auth/register', json=body('second')).status_code, 200)
+
     def test_explicit_strong_password_still_seeds_admin(self):
         with Session(self.engine) as db, patch.object(config.settings, 'admin_password', 'a-strong-password'):
             seed_all(db)

@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import bootstrap, database
+from app.config import settings
 from app.routers import (
     admin,
     keeps,
@@ -62,7 +63,8 @@ async def lifespan(app: FastAPI):
     scheduler.shutdown_scheduler()
 
 
-app = FastAPI(title="订阅保号通知系统 API", version=APP_VERSION, lifespan=lifespan)
+_docs = {} if settings.enable_api_docs else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+app = FastAPI(title="订阅保号通知系统 API", version=APP_VERSION, lifespan=lifespan, **_docs)
 
 
 @app.exception_handler(Exception)
@@ -74,13 +76,8 @@ async def _unhandled(request: Request, exc: Exception):
     print(f"[error] {request.method} {request.url.path}: {type(exc).__name__}")
     return JSONResponse(status_code=500, content={"detail": "服务器内部错误，请查看服务运行状态后重试"})
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+if _origins := [o.strip().rstrip("/") for o in settings.cors_origins.split(",") if o.strip()]:
+    app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["*"], allow_headers=["*"])
 
 for r in (
     setup.router,
@@ -130,6 +127,7 @@ os.makedirs(os.path.join("data", "icons"), exist_ok=True)
 app.mount("/static/icons", IconStaticFiles(directory=os.path.join("data", "icons")), name="icons")
 
 mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("text/javascript", ".js")   # Windows 注册表可能把 .js 写成 text/plain，浏览器会拒绝运行
 
 # 浏览器还拿着旧版首页时，会来要部署后已经不存在的脚本：让它刷新一次拿新首页，否则就是一片空白。
 # 30 秒内只刷新一次，避免文件真的缺失时反复刷新。
@@ -158,6 +156,18 @@ class AssetFiles(StaticFiles):
         return response
 
 
+# 页面只跑自己的脚本、只连自己的接口，不许被别的网站嵌进去；图标可以是外链图片
+PAGE_HEADERS = {
+    "Cache-Control": "no-cache",  # 首页必须每次问服务器，否则部署后会引用已经不存在的旧文件
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; "
+        "font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ),
+    "X-Frame-Options": "DENY",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+}
+
+
 # 前端构建产物（若存在则托管，实现单服务部署 + SPA history 路由兜底）
 _frontend_dist = os.path.join("frontend_dist")
 if os.path.isdir(_frontend_dist):
@@ -176,7 +186,5 @@ if os.path.isdir(_frontend_dist):
         except ValueError:  # Windows paths on different drives have no common root.
             contained = False
         if contained and os.path.isfile(candidate):
-            # 图标可以缓存一天；首页必须每次问服务器，否则部署后会引用已经不存在的旧文件
-            page = candidate.endswith(".html")
-            return FileResponse(candidate, headers={"Cache-Control": "no-cache" if page else "public, max-age=86400"})
-        return FileResponse(os.path.join(dist_root, "index.html"), headers={"Cache-Control": "no-cache"})
+            return FileResponse(candidate, headers=PAGE_HEADERS if candidate.endswith(".html") else {"Cache-Control": "public, max-age=86400"})
+        return FileResponse(os.path.join(dist_root, "index.html"), headers=PAGE_HEADERS)

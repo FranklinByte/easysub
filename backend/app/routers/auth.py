@@ -63,8 +63,15 @@ def _clear_fail(username: str) -> None:
     _FAILS.pop(username, None)
 
 
+def registration_open(db: Session) -> bool:
+    """第一个账号总能注册；之后默认关闭，除非设置了 ALLOW_REGISTRATION=true。"""
+    return settings.allow_registration or db.scalar(select(User.id).limit(1)) is None
+
+
 @router.post("/register")
 def register(payload: RegisterIn, db: Session = Depends(get_db)):
+    if not registration_open(db):  # 放在查重之前，不让人用注册接口试探有哪些用户名
+        raise HTTPException(403, "本站没有开放注册")
     if db.scalar(select(User).where(User.username == payload.username)):
         raise HTTPException(400, "用户名已存在")
     if db.scalar(select(User).where(User.email == payload.email)):

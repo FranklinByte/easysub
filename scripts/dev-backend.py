@@ -15,6 +15,7 @@ os.chdir(BACKEND)
 sys.path.insert(0, BACKEND)
 os.environ.setdefault("EASYSUB_DB", "sqlite")
 os.environ.setdefault("TZ", "Asia/Shanghai")
+os.environ.setdefault("ENABLE_API_DOCS", "true")   # 线上默认关闭接口文档，开发时打开
 
 import uvicorn  # noqa: E402
 

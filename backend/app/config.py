@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     # 提醒
     reminder_scan_time: str = "09:00"
 
+    # 公网安全（本 fork）：默认都收紧，需要时用环境变量打开
+    allow_registration: bool = False          # 已有账号后还能不能注册；第一个账号（管理员）总是可以注册
+    enable_api_docs: bool = False             # /docs、/redoc、/openapi.json，开发时才开
+    cors_origins: str = ""                    # 允许跨站调用接口的网址，逗号分隔；网页和接口同域，平时用不到
+
     # 注册审核 / 邮件（SMTP）
     require_admin_approval: bool = False      # 新用户注册是否需管理员审核（debug19：默认关闭，注册后直接可登录）
     smtp_host: str = ""

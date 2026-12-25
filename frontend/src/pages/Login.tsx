@@ -2,6 +2,7 @@ import { AlertCircle, CheckCircle2, KeyRound, Lock, Mail, User as UserIcon } fro
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { ApiError, api } from '@/api/client'
+import { useSetupStatus } from '@/api/hooks'
 import { useAuth } from '@/auth/AuthContext'
 import { Logo } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/Button'
@@ -25,7 +26,10 @@ export default function LoginPage() {
   const [params] = useSearchParams()
   const next = params.get('next') || '/dashboard'
 
-  const [mode, setMode] = useState<'login' | 'register'>(params.get('mode') === 'register' ? 'register' : 'login')
+  const [picked, setMode] = useState<'login' | 'register'>(params.get('mode') === 'register' ? 'register' : 'login')
+  // 已有账号后默认不开放注册，就不显示注册入口
+  const canRegister = useSetupStatus().data?.registration_open ?? false
+  const mode = canRegister ? picked : 'login'
   const [step, setStep] = useState<Step>('form')
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
@@ -142,8 +146,8 @@ export default function LoginPage() {
           {step === 'form' && (
             <>
               <h2 className="mb-5 text-[30px] font-bold text-fg">{mode === 'login' ? '登录' : '创建账号'}</h2>
-              <Tabs value={mode} onChange={(v) => { setMode(v as 'login' | 'register'); reset(); setNeed2fa(false) }} className="mb-5 w-full [&>button]:flex-1 [&>button]:justify-center"
-                items={[{ value: 'login', label: '登录' }, { value: 'register', label: '注册' }]} />
+              {canRegister && <Tabs value={mode} onChange={(v) => { setMode(v as 'login' | 'register'); reset(); setNeed2fa(false) }} className="mb-5 w-full [&>button]:flex-1 [&>button]:justify-center"
+                items={[{ value: 'login', label: '登录' }, { value: 'register', label: '注册' }]} />}
               <form onSubmit={submit} className="space-y-4">
                 <Field label="用户名"><IconInput icon={<UserIcon />} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required autoFocus /></Field>
                 {mode === 'register' && (

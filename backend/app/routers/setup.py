@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, RootModel, field_validator, model_validator
 
 from app import bootstrap, database, migrate
+from app.routers.auth import registration_open
 from app.seed import seed_all
 from app.secrets_store import rotate_legacy_secrets_safely
 from app.services import scheduler
@@ -57,7 +58,12 @@ def status():
     # 这样前端刷新即可恢复，而不会误判为「未配置」再次弹出安装向导。
     if not database.is_configured() and bootstrap.config_exists():
         database.connect_from_saved_config()
+    can_register = True
+    if database.is_configured():
+        with database.SessionLocal() as db:
+            can_register = registration_open(db)
     return {
+        "registration_open": can_register,       # 登录页要不要显示「注册」
         "configured": database.is_configured(),  # 引擎已就绪可用
         "config_present": bootstrap.config_exists(),  # 磁盘上已有配置文件
     }

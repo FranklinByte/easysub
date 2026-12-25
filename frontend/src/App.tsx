@@ -1,10 +1,10 @@
-import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import * as RTooltip from '@radix-ui/react-tooltip'
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { Toaster } from 'sonner'
 import { ApiError, api } from '@/api/client'
-import { useCurrencies } from '@/api/hooks'
+import { useCurrencies, useSetupStatus } from '@/api/hooks'
 import { AuthProvider, useAuth } from '@/auth/AuthContext'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/Button'
@@ -89,12 +89,7 @@ function CurrencySymbols() {
 /** 数据库还没配置（首次安装、且磁盘上没有配置文件）时，把除 /setup 以外的页面都引到安装向导 */
 function SetupGate({ children }: { children: ReactNode }) {
   const loc = useLocation()
-  const q = useQuery({
-    queryKey: ['setup-status'],
-    queryFn: () => api.get<{ configured: boolean; config_present: boolean }>('/api/setup/status'),
-    staleTime: Infinity,
-    retry: 1,
-  })
+  const q = useSetupStatus()
   if (loc.pathname !== '/setup' && q.data && !q.data.configured && !q.data.config_present) {
     return <Navigate to="/setup" replace />
   }

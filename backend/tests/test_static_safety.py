@@ -59,6 +59,17 @@ class IconSafetyTests(unittest.TestCase):
     setUp = StaticSafetyTests.setUp
     tearDown = StaticSafetyTests.tearDown
 
+    def test_public_site_is_locked_down(self):
+        for path in ('/', '/dashboard', '/index.html'):
+            headers = self.client.get(path).headers
+            self.assertIn("script-src 'self';", headers['content-security-policy'])
+            self.assertIn("frame-ancestors 'none'", headers['content-security-policy'])
+            self.assertEqual((headers['x-frame-options'], headers['cache-control']), ('DENY', 'no-cache'))
+        for path in ('/docs', '/redoc', '/openapi.json'):  # 关掉以后落到前端页面
+            self.assertEqual(self.client.get(path).text, 'safe SPA index')
+        r = self.client.get('/api/health', headers={'Origin': 'https://evil.example'})
+        self.assertNotIn('access-control-allow-origin', r.headers)
+
     def test_uploaded_svg_is_sandboxed_when_opened_directly(self):
         from app.deps import get_current_user
         from app.models import User

@@ -226,7 +226,7 @@ git pull && docker compose up -d --build
 - **批量操作和排序**：在订阅页点“多选”可以批量操作，点“排序”可以调整顺序，也可以直接拖拽。
 - **安全**：在设置中可以开启两步验证、创建 API Token（供脚本或 Home Assistant 使用）。找回密码需要管理员先配置 SMTP。
 - **Android 客户端**：从 [Releases](https://github.com/suyijun8182/easysub/releases) 下载 APK。在 App 的“账号与同步”中填写服务器地址和账号即可双向同步。说明见 [Android 0.3.3](docs/android-0.3.3.md)。
-- **API 文档**：启动后访问 `http://<服务器IP>:<端口>/docs`。
+- **API 文档**：默认关闭；设置环境变量 `ENABLE_API_DOCS=true` 后访问 `http://<服务器IP>:<端口>/docs`。
 
 ---
 
