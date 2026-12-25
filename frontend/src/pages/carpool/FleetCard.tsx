@@ -1,7 +1,7 @@
 // 一个母号一张卡：母号续费 + 订阅时间 + 收支 + 车友列表（桌面表格 / 手机卡片）
 import { useMutation } from '@tanstack/react-query'
 import {
-  Armchair, CalendarHeart, CalendarPlus, Ellipsis, HandCoins, History, MessageSquareText, Pencil, Trash2, UserCheck, UserMinus, UserPlus, UserRoundPlus,
+  Armchair, CalendarHeart, CalendarPlus, Ellipsis, HandCoins, History, Pencil, Trash2, UserCheck, UserMinus, UserPlus, UserRoundPlus,
 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
@@ -17,7 +17,6 @@ import { todayYMD } from '@/lib/billing'
 import { cn } from '@/lib/cn'
 import { cycleSuffix, daysText, money, shortDate, subStatus, type SubStatus } from '@/lib/format'
 import { fullDate, memberStatus, round2, sinceText, type Fleet, type MemberStatus } from './model'
-import { copyDun } from './hooks'
 import { MemberContact, MemberName } from './MemberLinks'
 import { Seats } from './Seats'
 import { MemberAmount, MemberAvatar, MemberBadge, MemberDue, memberDueText } from './parts'
@@ -37,7 +36,7 @@ const subDayTone: Record<SubStatus, string> = {
 }
 
 // 车友表格列：md 不含「已收」列（并到名字下面），xl 单独一列
-const COLS = 'md:grid-cols-[minmax(0,1fr)_100px_172px_240px] xl:grid-cols-[minmax(0,1fr)_100px_172px_128px_240px]'
+const COLS = 'md:grid-cols-[minmax(0,1fr)_100px_172px_208px] xl:grid-cols-[minmax(0,1fr)_100px_172px_128px_208px]'
 
 export function FleetCard({ fleet, base, highlight, h, onRenew, onAdd, onAddVacant }: {
   fleet: Fleet
@@ -212,11 +211,6 @@ function MemberRow({ m, sub, base, today, h }: { m: ShareMember; sub: Subscripti
   )
   const icons = (
     <>
-      {!off && (
-        <Tip content="复制催款话术">
-          <Button variant="ghost" size="icon-sm" aria-label={`复制发给 ${m.name} 的催款话术`} onClick={() => { void copyDun(m, sub) }}><MessageSquareText className="size-3.5" /></Button>
-        </Tip>
-      )}
       <Tip content="收款记录">
         <Button variant="ghost" size="icon-sm" aria-label={`${m.name} 的收款记录`} onClick={() => h.onHistory(m, sub)}><History className="size-3.5" /></Button>
       </Tip>

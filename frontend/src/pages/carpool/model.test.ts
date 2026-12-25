@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ShareMember, SharePayment, Subscription } from '@/api/types'
 import {
-  blankMemberForm, buildFleets, carpoolStats, deleteRestoresDue, dunText, fleetCandidates, formatRemind, fullDate, isPending, latestPayment,
+  blankMemberForm, buildFleets, carpoolStats, deleteRestoresDue, fleetCandidates, formatRemind, fullDate, isPending, latestPayment,
   memberMonthly, memberPayload, memberStatus, monthDay, parseRemind, payPreview, pendingMembers, sinceText, subMonthlyCost, validateMemberForm,
 } from './model'
 
@@ -64,16 +64,6 @@ describe('金额折算', () => {
     expect(subMonthlyCost(sub({ amount_in_base: 1080, amount: 150, currency: 'USD' }), 'CNY')).toBe(1080)
     expect(subMonthlyCost(sub({ is_active: false }), 'CNY')).toBe(0)
     expect(subMonthlyCost(sub({ billing_type: 'one_time' }), 'CNY')).toBe(0)
-  })
-})
-
-describe('催款话术', () => {
-  it('按快到期、今天、逾期换说法；只收款的项目不叫车费', () => {
-    const car = sub({ name: '合租车1' })
-    expect(dunText(member({ amount: 340, next_due_date: '2026-12-23' }), car, TODAY)).toBe('你好，合租车1 的车费 ¥340 12月23日到期（还有 3 天），方便时转我一下，谢谢。')
-    expect(dunText(member({ amount: 340, next_due_date: TODAY }), car, TODAY)).toBe('你好，合租车1 的车费 ¥340 今天到期，方便时转我一下，谢谢。')
-    expect(dunText(member({ amount: 99.5, currency: 'USD', next_due_date: '2026-12-12' }), car, TODAY)).toBe('你好，合租车1 的车费 $99.50 12月12日就到期了，已经过了 8 天，麻烦尽快转我一下，谢谢。')
-    expect(dunText(member({ amount: 120, next_due_date: null }), sub({ name: '代付网费', billing_type: 'collect' }), TODAY)).toBe('你好，代付网费 ¥120 该交了，方便时转我一下，谢谢。')
   })
 })
 
