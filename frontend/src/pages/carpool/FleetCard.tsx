@@ -1,7 +1,7 @@
 // 一个母号一张卡：母号续费 + 订阅时间 + 收支 + 车友列表（桌面表格 / 手机卡片）
 import { useMutation } from '@tanstack/react-query'
 import {
-  Armchair, CalendarHeart, CalendarPlus, Ellipsis, HandCoins, History, Pencil, Trash2, UserCheck, UserMinus, UserPlus, UserRoundPlus,
+  Armchair, CalendarHeart, CalendarPlus, Ellipsis, HandCoins, History, MessageSquareText, Pencil, Trash2, UserCheck, UserMinus, UserPlus, UserRoundPlus,
 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
@@ -17,6 +17,7 @@ import { todayYMD } from '@/lib/billing'
 import { cn } from '@/lib/cn'
 import { cycleSuffix, daysText, money, shortDate, subStatus, type SubStatus } from '@/lib/format'
 import { fullDate, memberStatus, round2, sinceText, type Fleet, type MemberStatus } from './model'
+import { copyDun } from './hooks'
 import { MemberContact, MemberName } from './MemberLinks'
 import { Seats } from './Seats'
 import { MemberAmount, MemberAvatar, MemberBadge, MemberDue, memberDueText } from './parts'
@@ -32,11 +33,11 @@ export interface MemberHandlers {
 }
 
 const subDayTone: Record<SubStatus, string> = {
-  late: 'text-late', soon: 'text-soon', ok: 'text-muted', paused: 'text-faint', lifetime: 'text-info', none: 'text-faint',
+  late: 'text-late', soon: 'text-soon', ok: 'text-muted', paused: 'text-faint', lifetime: 'text-info', collect: 'text-ok', none: 'text-faint',
 }
 
 // 车友表格列：md 不含「已收」列（并到名字下面），xl 单独一列
-const COLS = 'md:grid-cols-[minmax(0,1fr)_100px_172px_208px] xl:grid-cols-[minmax(0,1fr)_100px_172px_128px_208px]'
+const COLS = 'md:grid-cols-[minmax(0,1fr)_100px_172px_240px] xl:grid-cols-[minmax(0,1fr)_100px_172px_128px_240px]'
 
 export function FleetCard({ fleet, base, highlight, h, onRenew, onAdd, onAddVacant }: {
   fleet: Fleet
@@ -93,11 +94,11 @@ export function FleetCard({ fleet, base, highlight, h, onRenew, onAdd, onAddVaca
         </div>
         <dl className="space-y-1.5 text-[15px] lg:border-l lg:border-line lg:pl-8">
           <Money label="每月收车费" value={money(fleet.income, base)} />
-          <Money
+          {(sub.billing_type !== 'collect' || fleet.cost > 0) && <Money
             label={fleet.shared.length ? '每月付' : '每月付母号'}
             value={fleet.cost > 0 ? `−${money(fleet.cost, base)}` : '—'}
             note={fleet.shared.length ? `含 ${fleet.shared.map((s) => s.name).join('、')}` : showBase ? `${money(sub.amount, sub.currency)}${cycleSuffix(sub.cycle, sub.cycle_count)}` : undefined}
-          />
+          />}
           <div className="flex items-baseline justify-between border-t border-line pt-1.5">
             <dt className="font-medium text-fg">{fleet.net >= 0 ? '剩下' : '自己出'}</dt>
             <dd className={cn('num text-[30px] leading-tight font-semibold', fleet.net >= 0 ? 'text-ok' : 'text-fg')}>{money(Math.abs(fleet.net), base)}</dd>
@@ -116,7 +117,7 @@ export function FleetCard({ fleet, base, highlight, h, onRenew, onAdd, onAddVaca
       <div className="flex flex-wrap items-center gap-1 pt-2.5">
         <Button variant="ghost" size="sm" className="-ml-3" icon={<UserPlus className="size-4" />} onClick={() => onAdd(sub)}>添加车友</Button>
         <Button variant="ghost" size="sm" icon={<Armchair className="size-4" />} onClick={() => onAddVacant(sub)}>添加空位</Button>
-        <Link to={`/subscriptions?edit=${sub.id}`} className="ml-auto text-[14px] text-muted hover:text-fg">编辑母号</Link>
+        <Link to={`/subscriptions?edit=${sub.id}`} className="ml-auto text-[14px] text-muted hover:text-fg">{sub.billing_type === 'collect' ? '编辑项目' : '编辑母号'}</Link>
       </div>
     </section>
   )
@@ -211,6 +212,11 @@ function MemberRow({ m, sub, base, today, h }: { m: ShareMember; sub: Subscripti
   )
   const icons = (
     <>
+      {!off && (
+        <Tip content="复制催款话术">
+          <Button variant="ghost" size="icon-sm" aria-label={`复制发给 ${m.name} 的催款话术`} onClick={() => { void copyDun(m, sub) }}><MessageSquareText className="size-3.5" /></Button>
+        </Tip>
+      )}
       <Tip content="收款记录">
         <Button variant="ghost" size="icon-sm" aria-label={`${m.name} 的收款记录`} onClick={() => h.onHistory(m, sub)}><History className="size-3.5" /></Button>
       </Tip>

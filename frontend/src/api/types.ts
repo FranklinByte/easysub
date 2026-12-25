@@ -1,7 +1,8 @@
 // 与后端 backend/app/schemas.py 对应的类型。日期都是 'YYYY-MM-DD' 字符串，时间是 ISO 字符串。
 
 export type Cycle = 'day' | 'week' | 'month' | 'year'
-export type BillingType = 'recurring' | 'one_time'
+/** collect = 只收款：自己不用付钱，只向车友收（如代付的上网费） */
+export type BillingType = 'recurring' | 'one_time' | 'collect'
 
 export interface User {
   id: number

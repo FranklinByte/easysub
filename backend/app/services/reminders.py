@@ -251,7 +251,8 @@ def compose(items: list[Item], today: date) -> tuple[str, str]:
                 for i in bucket:
                     by_cur[i.member.currency] = by_cur.get(i.member.currency, 0) + i.member.amount
                 total = "，共 " + " + ".join(money(v, c) for c, v in by_cur.items()) if len(bucket) > 1 else ""
-                text = f"收 {esc(first.sub.name)} 车费：{people}{total}"
+                fee = "" if first.sub.billing_type == "collect" else " 车费"  # 只收款的项目，名字本身就是要收的钱
+                text = f"收 {esc(first.sub.name)}{fee}：{people}{total}"
                 contacts = [f"{esc(i.member.name)}：{contact_md(i.member.contact)}" for i in bucket if i.member.contact and i.days_left <= 0]
                 details = contacts
             else:
@@ -422,7 +423,7 @@ def weekly_digest(db, user: User, now: datetime) -> bool:
         by_cur: dict[str, float] = {}
         for m in members:
             by_cur[m.currency] = by_cur.get(m.currency, 0) + m.amount
-        lines += ["", f"要收 {len(members)} 笔车费，共 " + " + ".join(money(v, c) for c, v in by_cur.items())]
+        lines += ["", f"要收 {len(members)} 笔，共 " + " + ".join(money(v, c) for c, v in by_cur.items())]
     text = "\n".join(lines)
     results = notify.dispatch(user, "省心订阅：本周汇总", plain(text), text_md=text, event="digest")
     ok = any(r.get("ok") for r in results)

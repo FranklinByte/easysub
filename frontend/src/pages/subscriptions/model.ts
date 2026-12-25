@@ -166,7 +166,7 @@ export function countBy(list: Subscription[], valueOf: (s: Subscription) => stri
 /** 状态标签页用的分组：没有日期的周期订阅算作「正常」 */
 export function statusBucket(s: Subscription): Exclude<StatusFilter, 'all'> {
   const st = subStatus(s)
-  return st === 'none' ? 'ok' : st
+  return st === 'none' || st === 'collect' ? 'ok' : st  // 只收款的项目归在「正常」里
 }
 
 function matchRef(value: number | null, f: RefFilter) {

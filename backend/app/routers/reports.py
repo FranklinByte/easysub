@@ -229,7 +229,7 @@ def category_detail(user: User = Depends(get_current_user), db: Session = Depend
             d = recurring_map.setdefault(name, {"category": name, "count": 0, "monthly": 0.0})
             d["count"] += 1
             d["monthly"] += _monthly_cost(db, s, base)
-        else:
+        elif s.billing_type == "one_time":  # 只收款的项目不是买断
             amt = exchange.convert(db, s.amount, s.currency, base)
             d = onetime_map.setdefault(name, {"category": name, "count": 0, "total": 0.0})
             d["count"] += 1

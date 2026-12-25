@@ -17,7 +17,7 @@ import { daysText, displayName, money, shortDate, weekdayName } from '@/lib/form
 import { messageTargets } from '@/lib/contact'
 import { buildFleets } from '@/pages/carpool/model'
 import { RateNote } from '@/components/RateNote'
-import { MessageLinks } from '@/pages/carpool/MemberLinks'
+import { DunButton, MessageLinks } from '@/pages/carpool/MemberLinks'
 import { PayDialog, type PayTarget } from '@/pages/carpool/PayDialog'
 import { Seats } from '@/pages/carpool/Seats'
 import { KeepDialog } from '@/pages/sims/KeepDialog'
@@ -165,6 +165,7 @@ function EventRow({ e, h, base, showDate }: { e: AgendaEvent; h: Handlers; base:
   if (e.kind === 'keep') sub.push(<span key="k">{keepActionLabel(s.keep_action)}{s.keep_detail ? `：${s.keep_detail}` : ''}</span>)
   if (e.kind !== 'collect' && s.plan) sub.push(<span key="p">{s.plan}</span>)
   if (e.kind === 'collect' && e.members.length === 1 && messageTargets(e.members[0].contact).length) sub.push(<MessageLinks key="c" m={e.members[0]} />)
+  if (e.kind === 'collect' && e.members.length === 1) sub.push(<DunButton key="d" m={e.members[0]} sub={s} />)
 
   const action = e.kind === 'pay' ? <Button size="sm" onClick={() => h.onRenew(s)}>标记已付</Button>
     : e.kind === 'keep' ? <Button size="sm" onClick={() => h.onKeep(s)}>标记已保号</Button>
@@ -177,7 +178,7 @@ function EventRow({ e, h, base, showDate }: { e: AgendaEvent; h: Handlers; base:
         <div className="flex min-w-0 items-center gap-2">
           <SubIcon icon={s.icon} name={s.name} size={20} className="hidden sm:inline-flex" />
           <span className="min-w-0 text-[17px] leading-snug font-semibold break-words text-fg sm:truncate">
-            {s.name}{e.kind === 'collect' && <span className="font-normal text-soft"> {e.members.length > 1 ? `${e.members.length} 人车费` : e.members[0].name}</span>}
+            {s.name}{e.kind === 'collect' && <span className="font-normal text-soft"> {e.members.length > 1 ? `${e.members.length} 人${s.billing_type === 'collect' ? '' : '车费'}` : e.members[0].name}</span>}
             {e.kind === 'deadline' && <span className="font-normal text-soft"> {e.note}</span>}
           </span>
         </div>
@@ -206,6 +207,7 @@ function EventRow({ e, h, base, showDate }: { e: AgendaEvent; h: Handlers; base:
                 <span className="sr-only">，点击标记已收</span>
               </button>
               <MessageLinks m={m} className="text-[14px]" />
+              <DunButton m={m} sub={s} className="text-[14px]" />
             </li>
           ))}
         </ul>

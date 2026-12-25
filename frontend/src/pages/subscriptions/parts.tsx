@@ -169,10 +169,12 @@ export function Amount({ sub, base, size = 'md', align = 'right' }: { sub: Subsc
   return (
     <div className={cn('min-w-0', align === 'right' ? 'text-right' : 'text-left')}>
       <div className={cn('num font-semibold whitespace-nowrap text-fg', size === 'lg' ? 'text-[30px] leading-tight' : 'text-[18px] leading-tight')}>
-        {sub.amount > 0 ? money(sub.amount, sub.currency) : <span className="text-ok">免费</span>}
-        <span className={cn('font-normal text-faint', size === 'lg' ? 'ml-1 text-[14px]' : 'text-[12px]')}>
-          {sub.billing_type === 'one_time' ? ' 买断' : cycleSuffix(sub.cycle, sub.cycle_count)}
-        </span>
+        {sub.billing_type === 'collect' ? <span className="font-normal text-faint">—</span> : sub.amount > 0 ? money(sub.amount, sub.currency) : <span className="text-ok">免费</span>}
+        {sub.billing_type !== 'collect' && (
+          <span className={cn('font-normal text-faint', size === 'lg' ? 'ml-1 text-[14px]' : 'text-[12px]')}>
+            {sub.billing_type === 'one_time' ? ' 买断' : cycleSuffix(sub.cycle, sub.cycle_count)}
+          </span>
+        )}
       </div>
       {showBase && <div className="num text-[12px] whitespace-nowrap text-faint">≈ {money(sub.amount_in_base, base)}</div>}
     </div>

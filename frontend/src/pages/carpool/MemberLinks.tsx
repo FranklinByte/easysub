@@ -1,6 +1,7 @@
 // 车友的名字和联系方式：NodeSeek 编号、TG 用户名点了打开私信；有 NodeSeek 编号时，名字进主页
-import type { ShareMember } from '@/api/types'
+import type { ShareMember, Subscription } from '@/api/types'
 import { cn } from '@/lib/cn'
+import { copyDun } from './hooks'
 import { contactParts, messageTargets, nodeseekId, nodeseekSpaceUrl, type MessageTarget } from '@/lib/contact'
 
 const LINK = 'text-accent-strong underline-offset-2 hover:underline'
@@ -35,4 +36,9 @@ export function MessageLinks({ m, className }: { m: Pick<ShareMember, 'name' | '
       ))}
     </span>
   )
+}
+
+/** 复制催款话术：没有可点的私信链接时（微信、QQ），复制了自己去粘贴 */
+export function DunButton({ m, sub, className }: { m: ShareMember; sub: Subscription; className?: string }) {
+  return <button type="button" onClick={() => { void copyDun(m, sub) }} className={cn(LINK, 'whitespace-nowrap', className)}>复制话术</button>
 }

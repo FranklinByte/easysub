@@ -2,7 +2,7 @@
 // 母号 = 有车友的订阅，没有单独的类型。日期一律是 'YYYY-MM-DD'。
 import type { Cycle, ShareMember, ShareMemberInput, SharePayment, Subscription } from '@/api/types'
 import { addCycle, daysInMonth, diffDays, initialAnchor, parseYMD, todayYMD } from '@/lib/billing'
-import { SOON_DAYS, monthlyAmount, type SubStatus } from '@/lib/format'
+import { SOON_DAYS, money, monthlyAmount, type SubStatus } from '@/lib/format'
 import { normalizeContact } from '@/lib/contact'
 
 // ---------- 车友状态 ----------
@@ -212,6 +212,19 @@ export function deleteRestoresDue(p: SharePayment, all: SharePayment[], m: Pick<
 /** 最新记的一笔（按 id，而不是收款日期） */
 export function latestPayment(all: SharePayment[]): SharePayment | null {
   return all.reduce<SharePayment | null>((x, y) => (!x || y.id > x.id ? y : x), null)
+}
+
+// ---------- 催款话术 ----------
+/** 发给车友的一句话：快到期、今天到期、已逾期各一种说法。只收款的项目名字本身就是要收的钱，不加「车费」 */
+export function dunText(m: Pick<ShareMember, 'amount' | 'currency' | 'next_due_date'>, sub: Pick<Subscription, 'name' | 'billing_type'>, today = todayYMD()): string {
+  const what = `${sub.billing_type === 'collect' ? sub.name : `${sub.name} 的车费`} ${money(m.amount, m.currency)}`
+  let d: number | null = null
+  try { if (m.next_due_date) d = diffDays(today, m.next_due_date) } catch { /* 日期坏了就不提日期 */ }
+  if (d === null) return `你好，${what} 该交了，方便时转我一下，谢谢。`
+  const day = monthDay(m.next_due_date)
+  if (d > 0) return `你好，${what} ${day}到期（还有 ${d} 天），方便时转我一下，谢谢。`
+  if (d === 0) return `你好，${what} 今天到期，方便时转我一下，谢谢。`
+  return `你好，${what} ${day}就到期了，已经过了 ${-d} 天，麻烦尽快转我一下，谢谢。`
 }
 
 // ---------- 日期文字 ----------

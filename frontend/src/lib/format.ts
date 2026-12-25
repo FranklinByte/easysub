@@ -49,12 +49,13 @@ export function monthlyAmount(amount: number, cycle: Cycle, count = 1) {
   return amount / n / 12
 }
 
-export type SubStatus = 'late' | 'soon' | 'ok' | 'paused' | 'lifetime' | 'none'
+export type SubStatus = 'late' | 'soon' | 'ok' | 'paused' | 'lifetime' | 'collect' | 'none'
 
 export const SOON_DAYS = 7
 
 export function subStatus(s: Pick<Subscription, 'is_active' | 'billing_type' | 'next_renewal_date'>): SubStatus {
   if (s.billing_type === 'one_time') return 'lifetime'
+  if (s.billing_type === 'collect') return s.is_active ? 'collect' : 'paused'
   if (!s.is_active) return 'paused'
   const d = daysFromToday(s.next_renewal_date)
   if (d === null) return 'none'
@@ -64,7 +65,7 @@ export function subStatus(s: Pick<Subscription, 'is_active' | 'billing_type' | '
 }
 
 export const STATUS_LABEL: Record<SubStatus, string> = {
-  late: '已过期', soon: '即将续费', ok: '正常', paused: '已停用', lifetime: '买断', none: '未设日期',
+  late: '已过期', soon: '即将续费', ok: '正常', paused: '已停用', lifetime: '买断', collect: '只收款', none: '未设日期',
 }
 
 /** 剩余天数的口语说法：今天到期 / 明天 / 3 天后 / 已过期 2 天 */

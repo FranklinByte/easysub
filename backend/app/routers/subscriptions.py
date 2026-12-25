@@ -51,6 +51,15 @@ def list_subs(
     return [_to_out(db, s, user, relations) for s in rows]
 
 
+# 没有续费日的两种：买断；只收款（本 fork：自己不用付钱、只向车友收的项目，金额固定为 0）
+NO_RENEWAL = ("one_time", "collect")
+
+
+def _check_billing_type(value: str) -> None:
+    if value not in ("recurring", *NO_RENEWAL):
+        raise HTTPException(422, "计费方式只能是 recurring / one_time / collect")
+
+
 @router.post("", response_model=SubscriptionOut)
 def create_sub(
     payload: SubscriptionIn,
@@ -58,6 +67,7 @@ def create_sub(
     db: Session = Depends(get_db),
 ):
     data = payload.model_dump()
+    _check_billing_type(data["billing_type"])
     Relations(db, user).validate(data)
     data["start_date"] = data.get("start_date") or date.today()
     data["billing_anchor_day"] = initial_anchor(data["cycle"], data["start_date"], data.get("next_renewal_date"), data.get("billing_anchor_day"))
@@ -73,9 +83,11 @@ def create_sub(
         data["next_renewal_date"] = compute_next_renewal(
             data["start_date"], data["cycle"], data["cycle_count"], anchor_day=data["billing_anchor_day"]
         )
-    if data["billing_type"] == "one_time":
+    if data["billing_type"] in NO_RENEWAL:
         data["next_renewal_date"] = None
         data["auto_renew"] = False
+    if data["billing_type"] == "collect":
+        data["amount"] = 0
     if data.get("balance") is not None and not data.get("balance_on"):
         data["balance_on"] = date.today()
     sub = Subscription(**data, user_id=user.id)
@@ -174,9 +186,12 @@ def import_csv(payload: CsvImportIn, user: User = Depends(get_current_user), db:
             raise HTTPException(422, "锚定日必须为 1–31")
         if billing_type == "recurring" and not sub.next_renewal_date:
             sub.next_renewal_date = compute_next_renewal(start, sub.cycle, sub.cycle_count, anchor_day=sub.billing_anchor_day)
-        if billing_type == "one_time":
+        _check_billing_type(billing_type)
+        if billing_type in NO_RENEWAL:
             sub.next_renewal_date = None
             sub.auto_renew = False
+        if billing_type == "collect":
+            sub.amount = 0
         db.add(sub)
         count += 1
     db.commit()
@@ -203,14 +218,19 @@ def update_sub(
     if not sub or sub.user_id != user.id:
         raise HTTPException(404, "订阅不存在")
     changes = payload.model_dump(exclude_unset=True)
+    if changes.get("billing_type") is not None:
+        _check_billing_type(changes["billing_type"])
     Relations(db, user).validate(changes, sub)
     changes["billing_anchor_day"] = updated_anchor(sub, changes)
     if "balance" in changes and changes["balance"] != sub.balance and "balance_on" not in changes:
         changes["balance_on"] = date.today() if changes["balance"] is not None else None
     for k, v in changes.items():
         setattr(sub, k, v)
-    if sub.billing_type == "one_time":
+    if sub.billing_type in NO_RENEWAL:
         sub.next_renewal_date = None
+        sub.auto_renew = False
+    if sub.billing_type == "collect":
+        sub.amount = 0
     db.commit()
     db.refresh(sub)
     return _to_out(db, sub, user)

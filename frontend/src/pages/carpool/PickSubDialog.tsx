@@ -1,8 +1,13 @@
-// 新建车队：先选一个还没有车友的订阅当母号，再添加第一位车友
+// 新建车队：先选一个还没有车友的订阅当母号，再添加第一位车友；没有母号要付的，直接建一个「只收款」的项目
 import { Plus, Search, SearchX } from 'lucide-react'
+import { useMutation } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { toast } from 'sonner'
+import { api } from '@/api/client'
+import { useInvalidateSubscriptionData } from '@/api/hooks'
 import type { Subscription } from '@/api/types'
+import { useAuth } from '@/auth/AuthContext'
 import { SubIcon } from '@/components/SubIcon'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
@@ -22,12 +27,22 @@ export function PickSubDialog({ candidates, onPick, onClose }: {
     return candidates.filter((s) => [s.name, s.plan, s.vendor, s.remark].some((v) => v?.toLowerCase().includes(k)))
   }, [candidates, q])
 
+  // 只收款的项目：自己不用付钱（如帮朋友代付的上网费），起个名字就能建
+  const { user } = useAuth()
+  const invalidate = useInvalidateSubscriptionData()
+  const [name, setName] = useState('')
+  const create = useMutation({
+    mutationFn: () => api.post<Subscription>('/api/subscriptions', { name: name.trim(), billing_type: 'collect', currency: user?.base_currency || 'CNY' }),
+    onSuccess: (s) => { invalidate(); onPick(s) },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
   return (
     <Dialog
       open
       onOpenChange={(o) => { if (!o) onClose() }}
       title="新建车队"
-      desc="选一个和车友合租的订阅当母号，接着添加第一位车友"
+      desc="选一个和别人合租的订阅当母号，接着添加第一位车友。只收钱、没有母号要付的，在最下面建"
       size="md"
       footer={
         <>
@@ -68,11 +83,11 @@ export function PickSubDialog({ candidates, onPick, onClose }: {
                         {!s.is_active && <Badge tone="muted">已停用</Badge>}
                       </span>
                       <span className="block truncate text-[13px] text-muted">
-                        {[s.plan, s.billing_type === 'recurring' && s.next_renewal_date ? `下次续费 ${shortDate(s.next_renewal_date)}` : s.billing_type === 'one_time' ? '买断' : null].filter(Boolean).join(' · ') || '—'}
+                        {[s.plan, s.billing_type === 'recurring' && s.next_renewal_date ? `下次续费 ${shortDate(s.next_renewal_date)}` : s.billing_type === 'one_time' ? '买断' : s.billing_type === 'collect' ? '只收款' : null].filter(Boolean).join(' · ') || '—'}
                       </span>
                     </span>
                     <span className="num shrink-0 text-right text-[14px] text-soft">
-                      {money(s.amount, s.currency)}
+                      {s.billing_type !== 'collect' && money(s.amount, s.currency)}
                       {s.billing_type === 'recurring' && <span className="text-[12px] text-faint">{cycleSuffix(s.cycle, s.cycle_count)}</span>}
                     </span>
                   </button>
@@ -82,6 +97,17 @@ export function PickSubDialog({ candidates, onPick, onClose }: {
           )}
         </>
       )}
+      <form
+        className="mt-4 border-t border-line pt-4"
+        onSubmit={(e) => { e.preventDefault(); if (name.trim() && !create.isPending) create.mutate() }}
+      >
+        <label htmlFor="collect-name" className="block text-[14px] font-medium text-fg">只收款，没有母号要付</label>
+        <p className="mt-0.5 mb-2 text-[13px] text-muted">比如帮朋友代付的上网费：自己不用续费，只按期向对方收钱</p>
+        <div className="flex gap-2">
+          <Input id="collect-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="起个名字，如 朋友上网费" maxLength={60} className="min-w-0 flex-1" />
+          <Button type="submit" variant="secondary" loading={create.isPending} disabled={!name.trim()}>新建并加人</Button>
+        </div>
+      </form>
     </Dialog>
   )
 }

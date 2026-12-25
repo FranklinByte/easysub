@@ -26,7 +26,7 @@ export function Badge({ tone = 'default', children, className, dot }: { tone?: T
   )
 }
 
-const statusTone: Record<SubStatus, Tone> = { late: 'late', soon: 'soon', ok: 'ok', paused: 'muted', lifetime: 'info', none: 'muted' }
+const statusTone: Record<SubStatus, Tone> = { late: 'late', soon: 'soon', ok: 'ok', paused: 'muted', lifetime: 'info', collect: 'ok', none: 'muted' }
 export function StatusBadge({ status, children }: { status: SubStatus; children?: ReactNode }) {
   return <Badge tone={statusTone[status]} dot>{children ?? STATUS_LABEL[status]}</Badge>
 }
@@ -79,7 +79,7 @@ export function Tip({ content, children, side = 'top' }: { content: ReactNode; c
     <RTooltip.Root>
       <RTooltip.Trigger asChild>{children}</RTooltip.Trigger>
       <RTooltip.Portal>
-        <RTooltip.Content side={side} sideOffset={6} className="z-[60] max-w-xs rounded-[6px] bg-[#15171b] px-2.5 py-1.5 text-[13px] text-white shadow-[var(--shadow-pop)] [&_.text-muted]:text-white/70 [&_.text-faint]:text-white/60">
+        <RTooltip.Content side={side} sideOffset={6} className="z-[60] max-w-xs rounded-[6px] bg-[#1e1a16] px-2.5 py-1.5 text-[13px] text-white shadow-[var(--shadow-pop)] [&_.text-muted]:text-white/70 [&_.text-faint]:text-white/60">
           {content}
         </RTooltip.Content>
       </RTooltip.Portal>
@@ -127,7 +127,7 @@ export function Menu({ trigger, items, align = 'end' }: { trigger: ReactNode; it
 }
 
 // ---------- Page header ----------
-/** 页头站牌：撑满整屏宽的钴蓝色块，放标题、一句话说明和主要操作。children 放在说明下面（如关键数字） */
+/** 页头站牌：撑满整屏宽的赭红色块，放标题、一句话说明和主要操作。children 放在说明下面（如关键数字） */
 export function PageHeader({ title, desc, actions, children }: { title: ReactNode; desc?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
   return (
     <header className="sign bleed mb-7 pt-5 pb-7 sm:pt-7 sm:pb-9">

@@ -257,6 +257,23 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(r["total"], {"cost": flow["monthly_cost"], "income": flow["monthly_income"], "net": flow["monthly_net"]})
         self.assertEqual(r["total"]["net"], 145)
 
+    def test_collect_only_project(self):
+        today = date.today().isoformat()
+        sub = self.make_sub(name="代付网费", amount=50, billing_type="collect", auto_renew=True)
+        self.assertEqual((sub["amount"], sub["next_renewal_date"], sub["auto_renew"]), (0, None, False))
+        self.client.post(f"/api/subscriptions/{sub['id']}/members", json={"name": "a", "amount": 120, "next_due_date": today})
+        car = self.make_sub(name="合租车1")
+        self.client.post(f"/api/subscriptions/{car['id']}/members", json={"name": "b", "amount": 30, "next_due_date": today})
+        text = self.client.get("/api/notifications/preview").json()["text"]
+        self.assertIn("收 代付网费：a ¥120", text)          # 不叫「车费」
+        self.assertIn("收 合租车1 车费：b ¥30", text)
+        self.assertEqual(self.client.get("/api/reports/category-detail").json()["one_time"], [])   # 不算买断
+        self.assertEqual(self.client.post(f"/api/subscriptions/{sub['id']}/renew", json={}).status_code, 400)
+        kept = self.client.put(f"/api/subscriptions/{sub['id']}", json={"amount": 9, "next_renewal_date": "2027-05-01"}).json()
+        self.assertEqual((kept["amount"], kept["next_renewal_date"]), (0, None))
+        self.assertEqual(self.client.post("/api/subscriptions", json={"name": "x", "billing_type": "rent"}).status_code, 422)
+        self.assertEqual(self.client.put(f"/api/subscriptions/{car['id']}", json={"billing_type": "rent"}).status_code, 422)
+
     def test_backup_keeps_renewals_and_admin_can_delete_user_with_members(self):
         sub = self.make_sub()
         self.client.post(f"/api/subscriptions/{sub['id']}/renew", json={"mode": "due", "note": "记录"})

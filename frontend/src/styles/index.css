@@ -6,33 +6,37 @@
 
 /* =========================================================================
    省心订阅 · 时刻表设计系统
-   - 白底黑字，钴蓝站牌（顶栏 + 页头 .band），黄色只用来标「今天 / 现在」。
+   - 暖色：米白纸面 / 暖炭黑底，赭红木站牌（顶栏 + 页头 .sign），铜色按钮和链接，黄色只用来标「今天 / 现在」。
+   - 不用冷色调（用户嫌蓝色冷）：中性色都带一点暖，提示色 info 用灰紫。
    - 浅色和深色两套，颜色都从这里的变量来，页面里不要写死色值。
    - 状态色语义固定：ok 正常或收入 / soon 快到了 / late 过期 / info 提示。
    - 数字、日期、金额用 .num（Barlow Semi Condensed，等宽数字）。
    ========================================================================= */
 
 @theme {
-  --color-bg: #ffffff;
-  --color-surface: #ffffff;
-  --color-surface-2: #f5f5f3;
-  --color-surface-3: #ebebe8;
-  --color-line: #e0e0dc;
-  --color-line-strong: #c4c4be;
+  --color-bg: #faf7f2;
+  --color-surface: #fffdf9;
+  --color-surface-2: #f4efe7;
+  --color-surface-3: #ebe4d9;
+  --color-line: #e2dace;
+  --color-line-strong: #c7bcab;
 
-  --color-fg: #15171b;
-  --color-soft: #3a3e46;
-  --color-muted: #5c616b;
-  --color-faint: #747a85;
+  --color-fg: #1e1a16;
+  --color-soft: #423b33;
+  --color-muted: #645b50;
+  --color-faint: #73695d;
 
-  --color-accent: #1d43d8;
-  --color-accent-strong: #1636b4;
-  --color-accent-soft: #e9edfd;
+  --color-accent: #b24f1c;
+  --color-accent-strong: #94400f;
+  --color-accent-soft: #f8e8dc;
   --color-on-accent: #ffffff;
 
-  --color-sign: #1d43d8;
+  --color-sign: #8a3f1e;
+  /* 座位图里「正常」的座位：皮座椅的棕色，不抢眼；快到期是黄、逾期是红 */
+  --color-seat: #7b6451;
+  --color-on-seat: #ffffff;
   --color-now: #ffd21f;
-  --color-on-now: #15171b;
+  --color-on-now: #1e1a16;
 
   --color-ok: #0b7547;
   --color-ok-soft: #e2f3ea;
@@ -40,8 +44,8 @@
   --color-soon-soft: #fff0c2;
   --color-late: #c5162e;
   --color-late-soft: #fde8ea;
-  --color-info: #1d43d8;
-  --color-info-soft: #e9edfd;
+  --color-info: #6b4a8c;
+  --color-info-soft: #f0e9f6;
 
   /* 图表分类色：按顺序取用，不要循环。排序条形图、进度条这类单一数据用 accent 一个颜色即可。 */
   --color-series-1: #338ced;
@@ -68,33 +72,36 @@
 }
 
 [data-theme="dark"] {
-  --color-bg: #17191c;
-  --color-surface: #1d2024;
-  --color-surface-2: #24282d;
-  --color-surface-3: #2f343a;
-  --color-line: #33383f;
-  --color-line-strong: #4d545e;
+  --color-bg: #1a1816;
+  --color-surface: #211e1b;
+  --color-surface-2: #2a2622;
+  --color-surface-3: #37312b;
+  --color-line: #3b352e;
+  --color-line-strong: #5a5147;
 
-  --color-fg: #e4e6e9;
-  --color-soft: #c6cad0;
-  --color-muted: #a5abb4;
-  --color-faint: #8b929d;
+  --color-fg: #ece7e0;
+  --color-soft: #d2cbc1;
+  --color-muted: #b0a89c;
+  --color-faint: #9a9185;
 
-  --color-accent: #4a69f0;
-  --color-accent-strong: #a3b4ff;
-  --color-accent-soft: rgb(96 124 255 / 0.18);
+  --color-accent: #dc8f4c;
+  --color-accent-strong: #efbb85;
+  --color-accent-soft: rgb(220 143 76 / 0.18);
+  --color-on-accent: #1f130b;
 
-  --color-sign: #1b2f8f;
+  --color-sign: #5a2f1f;
+  --color-seat: #7d6753;
+  --color-on-seat: #fff8ee;
   --color-now: #e9bf3a;
 
-  --color-ok: #5fd39b;
-  --color-ok-soft: rgb(95 211 155 / 0.14);
-  --color-soon: #f5c04a;
-  --color-soon-soft: rgb(245 192 74 / 0.15);
+  --color-ok: #7ed29a;
+  --color-ok-soft: rgb(126 210 154 / 0.14);
+  --color-soon: #f2bf57;
+  --color-soon-soft: rgb(242 191 87 / 0.15);
   --color-late: #ff8391;
   --color-late-soft: rgb(255 131 145 / 0.15);
-  --color-info: #a3b4ff;
-  --color-info-soft: rgb(96 124 255 / 0.18);
+  --color-info: #c9b6dc;
+  --color-info-soft: rgb(201 182 220 / 0.16);
 
   --shadow-pop: 0 20px 48px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.05);
 }
@@ -133,7 +140,7 @@
 }
 
 @layer components {
-  /* 站牌：顶栏和页头的钴蓝色块。里面的按钮、文字、状态色自动换成蓝底上能看清的一套。 */
+  /* 站牌：顶栏和页头的赭红色块。里面的按钮、文字、状态色自动换成深色底上能看清的一套。 */
   .sign {
     --color-fg: #ffffff;
     --color-soft: rgb(255 255 255 / 0.92);
@@ -147,7 +154,7 @@
     --color-accent: #ffffff;
     --color-accent-strong: #ffffff;
     --color-accent-soft: rgb(255 255 255 / 0.18);
-    --color-on-accent: #1636b4;
+    --color-on-accent: #8a3f1e;
     --color-ok: #b9f3d3;
     --color-soon: #ffdf5c;
     --color-late: #ffc7ce;
@@ -157,10 +164,10 @@
   }
   /* 深色下站牌里不用纯白，免得晚上刺眼 */
   [data-theme="dark"] .sign {
-    --color-fg: #eceffa;
-    --color-accent: #d5ddfb;
-    --color-accent-strong: #d5ddfb;
-    --color-on-accent: #16277a;
+    --color-fg: #f6efe6;
+    --color-accent: #f4e2d2;
+    --color-accent-strong: #f4e2d2;
+    --color-on-accent: #4a2516;
   }
   /* 从内容区里撑满整屏宽，内容仍和下面对齐 */
   .bleed {

@@ -66,6 +66,7 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
   const showServer = serverOpen || vpsLike || serverFilled
   const vendorSuggestions = useMemo(() => vendorOptions(subs.data || []).map((o) => o.label), [subs.data])
   const recurring = f.billing_type === 'recurring'
+  const collect = f.billing_type === 'collect'
   const suggestions = useMemo(() => (suggestOpen ? suggest(lib.data || [], f.name) : []), [suggestOpen, lib.data, f.name])
   /** 新建且没选图标时，按名称猜的图标（保存时后端会用同样的规则补上） */
   const autoIcon = useMemo(() => (!isEdit && !f.icon ? guessIcon(lib.data || [], f.name) : null), [isEdit, f.icon, lib.data, f.name])
@@ -282,9 +283,11 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
           <Segmented
             value={f.billing_type}
             onChange={(v) => update({ billing_type: v })}
-            className="w-full sm:w-80"
-            options={[{ value: 'recurring', label: '周期订阅' }, { value: 'one_time', label: '一次性买断' }]}
+            className="w-full sm:w-[26rem]"
+            options={[{ value: 'recurring', label: '周期订阅' }, { value: 'one_time', label: '一次性买断' }, { value: 'collect', label: '只收款' }]}
           />
+          {collect && <p className="text-[14px] text-pretty text-muted">这个项目自己不用付钱，只向别人收，比如帮朋友代付的上网费。收谁、收多少、哪天收，保存后到「车队」里添加。</p>}
+          {!collect && (
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-2">
               <Field label="金额" error={errors.amount} htmlFor="sf-amount">
@@ -311,12 +314,13 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
               </Field>
             ) : null}
           </div>
+          )}
           {/* 日期按时间先后：订阅时间 → 开始日期 → 下次续费 */}
           <div className={cn('grid gap-3 sm:grid-cols-2', recurring && 'md:grid-cols-3')}>
             <Field label="订阅时间" htmlFor="sf-subscribed_on" error={errors.subscribed_on} hint="你开通/订阅的日期，续费不会改动它">
               <Input id="sf-subscribed_on" type="date" value={f.subscribed_on} invalid={!!errors.subscribed_on} onChange={(e) => update({ subscribed_on: e.target.value })} />
             </Field>
-            <Field label={recurring ? '开始日期' : '购买日期'} required error={errors.start_date} htmlFor="sf-start_date">
+            <Field label={recurring || collect ? '开始日期' : '购买日期'} required error={errors.start_date} htmlFor="sf-start_date">
               <Input id="sf-start_date" type="date" value={f.start_date} invalid={!!errors.start_date} onChange={(e) => update({ start_date: e.target.value })} />
             </Field>
             {recurring && (

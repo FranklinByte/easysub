@@ -4,9 +4,9 @@ import { cn } from '@/lib/cn'
 import { daysText, money } from '@/lib/format'
 import { memberStatus, type MemberStatus } from './model'
 
-/** 座位颜色：正常 = 站牌蓝，7 天内 = 黄，逾期 = 红，空位 = 虚线 */
+/** 座位颜色：正常 = 皮座椅的棕色，7 天内 = 黄，逾期 = 红，空位 = 虚线 */
 const FILL: Record<MemberStatus, string> = {
-  ok: 'bg-accent text-on-accent', none: 'bg-accent text-on-accent', soon: 'bg-now text-on-now', late: 'bg-late text-bg', off: 'bg-surface-3 text-faint',
+  ok: 'bg-seat text-on-seat', none: 'bg-seat text-on-seat', soon: 'bg-now text-on-now', late: 'bg-late text-bg', off: 'bg-surface-3 text-faint',
   vacant: 'border-2 border-dashed border-line-strong bg-transparent text-faint',
 }
 

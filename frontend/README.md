@@ -16,7 +16,7 @@ npm run build                                              # 产物在 dist/，D
 
 ## 约定
 
-- **设计：车站时刻表。** 白底黑字，顶栏和页头是钴蓝站牌（`.sign`，里面的颜色变量会自动换成蓝底上看得清的一套），黄色 `now` 只标「今天 / 现在」。付 = 黑、收 = 绿、保 = 蓝。**默认深色**（用户习惯护眼的暗色，做界面和截图检查都以深色为准），浅色可手动选，由 `src/lib/theme.ts` 写 `<html data-theme>`。
+- **设计：车站时刻表。** 暖色调（用户嫌蓝色冷，不要用冷色）：米白纸面 / 暖炭黑底，顶栏和页头是赭红木站牌（`.sign`，里面的颜色变量会自动换成深色底上看得清的一套），按钮和链接是铜色，座位图里正常的座位是皮椅棕（`bg-seat`），黄色 `now` 只标「今天 / 现在」。付 = 黑、收 = 绿、保 = 蓝。**默认深色**（用户习惯护眼的暗色，做界面和截图检查都以深色为准），浅色可手动选，由 `src/lib/theme.ts` 写 `<html data-theme>`。
 - **只有中文。** 文案直接写中文，不做 i18n。系统预置的分类/付款方式名是「流媒体 / Streaming」这种双语格式，显示时一律用 `displayName()` 只取中文部分。
 - **颜色只用设计变量**（`src/styles/index.css`，浅色在 `@theme`，深色在 `[data-theme="dark"]`，新增颜色两边都要写）：`bg-surface`、`bg-surface-2/3`、`border-line`、`text-fg / soft / muted / faint`、`text-accent`，状态色 `ok / soon / late / info`（各有 `-soft` 底色）。页面里不要写死色值。
 - **状态语义固定**：`late` 已过期、`soon` 7 天内续费、`ok` 正常、`paused` 停用、`lifetime` 买断。用 `subStatus()` 判断，用 `<StatusBadge>` 显示。

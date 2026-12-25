@@ -16,7 +16,7 @@ const COLUMNS: { key: string; desc: string }[] = [
   { key: 'category', desc: '分类名，需与现有分类完全一致，否则会新建' },
   { key: 'amount', desc: '金额' },
   { key: 'currency', desc: '货币代码，如 CNY、USD；留空用基准货币' },
-  { key: 'billing_type', desc: 'recurring 周期 / one_time 买断' },
+  { key: 'billing_type', desc: 'recurring 周期 / one_time 买断 / collect 只收款' },
   { key: 'cycle', desc: 'day / week / month / year' },
   { key: 'cycle_count', desc: '每几个周期，默认 1' },
   { key: 'start_date', desc: '开始日期 YYYY-MM-DD' },

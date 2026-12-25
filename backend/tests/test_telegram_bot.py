@@ -91,7 +91,7 @@ class BotTests(unittest.TestCase):
 
     def test_members_one_by_one_all_and_undo(self):
         self.press(self.data("标记已收 ben"))
-        self.assertIn("1 人的车费都收到了", self.press(self.data("都收了")))
+        self.assertIn("1 人的都收到了", self.press(self.data("都收了")))
         self.assertEqual([x for x in self.labels() if "收" in x and "保号" not in x], ["✓ amy_01 已收 ¥90 · 撤销", "✓ ben 已收 ¥90 · 撤销"])
         self.press(self.data("amy_01"))
         members = {m["name"]: (m["payment_count"], m["next_due_date"]) for m in self.client.get("/api/members").json()}

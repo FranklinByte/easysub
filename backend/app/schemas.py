@@ -140,7 +140,7 @@ class SubscriptionIn(BaseModel):
     bundle_id: int | None = None
     amount: float = 0.0
     currency: str = "CNY"
-    billing_type: str = "recurring"      # recurring | one_time
+    billing_type: str = "recurring"      # recurring | one_time | collect
     cycle: str = "month"                 # day | week | month | year
     cycle_count: int = 1
     start_date: date | None = None

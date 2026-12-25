@@ -37,11 +37,12 @@ export interface ItemProps {
 }
 
 const dayTone: Record<SubStatus, string> = {
-  late: 'text-late', soon: 'text-soon', ok: 'text-muted', paused: 'text-faint', lifetime: 'text-info', none: 'text-faint',
+  late: 'text-late', soon: 'text-soon', ok: 'text-muted', paused: 'text-faint', lifetime: 'text-info', collect: 'text-ok', none: 'text-faint',
 }
 
 function dueText(s: Subscription, st: SubStatus) {
   if (st === 'lifetime') return '永久有效'
+  if (st === 'collect') return '不用续费，只向车友收'
   if (st === 'paused') return '已停用'
   if (st === 'none') return '未设日期'
   return daysText(s.next_renewal_date)
@@ -164,10 +165,10 @@ export function SubRow(p: ItemProps) {
         </div>
         <Amount sub={s} base={p.base} />
         <div className="min-w-0">
-          <div className={cn('num text-[20px] leading-tight font-semibold', st === 'late' ? 'text-late' : s.is_active ? 'text-fg' : 'text-muted')}>{s.billing_type === 'recurring' ? shortDate(s.next_renewal_date) : '买断'}</div>
+          <div className={cn('num text-[20px] leading-tight font-semibold', st === 'late' ? 'text-late' : s.is_active ? 'text-fg' : 'text-muted')}>{s.billing_type === 'recurring' ? shortDate(s.next_renewal_date) : s.billing_type === 'collect' ? '只收款' : '买断'}</div>
           <div className="flex items-center gap-1.5 text-[14px]">
             <span className={dayTone[st]}>{dueText(s, st)}</span>
-            {st !== 'paused' && st !== 'lifetime' && <><span className="text-line-strong">·</span><RenewMode sub={s} /></>}
+            {st !== 'paused' && st !== 'lifetime' && st !== 'collect' && <><span className="text-line-strong">·</span><RenewMode sub={s} /></>}
           </div>
         </div>
         <div className="flex items-center justify-end gap-0.5">{actions}</div>

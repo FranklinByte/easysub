@@ -1,6 +1,5 @@
 import { BarChart3 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Subscription } from '@/api/types'
 import { SubIcon } from '@/components/SubIcon'
 import { Card, CardHeader } from '@/components/ui/Card'
@@ -15,6 +14,8 @@ interface Row {
   key: string
   label: string
   full: string
+  /** 1 月的柱子下面标年份 */
+  year: number | null
   current: boolean
   total: number
   count: number
@@ -31,8 +32,9 @@ function buildForecast(subs: Subscription[], base: string, today: string): Row[]
     const sorted = [...occ].sort((a, b) => b.amount - a.amount)
     return {
       key: monthStart(ym),
-      label: i === 0 ? '本月' : ym.month === 1 ? `${String(ym.year).slice(2)}年1月` : `${ym.month}月`,
+      label: i === 0 ? '本月' : `${ym.month}月`,
       full: ymLabel(ym),
+      year: i > 0 && ym.month === 1 ? ym.year : null,
       current: i === 0,
       total: Math.round(occ.reduce((n, o) => n + o.amount, 0) * 100) / 100,
       count: occ.length,
@@ -48,11 +50,9 @@ function axisMoney(v: number, base: string) {
   return `${sym}${Math.round(v).toLocaleString('zh-CN')}`
 }
 
-function ForecastTooltip({ active, payload, base }: { active?: boolean; payload?: ReadonlyArray<{ payload?: unknown }>; base: string }) {
-  const row = active && payload?.length ? (payload[0].payload as Row | undefined) : undefined
-  if (!row) return null
+function ForecastTooltip({ row, base }: { row: Row; base: string }) {
   return (
-    <div className="min-w-44 rounded-lg border border-line bg-surface-3 px-3 py-2.5 text-[13px] shadow-[var(--shadow-pop)]">
+    <div className="min-w-44 rounded-lg border border-line bg-surface-3 px-3 py-2.5 text-left text-[13px] shadow-[var(--shadow-pop)]">
       <div className="num text-[15px] font-semibold text-fg">{money(row.total, base)}</div>
       <div className="mt-0.5 text-muted">{row.full} · {row.count} 笔{row.current ? ' · 含本月已扣' : ' · 预估'}</div>
       {row.top.length > 0 && (
@@ -71,17 +71,65 @@ function ForecastTooltip({ active, payload, base }: { active?: boolean; payload?
   )
 }
 
-/** 均值参考线的标签：线右端一个小胶囊，写名称和数字 */
-function AvgLabel({ viewBox, text }: { viewBox?: { x?: number; y?: number; width?: number }; text: string }) {
-  if (!viewBox || viewBox.x == null || viewBox.y == null || viewBox.width == null) return null
-  const w = [...text].reduce((n, ch) => n + (/[\x20-\x7e]/.test(ch) ? 6.4 : 11), 0) + 14
-  const x = viewBox.x + viewBox.width - w
-  const y = viewBox.y - 20
+/** 纵轴上限：比最大值大一点的整数，四等分后刻度也好读 */
+function niceTop(v: number) {
+  if (!(v > 0)) return 1
+  const p = 10 ** Math.floor(Math.log10(v))
+  const n = v / p
+  return ([1, 2, 4, 6, 8, 10].find((x) => n <= x) ?? 10) * p
+}
+
+/** 自己画的柱状图：一种颜色，横向网格线，虚线标月均；鼠标移上去、键盘聚焦或手指点一下看这个月的明细 */
+function Bars({ rows, avg, base }: { rows: Row[]; avg: number; base: string }) {
+  const [active, setActive] = useState<number | null>(null)
+  const top = niceTop(Math.max(avg, ...rows.map((r) => r.total)))
+  const pct = (v: number) => `${(v / top) * 100}%`
+  const row = active === null ? null : rows[active]
   return (
-    <g pointerEvents="none">
-      <rect x={x} y={y} width={w} height={17} rx={8.5} fill="var(--color-surface)" stroke="var(--color-line-strong)" />
-      <text x={x + w / 2} y={y + 12} textAnchor="middle" fontSize={11} fill="var(--color-soft)">{text}</text>
-    </g>
+    <>
+      <div className="h-[260px] pt-6 pr-2 pb-10 pl-14" role="group" aria-label={`未来 12 个月每月预估支出，月均 ${money(avg, base)}`}>
+        <div className="relative h-full" onMouseLeave={() => setActive(null)}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className={cn('absolute inset-x-0 border-t', i === 0 ? 'border-line-strong' : 'border-line')} style={{ bottom: `${i * 25}%` }}>
+              <span className="num absolute right-full mr-2 -translate-y-1/2 text-[11px] whitespace-nowrap text-faint">{axisMoney((top / 4) * i, base)}</span>
+            </div>
+          ))}
+          <div className="absolute inset-0 flex">
+            {rows.map((r, i) => (
+              <button
+                key={r.key}
+                type="button"
+                aria-label={`${r.full}，${money(r.total, base)}，${r.count} 笔`}
+                onMouseEnter={() => setActive(i)}
+                onFocus={() => setActive(i)}
+                onBlur={() => setActive(null)}
+                onClick={() => setActive(i)}
+                className={cn('relative flex h-full min-w-0 flex-1 items-end justify-center', active === i && 'bg-surface-3/60')}
+              >
+                <span className={cn('w-[58%] max-w-6 rounded-t-[4px]', active === i ? 'bg-accent-strong' : 'bg-accent')} style={{ height: pct(r.total), minHeight: r.total > 0 ? 2 : 0 }} />
+                <span className={cn('num absolute top-full mt-1.5 text-center text-[11px] leading-tight whitespace-nowrap text-muted', i % 2 === 1 && r.year === null && 'hidden sm:block')}>
+                  {r.label}
+                  {r.year !== null && <span className="block text-[10px] text-faint">{r.year}</span>}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="pointer-events-none absolute inset-x-0 border-t-[1.5px] border-dashed border-soft/70" style={{ bottom: pct(avg) }}>
+            <span className="num absolute right-0 bottom-1 rounded-full border border-line-strong bg-surface px-2 text-[11px] leading-[17px] whitespace-nowrap text-soft">月均 {money(Math.round(avg), base)}</span>
+          </div>
+          {row && active !== null && (
+            <div
+              className="pointer-events-none absolute top-0 z-10 hidden px-1.5 sm:block"
+              style={active < rows.length / 2 ? { left: `${((active + 1) / rows.length) * 100}%` } : { right: `${((rows.length - active) / rows.length) * 100}%` }}
+            >
+              <ForecastTooltip row={row} base={base} />
+            </div>
+          )}
+        </div>
+      </div>
+      {/* 手机上没有悬停：点一下柱子，明细显示在图下面 */}
+      {row && <div className="px-2 pb-2 sm:hidden"><ForecastTooltip row={row} base={base} /></div>}
+    </>
   )
 }
 
@@ -111,52 +159,7 @@ export function ForecastCard({ subs, base, today, loading }: { subs?: Subscripti
         <EmptyState icon={<BarChart3 />} title="暂无可推算的续费" desc="添加周期订阅后，这里会按月显示接下来一年的支出" />
       ) : mode === 'chart' ? (
         <div className="px-2 pb-4 sm:px-4">
-          <div className="h-[260px] w-full" role="img" aria-label={`未来 12 个月每月预估支出，月均 ${money(avg, base)}`}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={rows} margin={{ top: 24, right: 8, bottom: 0, left: 0 }} barCategoryGap="22%">
-                <CartesianGrid vertical={false} stroke="var(--color-line)" />
-                <XAxis
-                  dataKey="label"
-                  axisLine={{ stroke: 'var(--color-line-strong)' }}
-                  tickLine={false}
-                  tick={{ fill: 'var(--color-muted)', fontSize: 11 }}
-                  tickMargin={8}
-                  minTickGap={6}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: 'var(--color-faint)', fontSize: 11 }}
-                  tickFormatter={(v: number) => axisMoney(v, base)}
-                  width={56}
-                  tickCount={5}
-                />
-                <Tooltip
-                  cursor={{ fill: 'var(--color-surface-3)', opacity: 0.55 }}
-                  content={(p) => <ForecastTooltip active={p.active} payload={p.payload} base={base} />}
-                  isAnimationActive={false}
-                />
-                <Bar
-                  dataKey="total"
-                  name="支出"
-                  fill="var(--color-accent)"
-                  activeBar={{ fill: 'var(--color-accent-strong)' }}
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={24}
-                  isAnimationActive={false}
-                />
-                <ReferenceLine
-                  y={avg}
-                  stroke="var(--color-soft)"
-                  strokeOpacity={0.7}
-                  strokeWidth={1.5}
-                  strokeDasharray="6 4"
-                  ifOverflow="extendDomain"
-                  label={(p: { viewBox?: { x?: number; y?: number; width?: number } }) => <AvgLabel viewBox={p.viewBox} text={`月均 ${money(Math.round(avg), base)}`} />}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <Bars rows={rows} avg={avg} base={base} />
           <p className="mt-1 px-2 text-[12.5px] text-faint">
             本月含已经扣过的部分；之后各月按每个订阅的周期从下次续费日往后推算，续费金额或汇率变化后会跟着变。
           </p>

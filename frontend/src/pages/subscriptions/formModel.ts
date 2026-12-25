@@ -158,7 +158,7 @@ export function toPayload(f: FormState, mode: 'create' | 'edit'): SubscriptionIn
     category_id: f.category_id,
     payment_method_id: f.payment_method_id,
     bundle_id: f.bundle_id,
-    amount: Math.round(Number(f.amount || 0) * 100) / 100,
+    amount: f.billing_type === 'collect' ? 0 : Math.round(Number(f.amount || 0) * 100) / 100,
     currency: f.currency,
     billing_type: f.billing_type,
     cycle: f.cycle,

@@ -175,7 +175,7 @@ class Subscription(Base):
     amount: Mapped[float] = mapped_column(Float, default=0.0)
     currency: Mapped[str] = mapped_column(String(8), default="CNY")
 
-    # recurring=周期订阅, one_time=一次性买断（永久购买）
+    # recurring=周期订阅, one_time=一次性买断（永久购买）, collect=只收款（本 fork：自己不用付，只向车友收）
     billing_type: Mapped[str] = mapped_column(String(16), default="recurring")
     cycle: Mapped[str] = mapped_column(String(16), default="month")   # day|week|month|year
     cycle_count: Mapped[int] = mapped_column(Integer, default=1)
