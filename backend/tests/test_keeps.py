@@ -5,8 +5,8 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import KeepLog, Subscription, User
-from app.routers import keeps
+from app.models import KeepLog, KeepRule, Subscription, User
+from app.routers import keep_rules, keeps
 from app.services import reminders, telegram_bot
 from tests import test_sync
 
@@ -19,6 +19,7 @@ class KeepTests(unittest.TestCase):
     def setUp(self):
         test_sync.SyncTests.setUp(self)
         self.client.app.include_router(keeps.router)
+        self.client.app.include_router(keep_rules.router)
         self.client.headers.update(self.headers)
 
     def make_sim(self, **extra):
@@ -29,6 +30,48 @@ class KeepTests(unittest.TestCase):
         r = self.client.post("/api/subscriptions", json=body)
         self.assertEqual(r.status_code, 200, r.text)
         return r.json()
+
+    def test_carrier_rules(self):
+        body = {"country": "GB", "vendor": " giffgaff ", "summary": "180 天内用一次", "detail": "收短信不算\n发短信算",
+                "url": "https://example.com/rule", "checked_on": "2026-12-26"}
+        rule = self.client.post("/api/keep-rules", json=body).json()
+        self.assertEqual((rule["vendor"], rule["detail"]), ("giffgaff", "收短信不算\n发短信算"))
+        self.assertEqual(self.client.post("/api/keep-rules", json={**body, "vendor": "Giff Gaff"}).status_code, 409)   # 同一家只存一条
+        other = self.client.post("/api/keep-rules", json={**body, "country": "DE", "url": ""}).json()                   # 别的国家可以
+        self.assertIsNone(other["url"])
+        for bad in ({"url": "javascript:alert(1)"}, {"summary": " "}, {"vendor": ""}):
+            self.assertEqual(self.client.post("/api/keep-rules", json={**body, "country": "FR", **bad}).status_code, 422)
+        self.assertEqual(self.client.put(f"/api/keep-rules/{other['id']}", json=body).status_code, 409)
+        self.assertEqual(self.client.put(f"/api/keep-rules/{rule['id']}", json={**body, "summary": "改了"}).json()["summary"], "改了")
+        self.assertEqual(self.client.delete(f"/api/keep-rules/{other['id']}").status_code, 200)
+        self.assertEqual([r["summary"] for r in self.client.get("/api/keep-rules").json()], ["改了"])
+
+    def test_carrier_rules_are_private_and_backed_up(self):
+        with Session(self.engine) as db:
+            stranger = User(username="other", email="other@example.com", password_hash="x")
+            db.add(stranger)
+            db.flush()
+            db.add(KeepRule(user_id=stranger.id, vendor="别人的", summary="看不到"))
+            db.commit()
+            theirs = db.scalar(select(KeepRule.id))
+        self.assertEqual(self.client.get("/api/keep-rules").json(), [])
+        self.assertEqual(self.client.delete(f"/api/keep-rules/{theirs}").status_code, 404)
+        self.client.post("/api/keep-rules", json={"country": "GB", "vendor": "giffgaff", "summary": "旧", "checked_on": "2026-12-26"})
+        data = self.client.get("/api/backup/export").json()
+        self.assertEqual([(r["vendor"], r["checked_on"]) for r in data["keep_rules"]], [("giffgaff", "2026-12-26")])
+
+        def restore(rows, replace):
+            r = self.client.post("/api/backup/import", json={"data": {**data, "keep_rules": rows}, "replace": replace})
+            self.assertEqual(r.status_code, 200, r.text)
+            return [(x["vendor"], x["summary"]) for x in self.client.get("/api/keep-rules").json()]
+
+        self.assertEqual(restore([{"country": "gb", "vendor": "GiffGaff", "summary": "新"}], False), [("GiffGaff", "新")])   # 合并：同一家更新
+        self.assertEqual(restore(None, True), [("GiffGaff", "新")])                                                         # 旧备份没有规则：不动
+        self.assertEqual(restore([{"country": "JP", "vendor": "povo", "summary": "买流量"}], True), [("povo", "买流量")])      # 覆盖
+        bad = self.client.post("/api/backup/import", json={"data": {**data, "keep_rules": [{"vendor": "x"}]}, "replace": True})
+        self.assertGreaterEqual(bad.status_code, 400)
+        with Session(self.engine) as db:
+            self.assertEqual(db.get(KeepRule, theirs).summary, "看不到")
 
     def test_permanent_sim_never_expires(self):
         sim = self.make_sim(name="奥地利号码", keep_action="none", keep_detail=None, amount=0, grace_days=None)

@@ -1,12 +1,27 @@
 // 保号卡：本质是一条 keep_action 有值的订阅。
 // 截止日 = next_renewal_date，每次保号延长 = cycle × cycle_count，每次费用 = amount，余额 / 宽限期 / 号码是本 fork 加的字段。
-import type { Category, Cycle, KeepAction, KeepFrom, Subscription, SubscriptionInput } from '@/api/types'
+import type { Category, Cycle, KeepAction, KeepFrom, KeepRule, Subscription, SubscriptionInput } from '@/api/types'
 import { addCycle, diffDays, initialAnchor, todayYMD } from '@/lib/billing'
 import { countryName } from '@/lib/countries'
 import { monthlyAmount } from '@/lib/format'
 import { subCycle } from '@/pages/subscriptions/model'
 
 export const isSim = (s: Pick<Subscription, 'keep_action'>) => !!s.keep_action
+
+/** 规则和卡用「国家 + 运营商」对应，不分大小写和空格；和后端 keep_rules.rule_key 一致 */
+export const ruleKey = (country: string | null | undefined, vendor: string | null | undefined) =>
+  [country, vendor].map((v) => (v || '').replace(/\s+/g, '').toLowerCase()).join('|')
+
+export function ruleFor(sim: Pick<Subscription, 'country' | 'vendor'>, rules: KeepRule[]) {
+  if (!sim.vendor) return undefined
+  const key = ruleKey(sim.country, sim.vendor)
+  return rules.find((r) => ruleKey(r.country, r.vendor) === key)
+}
+
+/** 网址里的站名，去掉 www. */
+export function siteName(url: string) {
+  try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url }
+}
 
 export const KEEP_ACTIONS: { value: KeepAction; label: string; placeholder: string }[] = [
   { value: 'sms', label: '发短信', placeholder: '如 发 1 条短信到任意号码' },

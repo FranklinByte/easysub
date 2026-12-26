@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
-import { useSubscriptions } from '@/api/hooks'
+import { useKeepRules, useSubscriptions } from '@/api/hooks'
 import type { Subscription } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
 import { Button } from '@/components/ui/Button'
@@ -16,8 +16,10 @@ import { money, shortDate } from '@/lib/format'
 import { DeleteDialog } from '@/pages/subscriptions/dialogs'
 import { KeepDialog } from './KeepDialog'
 import { KeepLogsDialog } from './KeepLogsDialog'
-import { isSim, simSections, simStats } from './model'
+import { isSim, ruleFor, simSections, simStats } from './model'
 import { useInvalidateSims } from './parts'
+import { RuleDialog, type RuleTarget } from './RuleDialog'
+import { RulesSection } from './RulesSection'
 import { SimCard, type SimHandlers } from './SimCard'
 import { SimDialog } from './SimDialog'
 
@@ -25,6 +27,7 @@ export default function SimsPage() {
   const { user } = useAuth()
   const base = user?.base_currency || 'CNY'
   const subsQ = useSubscriptions()
+  const rules = useKeepRules().data || []
   const invalidate = useInvalidateSims()
   const [params, setParams] = useSearchParams()
   const today = todayYMD()
@@ -33,6 +36,7 @@ export default function SimsPage() {
   const [keeping, setKeeping] = useState<Subscription | null>(null)
   const [history, setHistory] = useState<Subscription | null>(null)
   const [deleting, setDeleting] = useState<Subscription | null>(null)
+  const [ruling, setRuling] = useState<RuleTarget | null>(null)
   const [highlight, setHighlight] = useState<number | null>(null)
   const scrollTarget = useRef<number | null>(null)
 
@@ -94,6 +98,7 @@ export default function SimsPage() {
     onEdit: (s) => setForm({ key: Date.now(), sim: s }),
     onToggle: (s) => setActive(s, !s.is_active),
     onDelete: setDeleting,
+    onRule: (s, rule) => setRuling({ rule, country: s.country, vendor: s.vendor }),
   }
 
   const loading = subsQ.isLoading
@@ -141,12 +146,14 @@ export default function SimsPage() {
                 <span className="text-[13px] text-muted">{sec.items.length} 张</span>
               </div>
               <div className="grid gap-x-6 gap-y-7 md:grid-cols-2 xl:grid-cols-3">
-                {sec.items.map((s) => <SimCard key={s.id} sim={s} base={base} today={today} highlight={highlight === s.id} h={h} />)}
+                {sec.items.map((s) => <SimCard key={s.id} sim={s} rule={ruleFor(s, rules)} base={base} today={today} highlight={highlight === s.id} h={h} />)}
               </div>
             </section>
           ))}
         </>
       )}
+
+      {!loading && !subsQ.isError && <RulesSection rules={rules} sims={sims} onOpen={(rule) => setRuling({ rule })} onAdd={() => setRuling({})} />}
 
       {form && (
         <SimDialog
@@ -165,6 +172,7 @@ export default function SimsPage() {
           onKeep={(s) => { setHistory(null); setKeeping(s) }}
         />
       )}
+      {ruling && <RuleDialog target={ruling} onClose={() => setRuling(null)} />}
       {deleting && <DeleteDialog targets={[deleting]} onClose={() => setDeleting(null)} onDeleted={() => invalidate()} />}
     </div>
   )

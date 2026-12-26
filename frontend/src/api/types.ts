@@ -155,6 +155,21 @@ export interface KeepLog {
   created_at: string
 }
 
+/** 一家运营商的保号规则，按国家 + 运营商对应到卡 */
+export interface KeepRule {
+  id: number
+  country: string | null
+  vendor: string
+  /** 一句话：多久要做一次什么 */
+  summary: string
+  detail: string | null
+  /** 规则出处 */
+  url: string | null
+  /** 哪天查的 */
+  checked_on: string | null
+}
+export type KeepRuleInput = Omit<KeepRule, 'id'>
+
 export interface KeepInput {
   /** 哪天做的，默认今天 */
   done_on?: string

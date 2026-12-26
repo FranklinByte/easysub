@@ -1,8 +1,8 @@
 // 一张保号卡：国家 / 运营商 / 号码，截止日和有效期，保号方法、费用、每次延长，余额和宽限期
-import { Copy, Ellipsis, History, ListChecks, Pause, Pencil, Play, Trash2 } from 'lucide-react'
+import { BookOpen, Copy, Ellipsis, History, ListChecks, Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import type { Subscription } from '@/api/types'
+import type { KeepRule, Subscription } from '@/api/types'
 import { CountryTag } from '@/components/CountryTag'
 import { isImageIcon, SubIcon } from '@/components/SubIcon'
 import { Button } from '@/components/ui/Button'
@@ -18,6 +18,8 @@ export interface SimHandlers {
   onEdit: (s: Subscription) => void
   onToggle: (s: Subscription) => void
   onDelete: (s: Subscription) => void
+  /** 看这张卡的规则；还没有就写一条 */
+  onRule: (s: Subscription, rule?: KeepRule) => void
 }
 
 async function copy(text: string) {
@@ -29,7 +31,7 @@ async function copy(text: string) {
   }
 }
 
-export function SimCard({ sim, base, today, highlight, h }: { sim: Subscription; base: string; today: string; highlight?: boolean; h: SimHandlers }) {
+export function SimCard({ sim, rule, base, today, highlight, h }: { sim: Subscription; rule?: KeepRule; base: string; today: string; highlight?: boolean; h: SimHandlers }) {
   const navigate = useNavigate()
   const st = simStatus(sim, today)
   const forever = st === 'forever'
@@ -87,6 +89,12 @@ export function SimCard({ sim, base, today, highlight, h }: { sim: Subscription;
                 sim.last_renewed_at ? `上次保号 ${shortDate(sim.last_renewed_at)}` : '',
               ].filter(Boolean).join('，')}
             </p>
+            {rule && (
+              <button type="button" onClick={() => h.onRule(sim, rule)} className="group mt-2 flex w-full items-start gap-2 text-left text-[14px] text-soft hover:text-fg">
+                <BookOpen className="mt-[3px] size-4 shrink-0 text-muted" aria-hidden />
+                <span className="min-w-0 break-words">{rule.summary} <span className="whitespace-nowrap text-accent-strong group-hover:underline">看规则</span></span>
+              </button>
+            )}
             {sim.notes && <p className="mt-1 line-clamp-2 text-[14px] break-words text-muted" title={sim.notes}>{sim.notes}</p>}
           </div>
         </div>
@@ -103,6 +111,7 @@ export function SimCard({ sim, base, today, highlight, h }: { sim: Subscription;
                 ? { label: '停用（不再提醒）', icon: <Pause />, onSelect: () => h.onToggle(sim) }
                 : { label: '重新启用', icon: <Play />, onSelect: () => h.onToggle(sim) },
               ...(sim.phone_number ? [{ label: '复制号码', icon: <Copy />, onSelect: () => { void copy(sim.phone_number!) } }] : []),
+              { label: rule ? '看保号规则' : '写保号规则', icon: <BookOpen />, onSelect: () => h.onRule(sim, rule) },
               { label: '在订阅页打开', icon: <ListChecks />, onSelect: () => navigate(`/subscriptions?edit=${sim.id}`) },
               'sep',
               { label: '删除', icon: <Trash2 />, danger: true, onSelect: () => h.onDelete(sim) },

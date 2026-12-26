@@ -12,6 +12,7 @@ from app.models import (
     Category,
     Currency,
     KeepLog,
+    KeepRule,
     NotificationLog,
     PaymentMethod,
     ReminderRun,
@@ -129,7 +130,7 @@ def delete_user(
     db.execute(update(ActivityLog).where(ActivityLog.user_id == user_id).values(user_id=None))
     # 车友、收款、续费和保号记录都有外键指向订阅，要先删（子表在前）
     for model in (ApiToken, SyncChange, SyncReceipt, SyncRecord, SyncState, NotificationLog, ReminderRun,
-                  SharePayment, ShareMember, KeepLog, RenewalLog):
+                  SharePayment, ShareMember, KeepLog, KeepRule, RenewalLog):
         db.execute(delete(model).where(model.user_id == user_id))
     db.execute(delete(Subscription).where(Subscription.user_id == user_id))
     db.execute(delete(Bundle).where(Bundle.user_id == user_id))

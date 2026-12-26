@@ -13,6 +13,7 @@ from app import bootstrap, database
 from app.config import APP_NAME, settings
 from app.routers import (
     admin,
+    keep_rules,
     keeps,
     renewals,
     shares,
@@ -88,6 +89,7 @@ for r in (
     currencies.router,
     subscriptions.router,
     keeps.router,
+    keep_rules.router,
     renewals.router,
     shares.router,
     bundles.router,

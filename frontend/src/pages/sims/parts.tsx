@@ -2,7 +2,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Coins, Ellipsis, Infinity as InfinityIcon, MessageSquareText, PhoneCall, Receipt, Wifi } from 'lucide-react'
 import { useCallback, type ReactNode } from 'react'
-import { useInvalidateSubscriptionData } from '@/api/hooks'
+import { qk, useInvalidateSubscriptionData } from '@/api/hooks'
 import type { KeepAction } from '@/api/types'
 import { Badge } from '@/components/ui/misc'
 import { cn } from '@/lib/cn'
@@ -18,6 +18,12 @@ export function useInvalidateSims() {
     invalidateSubs()
     qc.invalidateQueries({ queryKey: ['keep-logs'] })
   }, [qc, invalidateSubs])
+}
+
+/** 改了保号规则后刷新 */
+export function useInvalidateRules() {
+  const qc = useQueryClient()
+  return useCallback(() => { qc.invalidateQueries({ queryKey: qk.keepRules }) }, [qc])
 }
 
 const ACTION_ICON: Record<KeepAction, ReactNode> = {

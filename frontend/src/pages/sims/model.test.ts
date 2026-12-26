@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Subscription } from '@/api/types'
+import type { KeepRule, Subscription } from '@/api/types'
 import {
-  blankSimForm, carrierCategoryId, graceLeft, keepPreview, simDueText, simFormFrom, simPayload, simSections, simStats, simStatus,
+  blankSimForm, carrierCategoryId, graceLeft, keepPreview, ruleFor, simDueText, simFormFrom, simPayload, simSections, simStats, simStatus,
   validateSimForm, validityLeft,
 } from './model'
 
@@ -120,5 +120,15 @@ describe('表单', () => {
       { id: 7, name: '电信运营商 / Carrier (SIM 保号)', icon: null, color: null, sort: 1, is_system: true },
     ])).toBe(7)
     expect(carrierCategoryId([])).toBeNull()
+  })
+
+  it('按国家和运营商找规则', () => {
+    const rule = (id: number, country: string | null, vendor: string): KeepRule => ({ id, country, vendor, summary: 'x', detail: null, url: null, checked_on: null })
+    const rules = [rule(1, 'DE', 'Vodafone'), rule(2, 'GB', 'Vodafone'), rule(3, null, 'Saily'), rule(4, 'GB', 'Giff Gaff')]
+    expect(ruleFor(sim({ country: 'GB', vendor: 'vodafone ' }), rules)?.id).toBe(2)
+    expect(ruleFor(sim(), rules)?.id).toBe(4)
+    expect(ruleFor(sim({ country: null, vendor: 'saily' }), rules)?.id).toBe(3)
+    expect(ruleFor(sim({ country: 'NL', vendor: 'Vodafone' }), rules)).toBeUndefined()
+    expect(ruleFor(sim({ vendor: null }), [rule(5, 'GB', '')])).toBeUndefined()
   })
 })

@@ -21,8 +21,9 @@ from app.config import settings
 from app.billing import compute_next_renewal, initial_anchor
 from app.database import get_db
 from app.deps import get_admin_user, get_current_user
-from app.models import Bundle, Category, Currency, ExchangeRate, KeepLog, NotificationLog, PaymentMethod, RenewalLog, SharePayment, ShareMember, Subscription, User, new_auth_version
-from app.schemas import SubscriptionIn
+from app.models import Bundle, Category, Currency, ExchangeRate, KeepLog, KeepRule, NotificationLog, PaymentMethod, RenewalLog, SharePayment, ShareMember, Subscription, User, new_auth_version
+from app.routers.keep_rules import rule_key
+from app.schemas import KeepRuleIn, SubscriptionIn
 from app.security import hash_password
 from app.services import notify
 from app.services.relations import visible_to
@@ -176,6 +177,10 @@ def _collect_entities(db: Session, user: User) -> dict:
         ],
         "subscriptions": [_sub_dict(s, allowed) for s in subs],
         "share_members": [_member_dict(m) for s in subs for m in s.members],
+        "keep_rules": [
+            {"country": r.country, "vendor": r.vendor, "summary": r.summary, "detail": r.detail, "url": r.url, "checked_on": _iso(r.checked_on)}
+            for r in db.scalars(select(KeepRule).where(KeepRule.user_id == user.id).order_by(KeepRule.id))
+        ],
         "rate_base": rate_base,
         "rates": {r.quote: r.rate for r in rates},
     }
@@ -277,7 +282,18 @@ def _checked_block(block: dict, locale: str, path: str = "") -> dict:
             checked_members.append(_checked_member(row))
         except (ValueError, TypeError, KeyError):
             _invalid_backup(locale, f"{path}share_members[{i}]")
-    return {**block, "subscriptions": subs, "share_members": checked_members}
+    rules = block.get("keep_rules")   # 2.1.4-local.18 起；旧备份没有
+    if rules is not None:
+        if not isinstance(rules, list):
+            _invalid_backup(locale, path + "keep_rules")
+        checked_rules = []
+        for i, row in enumerate(rules):
+            try:
+                checked_rules.append(KeepRuleIn.model_validate(row).model_dump())
+            except ValidationError:
+                _invalid_backup(locale, f"{path}keep_rules[{i}]")
+        rules = checked_rules
+    return {**block, "subscriptions": subs, "share_members": checked_members, "keep_rules": rules}
 
 
 def _date_or_none(v):
@@ -589,6 +605,19 @@ def _restore_entities(db: Session, user: User, data: dict, replace: bool) -> int
             db.flush()
             for prow in mrow["payments"]:
                 db.add(SharePayment(user_id=user.id, member_id=member.id, **prow))
+
+    # 保号规则：同一家的以备份为准；旧备份没有这一段，现有的规则保持不动
+    if data.get("keep_rules") is not None:
+        rules = {rule_key(r.country, r.vendor): r for r in db.scalars(select(KeepRule).where(KeepRule.user_id == user.id))}
+        if replace:
+            for r in rules.values():
+                db.delete(r)
+            rules = {}
+        for row in data["keep_rules"]:
+            rule = rules.setdefault(rule_key(row["country"], row["vendor"]), KeepRule(user_id=user.id))
+            for k, v in row.items():
+                setattr(rule, k, v)
+            db.add(rule)
 
     meta = data.get("user") or {}
     for field in ("monthly_budget", "notify_settings", "base_currency", "locale", "theme"):

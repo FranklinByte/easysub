@@ -387,6 +387,21 @@ class KeepLog(Base):
     subscription: Mapped["Subscription"] = relationship(back_populates="keep_logs")
 
 
+class KeepRule(Base):
+    """一家运营商的保号规则（本 fork）。按国家 + 运营商对应到保号卡，没有这家的卡也可以先记着。"""
+    __tablename__ = "keep_rules"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    country: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    vendor: Mapped[str] = mapped_column(String(128))
+    summary: Mapped[str] = mapped_column(String(255))                         # 一句话：多久要做一次什么
+    detail: Mapped[str | None] = mapped_column(Text, nullable=True)           # 哪些算、哪些不算、过期会怎样、花多少
+    url: Mapped[str | None] = mapped_column(String(512), nullable=True)       # 规则出处
+    checked_on: Mapped[date | None] = mapped_column(Date, nullable=True)      # 哪天查的
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 class RenewalLog(Base):
     """一次续费（本 fork）：手动点「续费」，或自动扣款的订阅到期后自动顺延。保号卡的记录在 keep_logs。"""
     __tablename__ = "renewal_logs"

@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, field_validator
 
 from app import contact_links
 
@@ -414,6 +414,34 @@ class KeepIn(BaseModel):
     amount: float | None = Field(default=None, ge=0, allow_inf_nan=False)   # 为空时按每次费用
     balance: float | None = Field(default=None, allow_inf_nan=False)        # 填了就更新卡内余额
     note: str | None = Field(default=None, max_length=255)
+
+
+class KeepRuleIn(BaseModel):
+    """一家运营商的保号规则；同一个国家的同一家只存一条。"""
+    model_config = ConfigDict(str_strip_whitespace=True)
+    country: str | None = Field(default=None, max_length=64)
+    vendor: str = Field(min_length=1, max_length=128)
+    summary: str = Field(min_length=1, max_length=255)
+    detail: str | None = Field(default=None, max_length=5000)
+    url: str | None = Field(default=None, max_length=512)
+    checked_on: date | None = None
+
+    @field_validator("country", "detail", "url")
+    @classmethod
+    def _blank_is_none(cls, v):
+        return v or None
+
+    @field_validator("url")
+    @classmethod
+    def _web_url_only(cls, v):
+        if v and not v.lower().startswith(("https://", "http://")):
+            raise ValueError("出处要填 http:// 或 https:// 开头的网址")
+        return v
+
+
+class KeepRuleOut(KeepRuleIn):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
 
 
 class KeepLogOut(BaseModel):
