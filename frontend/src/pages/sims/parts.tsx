@@ -1,6 +1,6 @@
 // 保号页的小部件：保号方式图标、状态标签、有效期进度条、刷新
 import { useQueryClient } from '@tanstack/react-query'
-import { Coins, Ellipsis, MessageSquareText, PhoneCall, Receipt, Wifi } from 'lucide-react'
+import { Coins, Ellipsis, Infinity as InfinityIcon, MessageSquareText, PhoneCall, Receipt, Wifi } from 'lucide-react'
 import { useCallback, type ReactNode } from 'react'
 import { useInvalidateSubscriptionData } from '@/api/hooks'
 import type { KeepAction } from '@/api/types'
@@ -21,7 +21,7 @@ export function useInvalidateSims() {
 }
 
 const ACTION_ICON: Record<KeepAction, ReactNode> = {
-  sms: <MessageSquareText />, topup: <Coins />, call: <PhoneCall />, data: <Wifi />, spend: <Receipt />, other: <Ellipsis />,
+  sms: <MessageSquareText />, topup: <Coins />, call: <PhoneCall />, data: <Wifi />, spend: <Receipt />, other: <Ellipsis />, none: <InfinityIcon />,
 }
 
 export function ActionIcon({ action, className }: { action: KeepAction | null | undefined; className?: string }) {
@@ -29,7 +29,7 @@ export function ActionIcon({ action, className }: { action: KeepAction | null | 
 }
 
 const STATUS_TONE: Record<SimStatus, 'late' | 'soon' | 'ok' | 'muted'> = {
-  lost: 'late', late: 'late', soon: 'soon', ok: 'ok', paused: 'muted', none: 'muted',
+  lost: 'late', late: 'late', soon: 'soon', ok: 'ok', forever: 'ok', paused: 'muted', none: 'muted',
 }
 
 export function SimBadge({ status }: { status: SimStatus }) {
@@ -37,11 +37,11 @@ export function SimBadge({ status }: { status: SimStatus }) {
 }
 
 export const SIM_TEXT_TONE: Record<SimStatus, string> = {
-  lost: 'text-late', late: 'text-late', soon: 'text-soon', ok: 'text-soft', paused: 'text-faint', none: 'text-faint',
+  lost: 'text-late', late: 'text-late', soon: 'text-soon', ok: 'text-soft', forever: 'text-soft', paused: 'text-faint', none: 'text-faint',
 }
 
 const BAR_TONE: Record<SimStatus, string> = {
-  lost: 'bg-late', late: 'bg-late', soon: 'bg-now', ok: 'bg-accent', paused: 'bg-line-strong', none: 'bg-line-strong',
+  lost: 'bg-late', late: 'bg-late', soon: 'bg-now', ok: 'bg-accent', forever: 'bg-ok', paused: 'bg-line-strong', none: 'bg-line-strong',
 }
 
 /** 有效期还剩多少（单值进度条，旁边总有「还剩 N 天」文字，不只靠颜色） */

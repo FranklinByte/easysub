@@ -6,7 +6,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field
 from app import contact_links
 
 # 本 fork：保号卡
-KeepAction = Literal["topup", "sms", "call", "data", "spend", "other"]
+KeepAction = Literal["topup", "sms", "call", "data", "spend", "other", "none"]   # none = 永久有效，不用保号
 KeepFrom = Literal["today", "due"]
 
 

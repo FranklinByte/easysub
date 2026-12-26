@@ -20,9 +20,9 @@ export function KeepLogsDialog({ sim, onClose, onKeep }: { sim: Subscription; on
   const total = logs.reduce<Record<string, number>>((acc, l) => { acc[l.currency] = (acc[l.currency] || 0) + l.amount; return acc }, {})
 
   const del = useMutation({
-    mutationFn: (id: number) => api.del<{ restored: boolean; next_renewal_date: string | null }>(`/api/keep-logs/${id}`),
+    mutationFn: (id: number) => api.del<{ restored: boolean; next_renewal_date: string | null; auto_renew_off?: boolean }>(`/api/keep-logs/${id}`),
     onSuccess: (r) => {
-      toast.success(r.restored ? `已撤销，截止日改回 ${shortDate(r.next_renewal_date)}` : '已删除这条保号记录')
+      toast.success(r.restored ? `已撤销，截止日改回 ${shortDate(r.next_renewal_date)}${r.auto_renew_off ? '，并关掉了自动扣费' : ''}` : '已删除这条保号记录')
       invalidate()
     },
     onError: (e: Error) => toast.error(e.message),

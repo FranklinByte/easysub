@@ -30,6 +30,7 @@ MAX_ATTEMPTS = 5
 MAX_LINES = 40
 
 _KEEP_ACTION_CN = {"topup": "充值", "sms": "发短信", "call": "打电话", "data": "用流量", "spend": "消费一次", "other": "保号"}
+AUTO_KEEP = "自动扣费"   # 自动扣费的保号卡：记录的备注，也是提醒里的说法
 _CYCLE_CN = {"day": "天", "week": "周", "month": "个月", "year": "年"}
 _WEEKDAY_CN = "一二三四五六日"
 
@@ -137,7 +138,7 @@ def _keep_item(sub: Subscription, today: date) -> Item | None:
         return None
     where = " ".join(x for x in (country_name(sub.country), sub.vendor) if x and x not in sub.name)
     name = esc(sub.name) + (f"（{esc(where)}）" if where else "")
-    how = _KEEP_ACTION_CN.get(sub.keep_action or "", "保号")
+    how = AUTO_KEEP if sub.auto_renew else _KEEP_ACTION_CN.get(sub.keep_action or "", "保号")
     cost = f" {money(sub.amount, sub.currency)}" if sub.amount else ""
     details = []
     if sub.keep_detail:
@@ -145,7 +146,8 @@ def _keep_item(sub: Subscription, today: date) -> Item | None:
     if sub.phone_number:
         details.append(f"号码：{esc(sub.phone_number)}")
     extend = f"{sub.cycle_count or 1} {_CYCLE_CN.get(sub.cycle, sub.cycle)}"
-    extra = [f"做完延长 {extend}"]
+    unknown = sub.keep_action == "other" and not sub.keep_detail   # 只登记了截止日
+    extra = ["还没填怎么保号、每次延长多久，去网页补上" if unknown else f"{'扣完' if sub.auto_renew else '做完'}延长 {extend}"]
     if sub.balance is not None:
         extra.append(f"余额 {money(sub.balance, sub.currency)}")
     if sub.grace_days is not None:
@@ -219,6 +221,10 @@ def collect(db, user: User, today: date) -> list[Item]:
                 items.append(Item(f"auto:{log.id}", "auto", log.paid_on, 99, sub, 0,
                                   f"{esc(sub.name)} {day_label(log.paid_on, today)} 已自动扣款 {money(log.amount, log.currency)}，"
                                   f"下次 {day_label(log.new_due, today)}"))
+        for log in sub.keep_logs[-3:]:
+            if log.note == AUTO_KEEP and log.new_due and 0 <= (today - log.done_on).days <= 7:
+                items.append(Item(f"autokeep:{log.id}", "auto", log.done_on, 99, sub, 0,
+                                  f"{esc(sub.name)} {day_label(log.done_on, today)} 已自动扣费保号，下次 {day_label(log.new_due, today)}"))
     return sorted(items, key=lambda i: (i.due, i.sub.id, {"pay": 0, "collect": 1}.get(i.kind, 2), i.key))
 
 
@@ -276,13 +282,18 @@ def roll_forward(db, today: date) -> int:
     rolled = 0
     subs = db.scalars(select(Subscription).where(
         Subscription.is_active.is_(True), Subscription.auto_renew.is_(True), Subscription.billing_type == "recurring",
-        Subscription.keep_action.is_(None), Subscription.next_renewal_date.is_not(None), Subscription.next_renewal_date < today,
+        Subscription.next_renewal_date.is_not(None), Subscription.next_renewal_date < today,
     )).all()
     for sub in subs:
         for _ in range(400):
             due = sub.next_renewal_date
             if due >= today or (sub.end_date and due > sub.end_date):
                 break
+            if sub.keep_action:
+                from app.routers.keeps import apply_keep  # 延迟导入避免循环依赖
+                apply_keep(db, sub, db.get(User, sub.user_id), done_on=due, mode="due", note=AUTO_KEEP)
+                rolled += 1
+                continue
             new = add_cycle(due, sub.cycle, sub.cycle_count, sub.billing_anchor_day)
             sub.renewals.append(RenewalLog(
                 user_id=sub.user_id, paid_on=due, amount=sub.amount, currency=sub.currency, prev_due=due, new_due=new,

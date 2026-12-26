@@ -31,6 +31,16 @@ describe('simStatus / graceLeft / simDueText', () => {
     expect(simStatus(sim({ next_renewal_date: null }), TODAY)).toBe('none')
   })
 
+  it('永久有效的号码：没有截止日也算有效期内，不用填日期', () => {
+    const forever = sim({ keep_action: 'none', next_renewal_date: null, grace_days: null })
+    expect(simStatus(forever, TODAY)).toBe('forever')
+    expect(simDueText(forever, TODAY)).toBe('不用保号')
+    expect(simSections([forever], TODAY).map((s) => s.key)).toEqual(['ok'])
+    const f = { ...blankSimForm('EUR'), country: 'AT', keep_action: 'none' as const, amount: '5', next_renewal_date: '2027-01-01' }
+    expect(validateSimForm({ ...f, next_renewal_date: '' })).toEqual({})
+    expect(simPayload(f, { create: true })).toMatchObject({ keep_action: 'none', next_renewal_date: null, amount: 0 })
+  })
+
   it('宽限期剩余和文字', () => {
     expect(graceLeft(sim({ next_renewal_date: '2026-12-10' }), TODAY)).toBe(20)
     expect(graceLeft(sim({ next_renewal_date: '2027-01-10' }), TODAY)).toBeNull()

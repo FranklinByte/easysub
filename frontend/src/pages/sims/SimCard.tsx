@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import type { Subscription } from '@/api/types'
 import { CountryTag } from '@/components/CountryTag'
+import { isImageIcon, SubIcon } from '@/components/SubIcon'
 import { Button } from '@/components/ui/Button'
 import { Menu } from '@/components/ui/misc'
 import { cn } from '@/lib/cn'
@@ -31,7 +32,9 @@ async function copy(text: string) {
 export function SimCard({ sim, base, today, highlight, h }: { sim: Subscription; base: string; today: string; highlight?: boolean; h: SimHandlers }) {
   const navigate = useNavigate()
   const st = simStatus(sim, today)
-  const left = validityLeft(sim, today)
+  const forever = st === 'forever'
+  const left = forever ? 1 : validityLeft(sim, today)
+  const unknown = sim.keep_action === 'other' && !sim.keep_detail   // 只知道截止日，还没填怎么保号
   const dueText = simDueText(sim, today)
   const urgent = st === 'late' || st === 'lost'
   const showBase = sim.currency !== base && sim.amount > 0 && sim.amount_in_base != null
@@ -46,6 +49,7 @@ export function SimCard({ sim, base, today, highlight, h }: { sim: Subscription;
             <div className="min-w-0">
               <h3 className={cn('truncate text-[19px] leading-snug font-bold', sim.is_active ? 'text-fg' : 'text-muted')}>{sim.name}</h3>
               <div className="flex min-w-0 items-center gap-1.5 text-[14px] text-muted">
+                {isImageIcon(sim.icon) && <SubIcon icon={sim.icon} name={sim.name} size={24} />}
                 {sim.country ? <CountryTag value={sim.country} /> : '没填国家'}{sim.vendor && <span className="truncate">{sim.vendor}</span>}
               </div>
             </div>
@@ -59,7 +63,7 @@ export function SimCard({ sim, base, today, highlight, h }: { sim: Subscription;
           <div className="mt-4 flex items-end justify-between gap-3">
             <div>
               <div className="text-[13px] text-muted">截止</div>
-              <div className={cn('num text-[28px] leading-none font-semibold', urgent ? 'text-late' : 'text-fg')}>{sim.next_renewal_date ? shortDate(sim.next_renewal_date) : '未设'}</div>
+              <div className={cn('num text-[28px] leading-none font-semibold', urgent ? 'text-late' : 'text-fg')}>{sim.keep_action === 'none' ? '永久' : sim.next_renewal_date ? shortDate(sim.next_renewal_date) : '未设'}</div>
             </div>
             <SimBadge status={st} />
           </div>
@@ -69,11 +73,13 @@ export function SimCard({ sim, base, today, highlight, h }: { sim: Subscription;
           <div className="mt-4 border-t border-line pt-3">
             <div className="flex items-start gap-2 text-[15px] text-fg">
               <ActionIcon action={sim.keep_action} className="mt-[4px] size-4 shrink-0" />
-              <span className="min-w-0 break-words"><b>{keepActionLabel(sim.keep_action)}</b>{sim.keep_detail && <span className="text-soft">，{sim.keep_detail}</span>}</span>
+              <span className="min-w-0 break-words">{unknown ? <span className="text-muted">还没填怎么保号、每次延长多久</span> : <b>{sim.auto_renew && !forever ? '自动扣费' : keepActionLabel(sim.keep_action)}</b>}{sim.keep_detail && <span className="text-soft">，{sim.keep_detail}</span>}</span>
             </div>
-            <p className="mt-1 text-[14px] text-muted">
-              {sim.amount > 0 ? <>每次 {money(sim.amount, sim.currency)}{showBase && `（≈ ${money(simAmountBase(sim, base), base)}）`}</> : '不花钱'}，{sim.keep_from === 'due' ? '在原截止日上加' : '从保号当天起延长'} {extendLabel(sim.cycle, sim.cycle_count)}
-            </p>
+            {!forever && sim.keep_action !== 'none' && !unknown && (
+              <p className="mt-1 text-[14px] text-muted">
+                {sim.amount > 0 ? <>每次 {money(sim.amount, sim.currency)}{showBase && `（≈ ${money(simAmountBase(sim, base), base)}）`}</> : sim.auto_renew ? '费用没填' : '不花钱'}，{sim.keep_from === 'due' ? '在原截止日上加' : '从保号当天起延长'} {extendLabel(sim.cycle, sim.cycle_count)}
+              </p>
+            )}
             <p className="mt-1 text-[14px] text-muted">
               {[
                 sim.balance != null ? `余额 ${money(sim.balance, sim.currency)}${sim.balance_on ? `（${shortDate(sim.balance_on)}）` : ''}` : '',
@@ -86,7 +92,7 @@ export function SimCard({ sim, base, today, highlight, h }: { sim: Subscription;
         </div>
 
         <div className="flex items-center gap-1.5 px-5 pb-4">
-          <Button variant={urgent || st === 'soon' ? 'primary' : 'secondary'} onClick={() => h.onKeep(sim)} disabled={!sim.is_active} aria-label={`标记 ${sim.name} 已保号`}>标记已保号</Button>
+          {sim.keep_action !== 'none' && !sim.auto_renew && <Button variant={urgent || st === 'soon' ? 'primary' : 'secondary'} onClick={() => h.onKeep(sim)} disabled={!sim.is_active} aria-label={`标记 ${sim.name} 已保号`}>标记已保号</Button>}
           <Button variant="ghost" icon={<History className="size-4" />} onClick={() => h.onHistory(sim)}>记录</Button>
           <div className="flex-1" />
           <Button variant="ghost" size="icon" aria-label={`编辑 ${sim.name}`} title="编辑" onClick={() => h.onEdit(sim)}><Pencil className="size-4" /></Button>

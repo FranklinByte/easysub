@@ -136,7 +136,8 @@ export interface Subscription {
 export type SubscriptionInput = Partial<Omit<Subscription, 'id' | 'created_at' | 'sort' | 'amount_in_base' | 'member_count' | 'vacant_count'>> & { name?: string }
 
 // ---------- 保号卡与保号记录，本 fork 新增，接口见 backend/app/routers/keeps.py ----------
-export type KeepAction = 'topup' | 'sms' | 'call' | 'data' | 'spend' | 'other'
+/** none = 永久有效，不用保号，也没有截止日 */
+export type KeepAction = 'topup' | 'sms' | 'call' | 'data' | 'spend' | 'other' | 'none'
 export type KeepFrom = 'today' | 'due'
 
 export interface KeepLog {

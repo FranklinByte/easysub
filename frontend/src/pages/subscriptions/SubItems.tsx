@@ -44,7 +44,7 @@ function dueText(s: Subscription, st: SubStatus) {
   if (st === 'lifetime') return '永久有效'
   if (st === 'collect') return '不用续费，只向车友收'
   if (st === 'paused') return '已停用'
-  if (st === 'none') return '未设日期'
+  if (st === 'none') return s.keep_action === 'none' ? '永久有效' : '未设日期'
   return daysText(s.next_renewal_date)
 }
 

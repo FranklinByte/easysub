@@ -56,7 +56,7 @@ def keyboard(items: list[reminders.Item]) -> list[list[dict]]:
     for i in items:
         if i.kind == "collect":
             cars.setdefault((i.sub.id, i.due), []).append(i)
-        elif i.kind == "keep" or (i.kind == "pay" and not i.sub.auto_renew):
+        elif i.kind in ("keep", "pay") and not i.sub.auto_renew:
             rows.append([_sub_btn(i.sub)])
     for (sub_id, due), group in cars.items():
         if len(group) > 1:

@@ -86,7 +86,7 @@ export function SimDialog({ sim, sims, onClose, onSaved }: {
       return isEdit ? api.put<Subscription>(`/api/subscriptions/${sim!.id}`, body) : api.post<Subscription>('/api/subscriptions', body)
     },
     onSuccess: (s) => {
-      toast.success(isEdit ? `已保存「${s.name}」` : `已添加「${s.name}」，截止日 ${shortDate(s.next_renewal_date)}`)
+      toast.success(isEdit ? `已保存「${s.name}」` : `已添加「${s.name}」${s.next_renewal_date ? `，截止日 ${shortDate(s.next_renewal_date)}` : ''}`)
       invalidate()
       onSaved?.(s)
       onClose()
@@ -117,12 +117,13 @@ export function SimDialog({ sim, sims, onClose, onSaved }: {
   }
 
   const action = KEEP_ACTIONS.find((a) => a.value === f.keep_action) || KEEP_ACTIONS[0]
+  const forever = f.keep_action === 'none'
   const count = Number(f.cycle_count) || 1
   const fromOptions: { value: KeepFrom; label: string }[] = [
     { value: 'today', label: KEEP_FROM_LABEL.today }, { value: 'due', label: KEEP_FROM_LABEL.due },
   ]
   const dueHint = f.next_renewal_date
-    ? simDueText({ is_active: true, next_renewal_date: f.next_renewal_date, grace_days: f.grace_days.trim() === '' ? null : Number(f.grace_days) }, today)
+    ? simDueText({ is_active: true, keep_action: f.keep_action, next_renewal_date: f.next_renewal_date, grace_days: f.grace_days.trim() === '' ? null : Number(f.grace_days) }, today)
     : '在这天之前要做一次保号操作'
 
   return (
@@ -163,7 +164,7 @@ export function SimDialog({ sim, sims, onClose, onSaved }: {
 
         <fieldset className="space-y-2">
           <legend className="mb-2 text-[14px] font-medium text-soft">怎么保号</legend>
-          <div role="radiogroup" aria-label="保号方式" className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+          <div role="radiogroup" aria-label="保号方式" className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
             {KEEP_ACTIONS.map((a) => {
               const on = f.keep_action === a.value
               return (
@@ -184,65 +185,78 @@ export function SimDialog({ sim, sims, onClose, onSaved }: {
               )
             })}
           </div>
-          <Input id="sim-keep_detail" aria-label="具体怎么做" value={f.keep_detail} maxLength={255} invalid={!!errors.keep_detail}
-            onChange={(e) => update({ keep_detail: e.target.value })} placeholder={`具体怎么做（选填）：${action.placeholder.replace(/^如 /, '')}`} />
+          {forever ? <p className="text-[14px] text-muted">这个号码一直有效，不用填截止日，也不会提醒。</p> : <Input id="sim-keep_detail" aria-label="具体怎么做" value={f.keep_detail} maxLength={255} invalid={!!errors.keep_detail}
+            onChange={(e) => update({ keep_detail: e.target.value })} placeholder={`具体怎么做（选填）：${action.placeholder.replace(/^如 /, '')}`} />}
           {errors.keep_detail && <p className="text-[13px] text-late">{errors.keep_detail}</p>}
         </fieldset>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="grid grid-cols-[minmax(0,1fr)_112px] gap-2">
-            <Field label="每次费用" htmlFor="sim-amount" error={errors.amount} hint="发短信这类几乎免费的填 0 或留空">
-              <Input id="sim-amount" type="number" inputMode="decimal" step="0.01" min={0} value={f.amount} invalid={!!errors.amount}
-                onChange={(e) => update({ amount: e.target.value })} placeholder="0.00" className="num" />
-            </Field>
-            <Field label="货币" htmlFor="sim-currency">
-              <NativeSelect id="sim-currency" value={f.currency} onChange={(e) => update({ currency: e.target.value })}>
-                {!(curs.data || []).some((c) => c.code === f.currency) && <option value={f.currency}>{f.currency}</option>}
-                {(curs.data || []).map((c) => <option key={c.code} value={c.code}>{c.code} {c.symbol}</option>)}
-              </NativeSelect>
-            </Field>
-          </div>
-          <Field label="每保一次延长" htmlFor="sim-cycle_count" error={errors.cycle_count} hint={`保号后有效期延长 ${extendLabel(f.cycle, count)}`}>
-            <div className="flex items-center gap-2">
-              <div className="w-[72px] shrink-0">
-                <Input id="sim-cycle_count" type="number" min={1} max={3650} inputMode="numeric" value={f.cycle_count} invalid={!!errors.cycle_count}
-                  onChange={(e) => update({ cycle_count: e.target.value })} className="num" />
+        {!forever && (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-[minmax(0,1fr)_112px] gap-2">
+                <Field label="每次费用" htmlFor="sim-amount" error={errors.amount} hint="发短信这类几乎免费的填 0 或留空">
+                  <Input id="sim-amount" type="number" inputMode="decimal" step="0.01" min={0} value={f.amount} invalid={!!errors.amount}
+                    onChange={(e) => update({ amount: e.target.value })} placeholder="0.00" className="num" />
+                </Field>
+                <Field label="货币" htmlFor="sim-currency">
+                  <NativeSelect id="sim-currency" value={f.currency} onChange={(e) => update({ currency: e.target.value })}>
+                    {!(curs.data || []).some((c) => c.code === f.currency) && <option value={f.currency}>{f.currency}</option>}
+                    {(curs.data || []).map((c) => <option key={c.code} value={c.code}>{c.code} {c.symbol}</option>)}
+                  </NativeSelect>
+                </Field>
               </div>
-              <Segmented<Cycle> value={f.cycle} onChange={(v) => update({ cycle: v })} options={CYCLES} className="min-w-0 flex-1" />
+              <Field label="每保一次延长" htmlFor="sim-cycle_count" error={errors.cycle_count} hint={`保号后有效期延长 ${extendLabel(f.cycle, count)}`}>
+                <div className="flex items-center gap-2">
+                  <div className="w-[72px] shrink-0">
+                    <Input id="sim-cycle_count" type="number" min={1} max={3650} inputMode="numeric" value={f.cycle_count} invalid={!!errors.cycle_count}
+                      onChange={(e) => update({ cycle_count: e.target.value })} className="num" />
+                  </div>
+                  <Segmented<Cycle> value={f.cycle} onChange={(v) => update({ cycle: v })} options={CYCLES} className="min-w-0 flex-1" />
+                </div>
+              </Field>
             </div>
-          </Field>
-        </div>
 
-        <Field label="延长从哪天算" hint={f.keep_from === 'today'
-          ? '大多数卡是这样：保号那天起再给一段有效期，提前保号会浪费剩余天数'
-          : '在原截止日上往后加，提前保号不浪费天数（像买会员）'}>
-          <Segmented<KeepFrom> value={f.keep_from} onChange={(v) => update({ keep_from: v })} options={fromOptions} className="w-full sm:w-auto" />
-        </Field>
+            <div className="rounded-[var(--radius-card)] border border-line bg-surface-2/50 px-3.5">
+              <SwitchRow
+                label="自动扣费"
+                desc={f.auto ? '到期自动记一次保号并顺延，不用你手动标记' : '要自己操作：过期后会提醒，直到你标记已保号'}
+                checked={f.auto}
+                onChange={(v) => update(v ? { auto: v, keep_from: 'due' } : { auto: v })}
+              />
+            </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="上次保号日期" htmlFor="sim-last_kept" hint={isEdit ? '改这里会重新推算截止日' : '选填，填了自动推算截止日'}>
-            <Input id="sim-last_kept" type="date" value={f.last_kept} max={today} onChange={(e) => update({ last_kept: e.target.value })} />
-          </Field>
-          <Field label="截止日" required htmlFor="sim-next_renewal_date" error={errors.next_renewal_date} hint={dueHint}>
-            <Input id="sim-next_renewal_date" type="date" value={f.next_renewal_date} invalid={!!errors.next_renewal_date}
-              onChange={(e) => update({ next_renewal_date: e.target.value })} />
-          </Field>
-        </div>
+            <Field label="延长从哪天算" hint={f.keep_from === 'today'
+              ? '大多数卡是这样：保号那天起再给一段有效期，提前保号会浪费剩余天数'
+              : '在原截止日上往后加，提前保号不浪费天数（像买会员）'}>
+              <Segmented<KeepFrom> value={f.keep_from} onChange={(v) => update({ keep_from: v })} options={fromOptions} className="w-full sm:w-auto" />
+            </Field>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="宽限期（天）" htmlFor="sim-grace_days" error={errors.grace_days} hint="过期后多少天号码会被回收，选填">
-            <Input id="sim-grace_days" type="number" min={0} max={3650} inputMode="numeric" value={f.grace_days} invalid={!!errors.grace_days}
-              onChange={(e) => update({ grace_days: e.target.value })} placeholder="如 30" className="num" />
-          </Field>
-          <Field label={`余额（${f.currency}）`} htmlFor="sim-balance" error={errors.balance} hint="选填，保号时可以顺手更新">
-            <Input id="sim-balance" type="number" inputMode="decimal" step="0.01" value={f.balance} invalid={!!errors.balance}
-              onChange={(e) => update({ balance: e.target.value })} placeholder="0.00" className="num" />
-          </Field>
-        </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="上次保号日期" htmlFor="sim-last_kept" hint={isEdit ? '改这里会重新推算截止日' : '选填，填了自动推算截止日'}>
+                <Input id="sim-last_kept" type="date" value={f.last_kept} max={today} onChange={(e) => update({ last_kept: e.target.value })} />
+              </Field>
+              <Field label="截止日" required htmlFor="sim-next_renewal_date" error={errors.next_renewal_date} hint={dueHint}>
+                <Input id="sim-next_renewal_date" type="date" value={f.next_renewal_date} invalid={!!errors.next_renewal_date}
+                  onChange={(e) => update({ next_renewal_date: e.target.value })} />
+              </Field>
+            </div>
 
-        <Field label="提前提醒" hint={remindHint(f.remind)}>
-          <RemindChips value={f.remind} onChange={(v) => update({ remind: v })} presets={SIM_REMIND_PRESETS} />
-        </Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="宽限期（天）" htmlFor="sim-grace_days" error={errors.grace_days} hint="过期后多少天号码会被回收，选填">
+                <Input id="sim-grace_days" type="number" min={0} max={3650} inputMode="numeric" value={f.grace_days} invalid={!!errors.grace_days}
+                  onChange={(e) => update({ grace_days: e.target.value })} placeholder="如 30" className="num" />
+              </Field>
+              <Field label={`余额（${f.currency}）`} htmlFor="sim-balance" error={errors.balance} hint="选填，保号时可以顺手更新">
+                <Input id="sim-balance" type="number" inputMode="decimal" step="0.01" value={f.balance} invalid={!!errors.balance}
+                  onChange={(e) => update({ balance: e.target.value })} placeholder="0.00" className="num" />
+              </Field>
+            </div>
+
+            <Field label="提前提醒" hint={remindHint(f.remind)}>
+              <RemindChips value={f.remind} onChange={(v) => update({ remind: v })} presets={SIM_REMIND_PRESETS} />
+            </Field>
+          </>
+        )}
 
         <Field label="备注" htmlFor="sim-notes">
           <Textarea id="sim-notes" value={f.notes} rows={2} onChange={(e) => update({ notes: e.target.value })} placeholder="如 卡在哪台手机上、APN、怎么查余额" />

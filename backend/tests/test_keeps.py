@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models import KeepLog, Subscription, User
 from app.routers import keeps
+from app.services import reminders, telegram_bot
 from tests import test_sync
 
 
@@ -28,6 +29,46 @@ class KeepTests(unittest.TestCase):
         r = self.client.post("/api/subscriptions", json=body)
         self.assertEqual(r.status_code, 200, r.text)
         return r.json()
+
+    def test_permanent_sim_never_expires(self):
+        sim = self.make_sim(name="奥地利号码", keep_action="none", keep_detail=None, amount=0, grace_days=None)
+        self.assertIsNone(sim["next_renewal_date"])                       # 填了截止日也不留
+        kept = self.client.put(f"/api/subscriptions/{sim['id']}", json={"next_renewal_date": "2027-05-01"}).json()
+        self.assertIsNone(kept["next_renewal_date"])
+        for path in ("keep", "renew"):
+            self.assertEqual(self.client.post(f"/api/subscriptions/{sim['id']}/{path}", json={}).status_code, 400)
+        data = self.client.get("/api/backup/export").json()
+        self.assertEqual(self.client.post("/api/backup/import", json={"data": data, "replace": True}).status_code, 200)
+        again = self.client.get("/api/subscriptions").json()[0]
+        self.assertEqual((again["keep_action"], again["next_renewal_date"]), ("none", None))
+
+    def test_auto_charged_sim_rolls_forward_and_undo_turns_auto_off(self):
+        due = date.today() - timedelta(days=1)
+        sim = self.make_sim(keep_action="other", keep_detail="每月自动扣费", auto_renew=True, keep_from="due", cycle="month", cycle_count=1,
+                            start_date=due.isoformat(), next_renewal_date=due.isoformat(), balance=None)
+        with Session(self.engine) as db:
+            before = reminders.collect(db, db.scalar(select(User)), due)[0]
+            self.assertIn("自动扣费", before.text)
+            self.assertEqual(telegram_bot.keyboard([before]), [])          # 不用你点
+            self.assertEqual(reminders.roll_forward(db, date.today()), 1)
+            self.assertEqual(reminders.roll_forward(db, date.today()), 0)
+            auto = [i for i in reminders.collect(db, db.scalar(select(User)), date.today()) if i.kind == "auto"]
+            self.assertIn("已自动扣费保号", auto[0].text)
+        after = self.client.get(f"/api/subscriptions/{sim['id']}").json()
+        self.assertGreater(after["next_renewal_date"], date.today().isoformat())
+        log = self.client.get(f"/api/subscriptions/{sim['id']}/keep-logs").json()[0]
+        self.assertEqual((log["done_on"], log["note"]), (due.isoformat(), "自动扣费"))
+        self.assertTrue(self.client.delete(f"/api/keep-logs/{log['id']}").json()["auto_renew_off"])
+        after = self.client.get(f"/api/subscriptions/{sim['id']}").json()
+        self.assertEqual((after["auto_renew"], after["next_renewal_date"]), (False, due.isoformat()))
+
+    def test_reminder_says_when_method_is_missing(self):
+        today = date.today()
+        self.make_sim(keep_action="other", keep_detail=None, next_renewal_date=today.isoformat())
+        with Session(self.engine) as db:
+            item = reminders.collect(db, db.scalar(select(User)), today)[0]
+        self.assertIn("还没填怎么保号", item.details[-1])
+        self.assertNotIn("做完延长", item.details[-1])
 
     def test_sim_fields_and_validation(self):
         sim = self.make_sim()
@@ -69,7 +110,7 @@ class KeepTests(unittest.TestCase):
         # 删较早的一条不会动截止日；删最近的一条会还原
         self.assertEqual(self.client.delete(f"/api/keep-logs/{first['id']}").json()["restored"], False)
         undone = self.client.delete(f"/api/keep-logs/{second['id']}").json()
-        self.assertEqual(undone, {"restored": True, "next_renewal_date": first["new_due"]})
+        self.assertEqual(undone, {"restored": True, "next_renewal_date": first["new_due"], "auto_renew_off": False})
 
         # 撤销会把上次保号日也改回去；再记一条再撤销，余额、上次保号日都回到原样
         sub = self.client.get(f"/api/subscriptions/{sim['id']}").json()

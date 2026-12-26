@@ -88,6 +88,8 @@ def create_sub(
         data["auto_renew"] = False
     if data["billing_type"] == "collect":
         data["amount"] = 0
+    if data.get("keep_action") == "none":  # 永久有效的卡没有截止日
+        data["next_renewal_date"] = None
     if data.get("balance") is not None and not data.get("balance_on"):
         data["balance_on"] = date.today()
     sub = Subscription(**data, user_id=user.id)
@@ -231,6 +233,8 @@ def update_sub(
         sub.auto_renew = False
     if sub.billing_type == "collect":
         sub.amount = 0
+    if sub.keep_action == "none":
+        sub.next_renewal_date = None
     db.commit()
     db.refresh(sub)
     return _to_out(db, sub, user)
@@ -271,6 +275,8 @@ def renew_sub(
     if payload and payload.reset_start_date is True:
         mode = "today"  # 兼容旧前端
 
+    if sub.keep_action == "none":
+        raise HTTPException(400, "这张卡永久有效，不用保号")
     if sub.keep_action:
         # 本 fork：保号卡从订阅列表「续费」也记一条保号记录
         from app.routers.keeps import apply_keep

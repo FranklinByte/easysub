@@ -245,7 +245,7 @@ def _checked_block(block: dict, locale: str, path: str = "") -> dict:
             sub.cycle_count = max(1, sub.cycle_count)  # 与 billing.add_cycle 的处理一致
             if "billing_anchor_day" not in sub.model_fields_set or sub.billing_anchor_day is not None:
                 sub.billing_anchor_day = initial_anchor(sub.cycle, sub.start_date, sub.next_renewal_date, sub.billing_anchor_day)
-            if sub.billing_type in ("one_time", "collect"):
+            if sub.billing_type in ("one_time", "collect") or row.get("keep_action") == "none":  # 永久有效的卡没有截止日
                 sub.next_renewal_date = None
             elif not sub.next_renewal_date:
                 sub.next_renewal_date = compute_next_renewal(

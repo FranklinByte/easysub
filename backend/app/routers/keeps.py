@@ -75,6 +75,8 @@ def keep_sub(sub_id: int, payload: KeepIn | None = None, user: User = Depends(ge
     sub = _own_sub(db, user, sub_id)
     if sub.billing_type != "recurring":
         raise HTTPException(400, "一次性买断项目无需保号")
+    if sub.keep_action == "none":
+        raise HTTPException(400, "这张卡永久有效，不用保号")
     payload = payload or KeepIn()
     if payload.done_on and payload.done_on > date.today() + timedelta(days=1):
         raise HTTPException(422, "保号日期不能晚于今天")
@@ -108,7 +110,7 @@ def delete_keep_log(log_id: int, user: User = Depends(get_current_user), db: Ses
         raise HTTPException(404, "保号记录不存在")
     sub = log.subscription
     latest = db.scalar(select(KeepLog).where(KeepLog.subscription_id == sub.id).order_by(KeepLog.id.desc()).limit(1))
-    restored = False
+    restored = auto_off = False
     if latest and latest.id == log.id and sub.next_renewal_date == log.new_due and log.prev_due is not None:
         sub.next_renewal_date = log.prev_due
         u = log.undo if isinstance(log.undo, dict) else {}
@@ -128,8 +130,10 @@ def delete_keep_log(log_id: int, user: User = Depends(get_current_user), db: Ses
         except (TypeError, ValueError):
             pass  # 旧数据或手改过的备份：截止日已还原，其余字段保持现状
         restored = True
+        auto_off = sub.auto_renew
+        sub.auto_renew = False  # 不关掉的话，下一次检查又会自动顺延
     db.delete(log)
     db.commit()
     activity.log("subscription.keep.undo", f"删除「{sub.name}」的一条保号记录" + ("，截止日已还原" if restored else ""),
                  user=user, level="warn")
-    return {"restored": restored, "next_renewal_date": _iso(sub.next_renewal_date)}
+    return {"restored": restored, "next_renewal_date": _iso(sub.next_renewal_date), "auto_renew_off": auto_off}

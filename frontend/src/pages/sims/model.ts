@@ -15,6 +15,7 @@ export const KEEP_ACTIONS: { value: KeepAction; label: string; placeholder: stri
   { value: 'data', label: '用流量', placeholder: '如 打开数据，用一点流量' },
   { value: 'spend', label: '消费', placeholder: '如 任意一笔扣费（短信、通话、流量都算）' },
   { value: 'other', label: '其它', placeholder: '写下具体的保号方法' },
+  { value: 'none', label: '永久有效', placeholder: '不用保号' },
 ]
 
 export function keepActionLabel(a: KeepAction | null | undefined) {
@@ -28,18 +29,19 @@ export const SIM_REMIND_DEFAULT = [14, 7, 3, 1, 0]
 export const SIM_REMIND_PRESETS = [30, 14, 7, 3, 1, 0]
 
 // ---------- 状态 ----------
-export type SimStatus = 'lost' | 'late' | 'soon' | 'ok' | 'paused' | 'none'
+export type SimStatus = 'lost' | 'late' | 'soon' | 'ok' | 'forever' | 'paused' | 'none'
 /** 截止日前多少天算「快到期」 */
 export const SIM_SOON_DAYS = 14
 
 export const SIM_STATUS_LABEL: Record<SimStatus, string> = {
-  lost: '已过宽限期', late: '已过期', soon: '快到期', ok: '正常', paused: '已停用', none: '未设截止日',
+  lost: '已过宽限期', late: '已过期', soon: '快到期', ok: '正常', forever: '永久有效', paused: '已停用', none: '未设截止日',
 }
 
-type StatusFields = Pick<Subscription, 'is_active' | 'next_renewal_date' | 'grace_days'>
+type StatusFields = Pick<Subscription, 'is_active' | 'next_renewal_date' | 'grace_days' | 'keep_action'>
 
 export function simStatus(s: StatusFields, today = todayYMD()): SimStatus {
   if (!s.is_active) return 'paused'
+  if (s.keep_action === 'none') return 'forever'
   if (!s.next_renewal_date) return 'none'
   const d = diffDays(today, s.next_renewal_date)
   if (d < 0) return s.grace_days != null && -d > s.grace_days ? 'lost' : 'late'
@@ -55,6 +57,7 @@ export function graceLeft(s: StatusFields, today = todayYMD()): number | null {
 
 /** 截止日那一行的说法 */
 export function simDueText(s: StatusFields, today = todayYMD()): string {
+  if (s.keep_action === 'none') return '不用保号'
   if (!s.next_renewal_date) return '还没填截止日，不会提醒'
   const d = diffDays(today, s.next_renewal_date)
   if (d > 1) return `还剩 ${d} 天`
@@ -93,7 +96,7 @@ export function extendLabel(cycle: Cycle, count = 1) {
 }
 
 // ---------- 列表 ----------
-const STATUS_ORDER: Record<SimStatus, number> = { late: 0, soon: 1, ok: 2, lost: 3, none: 4, paused: 5 }
+const STATUS_ORDER: Record<SimStatus, number> = { late: 0, soon: 1, ok: 2, forever: 3, lost: 4, none: 5, paused: 6 }
 
 /** 已过期（宽限期内）→ 快到期 → 正常 → 已过宽限期 → 未设截止日 → 停用；同组按截止日 */
 export function sortSims(list: Subscription[], today = todayYMD()): Subscription[] {
@@ -115,7 +118,7 @@ export function simSections(list: Subscription[], today = todayYMD()): SimSectio
   const of = (keys: SimStatus[]) => sorted.filter((s) => keys.includes(simStatus(s, today)))
   return ([
     { key: 'todo', title: '要处理', items: of(['late', 'soon']) },
-    { key: 'ok', title: '有效期内', items: of(['ok']) },
+    { key: 'ok', title: '有效期内', items: of(['ok', 'forever']) },
     { key: 'rest', title: '其它', items: of(['lost', 'none', 'paused']) },
   ] as SimSection[]).filter((x) => x.items.length > 0)
 }
@@ -166,6 +169,8 @@ export interface SimForm {
   cycle: Cycle
   cycle_count: string
   keep_from: KeepFrom
+  /** 运营商自动扣费：到期自动顺延，不用手动标记 */
+  auto: boolean
   last_kept: string
   next_renewal_date: string
   grace_days: string
@@ -180,7 +185,7 @@ export type SimFormErrors = Partial<Record<keyof SimForm, string>>
 export function blankSimForm(base: string): SimForm {
   return {
     country: '', vendor: '', name: '', phone_number: '', keep_action: 'sms', keep_detail: '',
-    amount: '', currency: base, cycle: 'day', cycle_count: '180', keep_from: 'today',
+    amount: '', currency: base, cycle: 'day', cycle_count: '180', keep_from: 'today', auto: false,
     last_kept: '', next_renewal_date: '', grace_days: '', balance: '', remind: SIM_REMIND_DEFAULT, notes: '', is_active: true,
   }
 }
@@ -201,7 +206,7 @@ export function simFormFrom(s: Subscription): SimForm {
     country: s.country || '', vendor: s.vendor || '', name: s.name, phone_number: s.phone_number || '',
     keep_action: s.keep_action || 'other', keep_detail: s.keep_detail || '',
     amount: s.amount ? String(s.amount) : '', currency: s.currency, cycle: s.cycle, cycle_count: String(s.cycle_count || 1),
-    keep_from: s.keep_from || 'today', last_kept: s.last_renewed_at || '', next_renewal_date: s.next_renewal_date || '',
+    keep_from: s.keep_from || 'today', auto: s.auto_renew, last_kept: s.last_renewed_at || '', next_renewal_date: s.next_renewal_date || '',
     grace_days: num(s.grace_days), balance: num(s.balance), remind: parseRemind(s.remind_days_before), notes: s.notes || '',
     is_active: s.is_active,
   }
@@ -222,8 +227,9 @@ export function validateSimForm(f: SimForm): SimFormErrors {
   if (f.keep_detail.length > 255) e.keep_detail = '最多 255 个字'
   if (f.amount.trim() !== '' && (!isNum(f.amount) || Number(f.amount) < 0)) e.amount = '费用需要是不小于 0 的数字'
   const count = Number(f.cycle_count)
-  if (!Number.isInteger(count) || count < 1 || count > 3650) e.cycle_count = '填 1–3650 的整数'
-  if (!f.next_renewal_date) e.next_renewal_date = '请填截止日，不知道的话填上次保号日期自动推算'
+  const forever = f.keep_action === 'none'
+  if (!forever && (!Number.isInteger(count) || count < 1 || count > 3650)) e.cycle_count = '填 1–3650 的整数'
+  if (!forever && !f.next_renewal_date) e.next_renewal_date = '请填截止日，不知道的话填上次保号日期自动推算'
   if (f.grace_days.trim() !== '') {
     const g = Number(f.grace_days)
     if (!Number.isInteger(g) || g < 0 || g > 3650) e.grace_days = '填 0–3650 的整数'
@@ -241,6 +247,7 @@ export function carrierCategoryId(categories: Category[] | undefined): number | 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
 export function simPayload(f: SimForm, opts: { create: boolean; categoryId?: number | null }): SubscriptionInput {
+  const forever = f.keep_action === 'none'
   const body: SubscriptionInput = {
     name: f.name.trim() || simDefaultName(f),
     vendor: f.vendor.trim() || null,
@@ -249,11 +256,11 @@ export function simPayload(f: SimForm, opts: { create: boolean; categoryId?: num
     keep_action: f.keep_action,
     keep_detail: f.keep_detail.trim() || null,
     keep_from: f.keep_from,
-    amount: f.amount.trim() === '' ? 0 : round2(Number(f.amount)),
+    amount: forever || f.amount.trim() === '' ? 0 : round2(Number(f.amount)),
     currency: f.currency,
     cycle: f.cycle,
-    cycle_count: Number(f.cycle_count),
-    next_renewal_date: f.next_renewal_date,
+    cycle_count: Number(f.cycle_count) || 1,
+    next_renewal_date: forever ? null : f.next_renewal_date,
     last_renewed_at: f.last_kept || null,
     grace_days: f.grace_days.trim() === '' ? null : Number(f.grace_days),
     balance: f.balance.trim() === '' ? null : round2(Number(f.balance)),
@@ -261,9 +268,9 @@ export function simPayload(f: SimForm, opts: { create: boolean; categoryId?: num
     notes: f.notes.trim() || null,
     is_active: f.is_active,
     billing_type: 'recurring',
+    auto_renew: f.auto && !forever,
   }
   if (opts.create) {
-    body.auto_renew = false
     body.category_id = opts.categoryId ?? null
   }
   return body

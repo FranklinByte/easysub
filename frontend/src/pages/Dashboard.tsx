@@ -162,12 +162,12 @@ function EventRow({ e, h, base, showDate }: { e: AgendaEvent; h: Handlers; base:
   const sub: ReactNode[] = []
   if (showDate) sub.push(<span key="l" className="font-medium text-late">{shortDate(e.date)}，{daysText(e.date)}</span>)
   if (e.kind === 'pay') sub.push(<span key="m">{s.auto_renew ? '自动扣款，到期自动顺延' : '要手动续费'}</span>)
-  if (e.kind === 'keep') sub.push(<span key="k">{keepActionLabel(s.keep_action)}{s.keep_detail ? `：${s.keep_detail}` : ''}</span>)
+  if (e.kind === 'keep') sub.push(<span key="k">{s.auto_renew ? '自动扣费，到期自动顺延' : keepActionLabel(s.keep_action)}{s.keep_detail ? `：${s.keep_detail}` : ''}</span>)
   if (e.kind !== 'collect' && s.plan) sub.push(<span key="p">{s.plan}</span>)
   if (e.kind === 'collect' && e.members.length === 1 && messageTargets(e.members[0].contact).length) sub.push(<MessageLinks key="c" m={e.members[0]} />)
 
   const action = e.kind === 'pay' ? <Button size="sm" onClick={() => h.onRenew(s)}>标记已付</Button>
-    : e.kind === 'keep' ? <Button size="sm" onClick={() => h.onKeep(s)}>标记已保号</Button>
+    : e.kind === 'keep' ? s.auto_renew ? null : <Button size="sm" onClick={() => h.onKeep(s)}>标记已保号</Button>
       : e.kind === 'collect' && e.members.length === 1 ? <Button size="sm" onClick={() => h.onPay(e.members[0], s)}>标记已收</Button> : null
 
   return (
