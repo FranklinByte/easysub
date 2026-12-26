@@ -11,7 +11,8 @@ import { RenewDialog } from '@/components/RenewDialog'
 import { SubIcon } from '@/components/SubIcon'
 import { Button } from '@/components/ui/Button'
 import { PageHeader, Skeleton } from '@/components/ui/misc'
-import { parseYMD, todayYMD } from '@/lib/billing'
+import { parseYMD } from '@/lib/billing'
+import { useToday } from '@/lib/useToday'
 import { cn } from '@/lib/cn'
 import { daysText, displayName, money, shortDate, weekdayName } from '@/lib/format'
 import { messageTargets } from '@/lib/contact'
@@ -35,7 +36,7 @@ export default function TodayPage() {
   const [keeping, setKeeping] = useState<Subscription | null>(null)
   const [paying, setPaying] = useState<PayTarget | null>(null)
   const base = dash.data?.base_currency || user?.base_currency || 'CNY'
-  const today = todayYMD()
+  const today = useToday()
 
   const subs = useMemo(() => subsQ.data || [], [subsQ.data])
   const members = useMemo(() => membersQ.data || [], [membersQ.data])
@@ -170,16 +171,17 @@ function EventRow({ e, h, base, showDate }: { e: AgendaEvent; h: Handlers; base:
     : e.kind === 'keep' ? s.auto_renew ? null : <Button size="sm" onClick={() => h.onKeep(s)}>标记已保号</Button>
       : e.kind === 'collect' && e.members.length === 1 ? <Button size="sm" onClick={() => h.onPay(e.members[0], s)}>标记已收</Button> : null
 
+  const href = e.kind === 'collect' ? `/carpool?sub=${s.id}` : e.kind === 'keep' ? `/sims?sim=${s.id}` : `/subscriptions?edit=${s.id}`
   return (
     <li className="py-3">
       <div className="grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[28px_minmax(0,1fr)_auto_auto]">
         <span className={cn('grid size-7 place-items-center rounded-full text-[14px] font-bold', LINE_TONE[e.kind])}>{LINE_CHAR[e.kind]}</span>
         <div className="flex min-w-0 items-center gap-2">
           <SubIcon icon={s.icon} name={s.name} size={20} className="hidden sm:inline-flex" />
-          <span className="min-w-0 text-[17px] leading-snug font-semibold break-words text-fg sm:truncate">
+          <Link to={href} className="min-w-0 text-[17px] leading-snug font-semibold break-words text-fg underline-offset-2 hover:underline sm:truncate">
             {s.name}{e.kind === 'collect' && <span className="font-normal text-soft"> {e.members.length > 1 ? `${e.members.length} 人${s.billing_type === 'collect' ? '' : '车费'}` : e.members[0].name}</span>}
             {e.kind === 'deadline' && <span className="font-normal text-soft"> {e.note}</span>}
-          </span>
+          </Link>
         </div>
         <div className="text-right">
           {sum && <div className={cn('num text-[20px] leading-tight font-semibold', e.kind === 'collect' ? 'text-ok' : 'text-fg')}>{e.kind === 'collect' && '+'}{sum}</div>}

@@ -26,12 +26,13 @@ export interface Occurrence {
 }
 
 /** 视觉/语义上的分组：决定颜色和图例 */
-export type OccTone = 'late' | 'soon' | 'ok' | 'projected' | 'past' | 'deadline' | 'collect'
+export type OccTone = 'late' | 'soon' | 'ok' | 'keep' | 'projected' | 'past' | 'deadline' | 'collect'
 
 export const TONE_LABEL: Record<OccTone, string> = {
   late: '已过期',
   soon: `${SOON_DAYS} 天内`,
   ok: '待续费',
+  keep: '保号',
   projected: '预估',
   past: '往期',
   deadline: '截止日',
@@ -51,6 +52,11 @@ export function isBilling(o: Occurrence) {
   return o.kind === 'due' || o.kind === 'projected' || o.kind === 'past'
 }
 
+/** 是否是手机卡保号事项（不含永久卡） */
+export function isKeepOcc(o: Occurrence) {
+  return isBilling(o) && !!o.sub.keep_action && o.sub.keep_action !== 'none'
+}
+
 export function occTone(o: Occurrence, today: string): OccTone {
   if (o.kind === 'collect') return 'collect'
   if (o.kind === 'trial' || o.kind === 'cancel') return 'deadline'
@@ -61,6 +67,7 @@ export function occTone(o: Occurrence, today: string): OccTone {
   const st = subStatus(o.sub)
   if (st === 'late' || d < 0) return 'late'
   if (st === 'soon' || d <= SOON_DAYS) return 'soon'
+  if (o.sub.keep_action && o.sub.keep_action !== 'none') return 'keep'
   return 'ok'
 }
 

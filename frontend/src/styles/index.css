@@ -47,15 +47,15 @@
   --color-info: #6b4a8c;
   --color-info-soft: #f0e9f6;
 
-  /* 图表分类色：按顺序取用，不要循环。排序条形图、进度条这类单一数据用 accent 一个颜色即可。 */
-  --color-series-1: #338ced;
-  --color-series-2: #e76624;
-  --color-series-3: #00a888;
-  --color-series-4: #d28e05;
-  --color-series-5: #e24d8b;
-  --color-series-6: #0aac23;
-  --color-series-7: #9887ef;
-  --color-series-8: #eb6263;
+  /* 图表分类色（暖色协调色板）：按顺序取用，不要循环。排序条形图、进度条这类单一数据用 accent 一个颜色即可。 */
+  --color-series-1: #c96832;
+  --color-series-2: #2f8f6b;
+  --color-series-3: #d4942a;
+  --color-series-4: #8d5ba6;
+  --color-series-5: #c94c5f;
+  --color-series-6: #4b7c9b;
+  --color-series-7: #6d8a3c;
+  --color-series-8: #b86f52;
 
   --font-sans: "Noto Sans SC Variable", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", system-ui, sans-serif;
   --font-num: "Barlow Semi Condensed", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei UI", sans-serif;

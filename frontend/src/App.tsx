@@ -6,6 +6,7 @@ import { Toaster } from 'sonner'
 import { ApiError, api } from '@/api/client'
 import { useCurrencies, useSetupStatus } from '@/api/hooks'
 import { AuthProvider, useAuth } from '@/auth/AuthContext'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/Button'
 import { ConfirmProvider } from '@/components/ui/Dialog'
@@ -104,6 +105,11 @@ function ThemedToaster() {
   )
 }
 
+function RoutedBoundary({ children }: { children: ReactNode }) {
+  const loc = useLocation()
+  return <ErrorBoundary resetKey={loc.pathname + loc.search}>{children}</ErrorBoundary>
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -111,6 +117,7 @@ export default function App() {
         <BrowserRouter>
           <AuthProvider>
             <ConfirmProvider>
+              <RoutedBoundary>
               <Suspense fallback={<div className="p-8"><PageFallback /></div>}>
                 <SetupGate>
                 <Routes>
@@ -133,6 +140,7 @@ export default function App() {
                 </Routes>
                 </SetupGate>
               </Suspense>
+              </RoutedBoundary>
             </ConfirmProvider>
           </AuthProvider>
         </BrowserRouter>

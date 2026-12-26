@@ -2,7 +2,8 @@
 // 母号 = 有车友的订阅，没有单独的类型。日期一律是 'YYYY-MM-DD'。
 import type { Cycle, ShareMember, ShareMemberInput, SharePayment, Subscription } from '@/api/types'
 import { addCycle, daysInMonth, diffDays, initialAnchor, parseYMD, todayYMD } from '@/lib/billing'
-import { SOON_DAYS, monthlyAmount, type SubStatus } from '@/lib/format'
+import { SOON_DAYS, monthlyAmount, round2, type SubStatus } from '@/lib/format'
+export { round2 }
 import { normalizeContact } from '@/lib/contact'
 
 // ---------- 车友状态 ----------
@@ -61,8 +62,7 @@ export function subMonthlyCost(s: Pick<Subscription, 'amount' | 'currency' | 'am
   return monthlyAmount(amount, s.cycle, s.cycle_count)
 }
 
-/** 金额保留两位小数，避免 0.1 + 0.2 这种尾巴 */
-export const round2 = (n: number) => Math.round(n * 100) / 100
+// round2 统一从 @/lib/format 导出
 
 // ---------- 按母号分组 ----------
 export interface Fleet {

@@ -56,6 +56,11 @@ export function AppShell() {
   const moreItems = MORE.filter((n) => !n.admin || user?.is_admin)
   const silent = dash.data?.channels_enabled === 0 && !loc.pathname.startsWith('/notifications')
 
+  const quickNew: MenuItem[] = [
+    { label: '添加订阅 / 服务器', icon: <ListChecks />, onSelect: () => go('/subscriptions?new=1') },
+    { label: '新建车队 / 收款', icon: <CarFront />, onSelect: () => go('/carpool?new=1') },
+    { label: '添加保号卡', icon: <Smartphone />, onSelect: () => go('/sims?new=1') },
+  ]
   const account: (MenuItem | 'sep')[] = [
     ...moreItems.map((n) => ({ label: n.label, icon: n.icon, onSelect: () => go(n.to) })),
     'sep',
@@ -84,7 +89,14 @@ export function AppShell() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <Link to="/subscriptions?new=1" className="hidden sm:block"><Button variant="primary" icon={<Plus className="size-4" />}>添加订阅</Button></Link>
+            <Menu
+              items={quickNew}
+              trigger={
+                <Button variant="secondary" className="hidden sm:inline-flex" icon={<Plus className="size-4" />}>
+                  新建<ChevronDown className="size-3.5 opacity-80" />
+                </Button>
+              }
+            />
             <Menu
               items={account}
               trigger={
@@ -93,7 +105,14 @@ export function AppShell() {
                 </button>
               }
             />
-            <Link to="/subscriptions?new=1" aria-label="添加订阅" className="grid size-10 place-items-center rounded-[var(--radius-ctl)] text-fg sm:hidden"><Plus className="size-6" /></Link>
+            <Menu
+              items={quickNew}
+              trigger={
+                <button aria-label="快速新建" className="grid size-10 place-items-center rounded-[var(--radius-ctl)] text-fg hover:bg-surface-3 sm:hidden">
+                  <Plus className="size-6" />
+                </button>
+              }
+            />
           </div>
         </div>
       </div>

@@ -5,8 +5,8 @@ import { parseCsv } from './csv'
 import { autoNext, formFromSub, parseRemind, toPayload, blankForm, validate } from './formModel'
 import {
   activeFilterCount, applyBaseFilters, categoryOrder, clearDropdownFilters, compareSubs, countBy, countryKey, countryOptions, effectiveGroup, EMPTY_FILTERS,
-  filterCountries, groupByCategory, groupByVendor, NONE_KEY, normalizeCountry, parsePrefs, statusCounts, subCycle, subscribedAge, textValue, vendorKey,
-  vendorOptions,
+  filterCountries, groupByCategory, groupByVendor, kindCounts, kindOf, NONE_KEY, normalizeCountry, parsePrefs, statusCounts, subCycle, subscribedAge,
+  textValue, vendorKey, vendorOptions,
 } from './model'
 
 function sub(p: Partial<Subscription>): Subscription {
@@ -51,6 +51,18 @@ describe('filters and sorting', () => {
   })
   it('sorts by monthly cost', () => {
     expect([...list].sort(compareSubs('monthly', 'desc')).map((s) => s.id)).toEqual([2, 1, 5, 4, 3])
+  })
+  it('filters and counts by kind (service / sim / collect)', () => {
+    const mixed = [
+      sub({ id: 1, name: 'VPS' }),
+      sub({ id: 2, name: '英国 VOXI', keep_action: 'sms' }),
+      sub({ id: 3, name: '朋友上网费', billing_type: 'collect', amount: 0, next_renewal_date: null }),
+    ]
+    expect(mixed.map(kindOf)).toEqual(['service', 'sim', 'collect'])
+    expect(kindCounts(mixed)).toEqual({ all: 3, service: 1, sim: 1, collect: 1 })
+    expect(applyBaseFilters(mixed, { ...EMPTY_FILTERS, kind: 'service' }).map((s) => s.id)).toEqual([1])
+    expect(applyBaseFilters(mixed, { ...EMPTY_FILTERS, kind: 'sim' }).map((s) => s.id)).toEqual([2])
+    expect(applyBaseFilters(mixed, { ...EMPTY_FILTERS, kind: 'collect' }).map((s) => s.id)).toEqual([3])
   })
 })
 

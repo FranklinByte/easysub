@@ -15,7 +15,7 @@ from app.models import Subscription, User
 
 router = APIRouter(prefix="/api/system", tags=["system"])
 
-APP_VERSION = "2.1.4-local.18"  # 本 fork 的版本：上游版本号 + -local.N
+APP_VERSION = "2.1.4-local.19"  # 本 fork 的版本：上游版本号 + -local.N
 GITHUB_REPO = "suyijun8182/easysub"
 
 # 版本检查结果缓存（避免频繁请求 GitHub，未认证限流 60 次/小时）

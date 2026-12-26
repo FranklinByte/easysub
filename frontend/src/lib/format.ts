@@ -16,6 +16,18 @@ export function currencySymbol(code: string) {
   return symbolTable[code] || FALLBACK_SYMBOLS[code] || `${code} `
 }
 
+/** 金额保留两位小数，避免 0.1 + 0.2 这种尾巴 */
+export const round2 = (n: number) => Math.round(n * 100) / 100
+
+/** 相对今天的简短说法：今天 / 明天 / 昨天 / 3 天后 / 5 天前 */
+export function relDay(date: string) {
+  const d = daysFromToday(date) ?? 0
+  if (d === 0) return '今天'
+  if (d === 1) return '明天'
+  if (d === -1) return '昨天'
+  return d > 0 ? `${d} 天后` : `${-d} 天前`
+}
+
 /** 金额：¥1,234.50；整数不显示小数 */
 export function money(amount: number | null | undefined, currency = 'CNY', opts: { compact?: boolean } = {}) {
   const v = Number(amount || 0)

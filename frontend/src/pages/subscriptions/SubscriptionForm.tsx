@@ -44,8 +44,9 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
   const [iconOpen, setIconOpen] = useState(false)
   const [suggestOpen, setSuggestOpen] = useState(false)
   const [bundleDraft, setBundleDraft] = useState<string | null>(null)
-  // 服务器信息：VPS 类分类或已经填了内容时展开；用户展开过或在里面输入过就不再自动收起（免得清空输入框时整块消失）
+  // 服务器信息 / 付款卡：填了内容或对应分类时才展开，平时收起让表单更清爽
   const [serverOpen, setServerOpen] = useState(() => hasServerInfo(target.initial))
+  const [cardOpen, setCardOpen] = useState(() => !!(target.initial.card_last4.trim() || target.initial.card_expiry.trim()))
   const [apiError, setApiError] = useState('')
   const snapshot = useRef(JSON.stringify(target.initial))
   const bodyRef = useRef<HTMLFormElement>(null)
@@ -63,7 +64,9 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
   const category = cats.data?.find((c) => c.id === f.category_id)
   const vpsLike = isVpsCategory(category)
   const serverFilled = hasServerInfo(f)
-  const showServer = serverOpen || vpsLike || serverFilled
+  const showServer = !f.billing_type || f.billing_type !== 'collect' ? (serverOpen || vpsLike || serverFilled) : false
+  const cardFilled = !!(f.card_last4.trim() || f.card_expiry.trim())
+  const showCard = cardOpen || cardFilled
   const vendorSuggestions = useMemo(() => vendorOptions(subs.data || []).map((o) => o.label), [subs.data])
   const recurring = f.billing_type === 'recurring'
   const collect = f.billing_type === 'collect'
@@ -360,7 +363,7 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
         </Section>
 
         {/* ---------- 服务器信息（原 VPS 信息） ---------- */}
-        {showServer ? (
+        {!collect && (showServer ? (
           <Section icon={<Server />} title="服务器信息" desc="选填，IP 在列表里可一键复制"
             action={!vpsLike && !serverFilled ? <Button variant="ghost" size="sm" onClick={() => setServerOpen(false)}>收起</Button> : undefined}>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -386,42 +389,54 @@ export function SubscriptionForm({ target, onClose, onDelete }: {
             <span className="min-w-0 truncate text-[13px] text-faint">商家、国家/地区、IP，选填</span>
             <ChevronDown className="ml-auto size-4 shrink-0 text-muted transition-colors group-hover:text-fg" />
           </button>
-        )}
+        ))}
 
         {/* ---------- 提醒 ---------- */}
-        <Section icon={<Bell />} title="提醒">
-          {recurring && (
-            <Field label="到期前提醒" hint={remindHint(f.remind_days)}>
-              <RemindChips value={f.remind_days} onChange={(v) => update({ remind_days: v })} />
-            </Field>
-          )}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="试用结束日" htmlFor="sf-trial_end" error={errors.trial_end} hint="试用期结束前会单独提醒">
-              <Input id="sf-trial_end" type="date" value={f.trial_end} onChange={(e) => update({ trial_end: e.target.value })} />
-            </Field>
-            <Field label="取消截止日" htmlFor="sf-cancel_by" error={errors.cancel_by} hint="想退订的话，这天之前要取消">
-              <Input id="sf-cancel_by" type="date" value={f.cancel_by} onChange={(e) => update({ cancel_by: e.target.value })} />
-            </Field>
-          </div>
-        </Section>
+        {!collect && (
+          <Section icon={<Bell />} title="提醒">
+            {recurring && (
+              <Field label="到期前提醒" hint={remindHint(f.remind_days)}>
+                <RemindChips value={f.remind_days} onChange={(v) => update({ remind_days: v })} />
+              </Field>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="试用结束日" htmlFor="sf-trial_end" error={errors.trial_end} hint="试用期结束前会单独提醒">
+                <Input id="sf-trial_end" type="date" value={f.trial_end} onChange={(e) => update({ trial_end: e.target.value })} />
+              </Field>
+              <Field label="取消截止日" htmlFor="sf-cancel_by" error={errors.cancel_by} hint="想退订的话，这天之前要取消">
+                <Input id="sf-cancel_by" type="date" value={f.cancel_by} onChange={(e) => update({ cancel_by: e.target.value })} />
+              </Field>
+            </div>
+          </Section>
+        )}
 
         {/* ---------- 付款卡 ---------- */}
-        <Section icon={<CreditCard />} title="付款卡" desc="只记尾号，用来提醒卡片到期">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="卡尾号" htmlFor="sf-card_last4" error={errors.card_last4}>
-              <Input id="sf-card_last4" value={f.card_last4} maxLength={4} inputMode="numeric" placeholder="4242" className="num"
-                onChange={(e) => update({ card_last4: e.target.value.replace(/\D/g, '').slice(0, 4) })} autoComplete="off" />
-            </Field>
-            <Field label="卡有效期" htmlFor="sf-card_expiry" error={errors.card_expiry}>
-              <Input id="sf-card_expiry" value={f.card_expiry} maxLength={7} placeholder="MM/YY" className="num" autoComplete="off"
-                onChange={(e) => {
-                  let v = e.target.value.replace(/[^\d/]/g, '')
-                  if (/^\d{3,}$/.test(v)) v = `${v.slice(0, 2)}/${v.slice(2)}`
-                  update({ card_expiry: v.slice(0, 7) })
-                }} />
-            </Field>
-          </div>
-        </Section>
+        {!collect && (showCard ? (
+          <Section icon={<CreditCard />} title="付款卡" desc="只记尾号，用来提醒卡片到期"
+            action={!cardFilled ? <Button variant="ghost" size="sm" onClick={() => setCardOpen(false)}>收起</Button> : undefined}>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="卡尾号" htmlFor="sf-card_last4" error={errors.card_last4}>
+                <Input id="sf-card_last4" value={f.card_last4} maxLength={4} inputMode="numeric" placeholder="4242" className="num"
+                  onChange={(e) => update({ card_last4: e.target.value.replace(/\D/g, '').slice(0, 4) })} autoComplete="off" />
+              </Field>
+              <Field label="卡有效期" htmlFor="sf-card_expiry" error={errors.card_expiry}>
+                <Input id="sf-card_expiry" value={f.card_expiry} maxLength={7} placeholder="MM/YY" className="num" autoComplete="off"
+                  onChange={(e) => {
+                    let v = e.target.value.replace(/[^\d/]/g, '')
+                    if (/^\d{3,}$/.test(v)) v = `${v.slice(0, 2)}/${v.slice(2)}`
+                    update({ card_expiry: v.slice(0, 7) })
+                  }} />
+              </Field>
+            </div>
+          </Section>
+        ) : (
+          <button type="button" aria-expanded={false} onClick={() => setCardOpen(true)} className="group flex w-full min-w-0 items-center gap-2 border-t border-line pt-4 text-left">
+            <span className="grid size-6 shrink-0 place-items-center rounded-md bg-surface-3 text-soft [&>svg]:size-3.5"><CreditCard /></span>
+            <span className="shrink-0 text-[14px] font-semibold text-fg">付款卡</span>
+            <span className="min-w-0 truncate text-[13px] text-faint">尾号与有效期，用于提醒换卡，选填</span>
+            <ChevronDown className="ml-auto size-4 shrink-0 text-muted transition-colors group-hover:text-fg" />
+          </button>
+        ))}
 
         {/* ---------- 其它 ---------- */}
         <Section icon={<SlidersHorizontal />} title="其它">

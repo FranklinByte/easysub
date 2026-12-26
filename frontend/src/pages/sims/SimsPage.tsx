@@ -1,6 +1,6 @@
 // 保号：各国手机卡（eSIM / 实体卡）的保号截止日、保号方法、费用和每次延长多久，到期前提醒你去保号。
 // 每张卡就是一条 keep_action 有值的订阅，提醒、日历、仪表盘都和订阅共用。
-import { Plus, Smartphone, TriangleAlert } from 'lucide-react'
+import { BookOpen, Plus, Search, Smartphone, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -10,13 +10,15 @@ import type { Subscription } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { EmptyState, PageHeader, Skeleton } from '@/components/ui/misc'
-import { todayYMD } from '@/lib/billing'
+import { Input } from '@/components/ui/Field'
+import { EmptyState, PageHeader, Skeleton, Tabs } from '@/components/ui/misc'
+import { countryName } from '@/lib/countries'
 import { money, shortDate } from '@/lib/format'
+import { useToday } from '@/lib/useToday'
 import { DeleteDialog } from '@/pages/subscriptions/dialogs'
 import { KeepDialog } from './KeepDialog'
 import { KeepLogsDialog } from './KeepLogsDialog'
-import { isSim, ruleFor, simSections, simStats } from './model'
+import { isSim, ruleFor, simSections, simStats, simStatus } from './model'
 import { useInvalidateSims } from './parts'
 import { RuleDialog, type RuleTarget } from './RuleDialog'
 import { RulesSection } from './RulesSection'
@@ -30,7 +32,9 @@ export default function SimsPage() {
   const rules = useKeepRules().data || []
   const invalidate = useInvalidateSims()
   const [params, setParams] = useSearchParams()
-  const today = todayYMD()
+  const today = useToday()
+  const [query, setQuery] = useState('')
+  const [tab, setTab] = useState<'all' | 'urgent' | 'ok' | 'forever' | 'paused'>('all')
 
   const [form, setForm] = useState<{ key: number; sim: Subscription | null } | null>(null)
   const [keeping, setKeeping] = useState<Subscription | null>(null)
@@ -41,8 +45,34 @@ export default function SimsPage() {
   const scrollTarget = useRef<number | null>(null)
 
   const sims = useMemo(() => (subsQ.data || []).filter(isSim), [subsQ.data])
-  const sections = useMemo(() => simSections(sims, today), [sims, today])
   const stats = useMemo(() => simStats(sims, base, today), [sims, base, today])
+  const tabCounts = useMemo(() => {
+    const c = { all: sims.length, urgent: 0, ok: 0, forever: 0, paused: 0 }
+    for (const s of sims) {
+      const st = simStatus(s, today)
+      if (st === 'lost' || st === 'late' || st === 'soon') c.urgent++
+      else if (st === 'ok') c.ok++
+      else if (st === 'forever') c.forever++
+      else c.paused++
+    }
+    return c
+  }, [sims, today])
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return sims.filter((s) => {
+      if (tab !== 'all') {
+        const st = simStatus(s, today)
+        if (tab === 'urgent' && st !== 'lost' && st !== 'late' && st !== 'soon') return false
+        if (tab === 'ok' && st !== 'ok') return false
+        if (tab === 'forever' && st !== 'forever') return false
+        if (tab === 'paused' && st !== 'paused' && st !== 'none') return false
+      }
+      if (!q) return true
+      return [s.name, s.vendor, s.country, countryName(s.country), s.phone_number, s.notes, s.keep_detail]
+        .some((v) => (v || '').toLowerCase().includes(q))
+    })
+  }, [sims, tab, query, today])
+  const sections = useMemo(() => simSections(filtered, today), [filtered, today])
 
   const focus = (id: number) => { scrollTarget.current = id; setHighlight(id) }
 
@@ -102,7 +132,17 @@ export default function SimsPage() {
   }
 
   const loading = subsQ.isLoading
-  const addBtn = <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setForm({ key: Date.now(), sim: null })} disabled={loading}>添加卡</Button>
+  const jumpRules = () => document.getElementById('keep-rules')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const addBtn = (
+    <>
+      {rules.length > 0 && (
+        <Button variant="secondary" icon={<BookOpen className="size-4" />} onClick={jumpRules}>
+          保号规则（{rules.length}）
+        </Button>
+      )}
+      <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setForm({ key: Date.now(), sim: null })} disabled={loading}>添加卡</Button>
+    </>
+  )
   const overdue = stats.late + stats.lost
 
   return (
@@ -139,7 +179,42 @@ export default function SimsPage() {
         </Card>
       ) : (
         <>
-          {sections.map((sec) => (
+          {sims.length >= 4 && (
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+              <Tabs
+                value={tab}
+                onChange={(v) => setTab(v as typeof tab)}
+                items={[
+                  { value: 'all', label: '全部', count: tabCounts.all },
+                  { value: 'urgent', label: '要处理', count: tabCounts.urgent },
+                  { value: 'ok', label: '有效期内', count: tabCounts.ok },
+                  ...(tabCounts.forever ? [{ value: 'forever', label: '永久', count: tabCounts.forever }] : []),
+                  ...(tabCounts.paused ? [{ value: 'paused', label: '其它', count: tabCounts.paused }] : []),
+                ]}
+              />
+              <div className="relative w-full sm:w-64">
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" />
+                <Input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="搜国家、运营商、号码…"
+                  aria-label="搜索保号卡"
+                  className="pr-8 pl-9 [&::-webkit-search-cancel-button]:hidden"
+                />
+                {query && (
+                  <button type="button" aria-label="清空搜索" onClick={() => setQuery('')} className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted hover:bg-surface-3 hover:text-fg">
+                    <X className="size-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          {sections.length === 0 ? (
+            <Card className="mb-12">
+              <EmptyState title="没有符合条件的保号卡" desc="换个搜索词或切换筛选试试" action={<Button onClick={() => { setQuery(''); setTab('all') }}>重置筛选</Button>} />
+            </Card>
+          ) : sections.map((sec) => (
             <section key={sec.key} className="mb-12" aria-label={sec.title}>
               <div className="mb-4 flex items-baseline gap-2.5">
                 <h2 className="text-[22px] font-bold text-fg">{sec.title}</h2>

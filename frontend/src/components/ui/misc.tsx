@@ -79,7 +79,7 @@ export function Tip({ content, children, side = 'top' }: { content: ReactNode; c
     <RTooltip.Root>
       <RTooltip.Trigger asChild>{children}</RTooltip.Trigger>
       <RTooltip.Portal>
-        <RTooltip.Content side={side} sideOffset={6} className="z-[60] max-w-xs rounded-[6px] bg-[#1e1a16] px-2.5 py-1.5 text-[13px] text-white shadow-[var(--shadow-pop)] [&_.text-muted]:text-white/70 [&_.text-faint]:text-white/60">
+        <RTooltip.Content side={side} sideOffset={6} className="z-[60] max-w-xs rounded-[6px] border border-white/15 bg-[#2c2621] px-2.5 py-1.5 text-[13px] text-[#f5efe6] shadow-[var(--shadow-pop)] [&_.text-muted]:text-[#f5efe6]/75 [&_.text-faint]:text-[#f5efe6]/60">
           {content}
         </RTooltip.Content>
       </RTooltip.Portal>

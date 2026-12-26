@@ -5,11 +5,11 @@ import { api } from '@/api/client'
 import type { Category, Subscription } from '@/api/types'
 import { SubIcon } from '@/components/SubIcon'
 import { Button } from '@/components/ui/Button'
-import { Card, CardHeader } from '@/components/ui/Card'
+import { SectionBlock } from '@/components/ui/Card'
 import { Badge, EmptyState, Skeleton, Tabs, Tip } from '@/components/ui/misc'
 import { daysFromToday } from '@/lib/billing'
 import { cn } from '@/lib/cn'
-import { SOON_DAYS, cycleSuffix, daysText, displayName, money, shortDate, weekdayName } from '@/lib/format'
+import { SOON_DAYS, cycleSuffix, daysText, displayName, money, round2, shortDate, weekdayName } from '@/lib/format'
 import type { CategoryDetail, RecentPayments } from './types'
 
 export type CatLookup = (id: number | null | undefined) => Category | undefined
@@ -93,7 +93,7 @@ function useShowMore<T>(items: T[], limit: number) {
 }
 
 function ListSkeleton({ rows = 4 }: { rows?: number }) {
-  return <div className="space-y-2 px-5 pb-5">{Array.from({ length: rows }, (_, i) => <Skeleton key={i} className="h-12" />)}</div>
+  return <div className="space-y-2 py-2">{Array.from({ length: rows }, (_, i) => <Skeleton key={i} className="h-12" />)}</div>
 }
 
 // ---------- 支出排行 ----------
@@ -108,15 +108,14 @@ export function RankingCard({ ranking, monthlyTotal, base, cat, loading }: {
   const max = Math.max(...items.map((s) => s.amount_in_base ?? 0), 0.01)
   const { shown, footer } = useShowMore(items, 8)
   return (
-    <Card className="min-w-0">
-      <CardHeader
-        title="支出排行"
-        desc={items.length ? `按折算后的月成本，${items.length} 个周期订阅` : '按折算后的月成本'}
-      />
+    <SectionBlock
+      title="支出排行"
+      desc={items.length ? `按折算后的月成本，${items.length} 个周期订阅` : '按折算后的月成本'}
+    >
       {loading ? <ListSkeleton rows={6} /> : items.length === 0 ? (
         <EmptyState icon={<TrendingUp />} title="还没有周期订阅" />
       ) : (
-        <div className="px-2 pb-3">
+        <div className="divide-y divide-line border-b border-line pb-2">
           {shown.map((s, i) => {
             const m = s.amount_in_base ?? 0
             const pct = monthlyTotal > 0 ? (m / monthlyTotal) * 100 : 0
@@ -136,7 +135,7 @@ export function RankingCard({ ranking, monthlyTotal, base, cat, loading }: {
                   </>
                 }
               >
-                <Tip content={`${s.name}：每月 ${money(m, base)}，一年约 ${money(Math.round(m * 12 * 100) / 100, base)}`}>
+                <Tip content={`${s.name}：每月 ${money(m, base)}，一年约 ${money(round2(m * 12), base)}`}>
                   <div className="mt-2 ml-[78px] h-1 rounded-full bg-surface-3">
                     <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(m > 0 ? 1 : 0, (m / max) * 100)}%` }} />
                   </div>
@@ -147,7 +146,7 @@ export function RankingCard({ ranking, monthlyTotal, base, cat, loading }: {
           {footer}
         </div>
       )}
-    </Card>
+    </SectionBlock>
   )
 }
 
@@ -171,17 +170,15 @@ export function UpcomingCard({ base, cat, onRenew }: { base: string; cat: CatLoo
   const { shown, footer } = useShowMore(items, 8)
   const label = DAY_OPTIONS.find((o) => o.value === days)?.label
   return (
-    <Card className="min-w-0">
-      <CardHeader
-        title="即将续费"
-        desc={q.isLoading ? undefined : items.length ? `${items.length} 项，合计约 ${money(sum, base)}` : `未来 ${label}内没有续费`}
-        className="flex-wrap"
-        action={<Tabs value={days} onChange={setDays} items={DAY_OPTIONS} className="[&>button]:px-2 sm:[&>button]:px-2.5" />}
-      />
+    <SectionBlock
+      title="即将续费"
+      desc={q.isLoading ? undefined : items.length ? `${items.length} 项，合计约 ${money(sum, base)}` : `未来 ${label}内没有续费`}
+      action={<Tabs value={days} onChange={setDays} items={DAY_OPTIONS} className="[&>button]:px-2 sm:[&>button]:px-2.5" />}
+    >
       {q.isLoading ? <ListSkeleton /> : items.length === 0 ? (
         <EmptyState className="py-8" icon={<CalendarClock />} title={`未来 ${label}内没有续费`} desc="可以把时间范围调大一些看看" />
       ) : (
-        <div className={cn('px-2 pb-3 transition-opacity', q.isPlaceholderData && 'opacity-60')}>
+        <div className={cn('divide-y divide-line border-b border-line pb-2 transition-opacity', q.isPlaceholderData && 'opacity-60')}>
           {shown.map((s) => {
             const d = daysFromToday(s.next_renewal_date) ?? 0
             return (
@@ -205,7 +202,7 @@ export function UpcomingCard({ base, cat, onRenew }: { base: string; cat: CatLoo
           {footer}
         </div>
       )}
-    </Card>
+    </SectionBlock>
   )
 }
 
@@ -214,15 +211,14 @@ export function ExpiredCard({ items, base, cat, loading, onRenew }: { items?: Su
   const list = items || []
   const { shown, footer } = useShowMore(list, 6)
   return (
-    <Card className="min-w-0">
-      <CardHeader title="已过期" desc={list.length ? `${list.length} 项过了续费日还没标记续费` : undefined} />
+    <SectionBlock title="已过期" desc={list.length ? `${list.length} 项过了续费日还没标记续费` : undefined}>
       {loading ? <ListSkeleton rows={2} /> : list.length === 0 ? (
-        <div className="flex items-center gap-3 px-5 pb-5 text-[14px] text-muted">
+        <div className="flex items-center gap-3 py-3 text-[14px] text-muted">
           <span className="grid size-9 place-items-center rounded-[var(--radius-card)] bg-ok-soft text-ok"><CheckCircle2 className="size-[18px]" /></span>
           全部按时续费，没有过期的订阅
         </div>
       ) : (
-        <div className="px-2 pb-3">
+        <div className="divide-y divide-line border-b border-line pb-2">
           {shown.map((s) => (
             <SubRow
               key={s.id}
@@ -243,7 +239,7 @@ export function ExpiredCard({ items, base, cat, loading, onRenew }: { items?: Su
           {footer}
         </div>
       )}
-    </Card>
+    </SectionBlock>
   )
 }
 
@@ -254,12 +250,11 @@ export function RecentPaymentsCard({ data, loading }: { data?: RecentPayments; l
   const { shown, footer } = useShowMore(list, 8)
   const sum = list.reduce((n, p) => n + p.amount_in_base, 0)
   return (
-    <Card className="min-w-0">
-      <CardHeader title="近期付款" desc={list.length ? `最近 ${list.length} 笔，合计约 ${money(sum, base)}` : '按最近一次续费 / 购买日期'} />
+    <SectionBlock title="近期付款" desc={list.length ? `最近 ${list.length} 笔，合计约 ${money(sum, base)}` : '按最近一次续费 / 购买日期'}>
       {loading ? <ListSkeleton /> : list.length === 0 ? (
         <EmptyState className="py-8" icon={<Receipt />} title="还没有付款记录" desc="在订阅上点「标记已付」后，最近一次付款会出现在这里" />
       ) : (
-        <div className="px-2 pb-3">
+        <div className="divide-y divide-line border-b border-line pb-2">
           {shown.map((p) => {
             const date = p.date.slice(0, 10)
             return (
@@ -288,7 +283,7 @@ export function RecentPaymentsCard({ data, loading }: { data?: RecentPayments; l
           {footer}
         </div>
       )}
-    </Card>
+    </SectionBlock>
   )
 }
 
@@ -302,17 +297,16 @@ export function OneTimeCard({ items, byCategory, base, cat, loading }: {
   loading: boolean
 }) {
   const list = [...(items || [])].sort((a, b) => b.start_date.localeCompare(a.start_date))
-  const total = Math.round(list.reduce((n, s) => n + (s.amount_in_base ?? 0), 0) * 100) / 100
+  const total = round2(list.reduce((n, s) => n + (s.amount_in_base ?? 0), 0))
   const { shown, footer } = useShowMore(list, 6)
   return (
-    <Card className="min-w-0">
-      <CardHeader title="永久购买" desc={list.length ? `${list.length} 项买断，共 ${money(total, base)}，不计入月支出` : '一次性买断的软件、会员等'} />
+    <SectionBlock title="永久购买" desc={list.length ? `${list.length} 项买断，共 ${money(total, base)}，不计入月支出` : '一次性买断的软件、会员等'}>
       {loading ? <ListSkeleton rows={2} /> : list.length === 0 ? (
         <EmptyState className="py-8" icon={<Package />} title="没有永久购买" desc="添加订阅时把计费方式选为「一次性买断」就会出现在这里" />
       ) : (
-        <div className="px-2 pb-3">
+        <div className="divide-y divide-line border-b border-line pb-2">
           {byCategory && byCategory.length > 0 && (
-            <div className="mx-3 mb-2 flex flex-wrap gap-1.5" aria-label="按分类汇总">
+            <div className="mb-2 flex flex-wrap gap-1.5 pb-2" aria-label="按分类汇总">
               {byCategory.map((c) => (
                 <span key={c.category} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2 py-1 text-[13px]">
                   <span className="text-soft">{displayName(c.category)}</span>
@@ -341,6 +335,6 @@ export function OneTimeCard({ items, byCategory, base, cat, loading }: {
           {footer}
         </div>
       )}
-    </Card>
+    </SectionBlock>
   )
 }

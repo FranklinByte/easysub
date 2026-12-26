@@ -1,20 +1,22 @@
 import { CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useCategories, useSubscriptions } from '@/api/hooks'
+import { useCategories, useMembers, useSubscriptions } from '@/api/hooks'
 import type { Subscription } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext'
 import { RenewDialog } from '@/components/RenewDialog'
 import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
 import { PageHeader, Skeleton, Tip } from '@/components/ui/misc'
-import { daysInMonth, parseYMD, todayYMD } from '@/lib/billing'
+import { daysInMonth, parseYMD } from '@/lib/billing'
 import { cn } from '@/lib/cn'
+import { useToday } from '@/lib/useToday'
+import { PayDialog, type PayTarget } from '@/pages/carpool/PayDialog'
+import { KeepDialog } from '@/pages/sims/KeepDialog'
 import { AgendaPanel } from './calendar/AgendaPanel'
 import { IcsDialog } from './calendar/IcsDialog'
 import { MonthGrid, dotTone, type GridCell } from './calendar/MonthGrid'
 import { MonthSummary } from './calendar/MonthSummary'
 import {
-  TONE_LABEL, addMonths, isBilling, monthEnd, monthStart, occurrencesBetween, sameYM, shiftCycle, ymLabel, ymOf,
+  TONE_LABEL, addMonths, isBilling, memberOccurrencesBetween, mergeOccurrences, monthEnd, monthStart, occurrencesBetween, sameYM, shiftCycle, ymLabel, ymOf,
   type OccTone, type Occurrence, type YM,
 } from './calendar/occurrences'
 
@@ -32,17 +34,20 @@ function buildCells(ym: YM): GridCell[] {
   })
 }
 
-const LEGEND: OccTone[] = ['late', 'soon', 'ok', 'projected', 'past', 'deadline', 'collect']
+const LEGEND: OccTone[] = ['late', 'soon', 'ok', 'keep', 'projected', 'past', 'deadline', 'collect']
 
 export default function CalendarPage() {
   const { user } = useAuth()
   const base = user?.base_currency || 'CNY'
   const subsQ = useSubscriptions()
+  const membersQ = useMembers()
   const cats = useCategories()
-  const today = todayYMD()
+  const today = useToday()
   const [ym, setYm] = useState<YM>(() => ymOf(today))
   const [selected, setSelected] = useState<string | null>(null)
   const [renewing, setRenewing] = useState<Subscription | null>(null)
+  const [keeping, setKeeping] = useState<Subscription | null>(null)
+  const [paying, setPaying] = useState<PayTarget | null>(null)
   const [icsOpen, setIcsOpen] = useState(false)
   const agendaRef = useRef<HTMLDivElement>(null)
   const pendingScroll = useRef(false)
@@ -50,10 +55,16 @@ export default function CalendarPage() {
   const catMap = useMemo(() => new Map((cats.data || []).map((c) => [c.id, c])), [cats.data])
   const cells = useMemo(() => buildCells(ym), [ym])
 
+  // 统一在这里汇总订阅续费、手机卡保号和车友收款，月历格子、月度统计、日程列表共用同一份数据
   const view = useMemo(() => {
     const subs = subsQ.data || []
+    const members = membersQ.data || []
     const opt = { calendarOnly: true, deadlines: true, base, today }
-    const all = occurrencesBetween(subs, cells[0].date, cells[cells.length - 1].date, opt)
+    const gridFrom = cells[0].date
+    const gridTo = cells[cells.length - 1].date
+    const subOcc = occurrencesBetween(subs, gridFrom, gridTo, opt)
+    const memOcc = memberOccurrencesBetween(members, subs, gridFrom, gridTo, base)
+    const all = mergeOccurrences(subOcc, memOcc)
     const byDate = new Map<string, Occurrence[]>()
     for (const o of all) {
       if (!byDate.has(o.date)) byDate.set(o.date, [])
@@ -67,10 +78,11 @@ export default function CalendarPage() {
       .reduce((n, o) => n + o.amount, 0)
     const hiddenCount = subs.filter((s) => s.is_active && s.billing_type === 'recurring' && s.show_in_calendar === false).length
     return { byDate, inMonth, prevTotal, hiddenCount }
-  }, [subsQ.data, cells, ym, base, today])
+  }, [subsQ.data, membersQ.data, cells, ym, base, today])
 
   const agendaItems = selected ? view.byDate.get(selected) || [] : view.inMonth
   const isCurrent = sameYM(ym, ymOf(today))
+  const loading = subsQ.isLoading || membersQ.isLoading
 
   function go(n: number) {
     setYm((v) => addMonths(v, n))
@@ -99,25 +111,30 @@ export default function CalendarPage() {
   }, [selected])
 
   const monthBilling = view.inMonth.filter(isBilling)
+  const monthCollect = view.inMonth.filter((o) => o.kind === 'collect')
 
   return (
     <div>
       <PageHeader
         title="日历"
-        desc="每个月哪天要付、要收，点日期看当天明细"
+        desc="每个月哪天要付、要收、要保号，点日期看当天明细"
         actions={<Button icon={<CalendarPlus className="size-4" />} onClick={() => setIcsOpen(true)}>订阅到手机日历</Button>}
       />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <Card className="min-w-0 overflow-hidden">
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <section className="min-w-0 border-t-[3px] border-fg pt-4">
           {/* 月份切换 */}
-          <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-3 md:px-5">
+          <div className="flex items-center justify-between gap-3 pb-3">
             <div className="min-w-0">
-              <h2 className="num text-[18px] font-semibold tracking-tight text-fg">
-                {ym.month}月<span className="ml-1.5 text-[15px] font-normal text-muted">{ym.year}</span>
+              <h2 className="num text-[22px] font-bold tracking-tight text-fg">
+                {ym.month}月<span className="ml-1.5 text-[16px] font-normal text-muted">{ym.year}</span>
               </h2>
               <p className="mt-0.5 text-[13px] text-muted">
-                {subsQ.isLoading ? '正在加载…' : monthBilling.length ? `${monthBilling.length} 笔续费` : '本月没有续费'}
+                {loading ? '正在加载…' : (
+                  monthBilling.length || monthCollect.length
+                    ? [monthBilling.length ? `${monthBilling.length} 笔付/保号` : '', monthCollect.length ? `${monthCollect.length} 笔待收` : ''].filter(Boolean).join(' · ')
+                    : '本月没有安排'
+                )}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -131,9 +148,9 @@ export default function CalendarPage() {
             </div>
           </div>
 
-          <div className="px-1 md:px-2">
-            {subsQ.isLoading ? (
-              <div className="grid grid-cols-7 gap-1 px-1 pb-2">
+          <div className="overflow-hidden border-y border-line">
+            {loading ? (
+              <div className="grid grid-cols-7 gap-1 py-2">
                 {Array.from({ length: 35 }, (_, i) => <Skeleton key={i} className="h-[54px] md:h-[108px]" />)}
               </div>
             ) : (
@@ -142,7 +159,7 @@ export default function CalendarPage() {
           </div>
 
           {/* 图例 */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-4 py-3 text-[13px] text-muted md:px-5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-3 text-[13px] text-muted">
             {LEGEND.map((t) => (
               <span key={t} className="flex items-center gap-1.5">
                 <span className={cn('size-2 rounded-full', dotTone[t])} />
@@ -150,13 +167,13 @@ export default function CalendarPage() {
               </span>
             ))}
           </div>
-        </Card>
+        </section>
 
-        <div className="flex min-w-0 flex-col gap-6">
-          {subsQ.isLoading ? (
+        <div className="flex min-w-0 flex-col gap-10">
+          {loading ? (
             <>
-              <Skeleton className="h-56 rounded-[var(--radius-card)]" />
-              <Skeleton className="h-72 rounded-[var(--radius-card)]" />
+              <Skeleton className="h-56" />
+              <Skeleton className="h-72" />
             </>
           ) : (
             <>
@@ -173,6 +190,8 @@ export default function CalendarPage() {
                   catMap={catMap}
                   onClear={() => setSelected(null)}
                   onRenew={setRenewing}
+                  onKeep={setKeeping}
+                  onPay={(member, sub) => setPaying({ member, sub })}
                 />
               </div>
             </>
@@ -181,6 +200,8 @@ export default function CalendarPage() {
       </div>
 
       <RenewDialog key={renewing?.id} sub={renewing} onClose={() => setRenewing(null)} />
+      <KeepDialog key={`k${keeping?.id ?? 'none'}`} sim={keeping} onClose={() => setKeeping(null)} />
+      <PayDialog key={paying?.member.id ?? 'none'} target={paying} onClose={() => setPaying(null)} />
       <IcsDialog open={icsOpen} onOpenChange={setIcsOpen} />
     </div>
   )

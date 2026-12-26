@@ -5,6 +5,28 @@ export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('rounded-[var(--radius-card)] border border-line bg-surface', className)} {...rest} />
 }
 
+/** 时刻表风格的无框分栏：顶上粗线 + 标题与操作，和「今天」「车队」「账目」统一 */
+export function SectionBlock({ title, desc, action, className, children }: {
+  title: ReactNode
+  desc?: ReactNode
+  action?: ReactNode
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <section className={cn('min-w-0', className)}>
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3 border-t-[3px] border-fg pt-3">
+        <div className="min-w-0">
+          <h2 className="text-[20px] leading-snug font-bold text-fg">{title}</h2>
+          {desc && <p className="mt-0.5 text-[14px] text-muted">{desc}</p>}
+        </div>
+        {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+      </div>
+      {children}
+    </section>
+  )
+}
+
 export function CardHeader({ title, desc, action, className }: { title: ReactNode; desc?: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cn('flex items-start justify-between gap-3 px-5 pt-4 pb-3', className)}>

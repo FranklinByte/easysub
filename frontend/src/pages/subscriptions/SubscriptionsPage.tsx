@@ -16,16 +16,18 @@ import { useConfirm } from '@/components/ui/Dialog'
 import { RateNote } from '@/components/RateNote'
 import { EmptyState, Menu, PageHeader, Skeleton } from '@/components/ui/misc'
 import { cn } from '@/lib/cn'
-import { displayName, money } from '@/lib/format'
+import { displayName, money, round2 } from '@/lib/format'
+import { isSim } from '@/pages/sims/model'
+import { SimDialog } from '@/pages/sims/SimDialog'
 import { BulkBar } from './BulkBar'
 import { CsvImportDialog } from './CsvImport'
 import { BulkRenewDialog, BundlesDialog, DeleteDialog } from './dialogs'
 import { blankForm, formFromSub } from './formModel'
-import { ToggleButton } from './inputs'
+import { Segmented, ToggleButton } from './inputs'
 import {
   activeFilterCount, applyBaseFilters, categoryOrder, compareSubs, countBy, countryKey, countryOptions, effectiveGroup, EMPTY_FILTERS, groupByCategory,
-  groupByVendor, loadPrefs, monthlyBase, NONE_KEY, refValue, runSequential, savePrefs, statusBucket, statusCounts, STATUS_TABS, textValue, vendorKey,
-  vendorOptions, type Filters, type StatusFilter, type ViewPrefs,
+  groupByVendor, KIND_TABS, kindCounts, loadPrefs, monthlyBase, NONE_KEY, refValue, runSequential, savePrefs, statusBucket, statusCounts, STATUS_TABS,
+  textValue, vendorKey, vendorOptions, type Filters, type KindFilter, type StatusFilter, type ViewPrefs,
 } from './model'
 import { carpoolHref, type SubHandlers } from './parts'
 import type { ItemMode } from './SubItems'
@@ -52,6 +54,7 @@ export default function SubscriptionsPage() {
   const [mode, setMode] = useState<ItemMode>('normal')
   const [selected, setSelected] = useState<Set<number>>(() => new Set())
   const [form, setForm] = useState<{ key: number; target: FormTarget } | null>(null)
+  const [simForm, setSimForm] = useState<{ key: number; sim: Subscription } | null>(null)
   const [renewing, setRenewing] = useState<Subscription | null>(null)
   const [deleting, setDeleting] = useState<Subscription[] | null>(null)
   const [bulkRenew, setBulkRenew] = useState<Subscription[] | null>(null)
@@ -70,7 +73,10 @@ export default function SubscriptionsPage() {
   const formSeq = useRef(0)
   const openForm = useCallback((target: FormTarget) => setForm({ key: ++formSeq.current, target }), [])
   const openCreate = useCallback(() => openForm({ mode: 'create', initial: blankForm(base) }), [openForm, base])
-  const openEdit = useCallback((s: Subscription) => openForm({ mode: 'edit', sub: s, initial: formFromSub(s) }), [openForm])
+  const openEdit = useCallback((s: Subscription) => {
+    if (isSim(s)) setSimForm({ key: ++formSeq.current, sim: s })
+    else openForm({ mode: 'edit', sub: s, initial: formFromSub(s) })
+  }, [openForm])
 
   // ---------- URL 参数：?new=1 新建、?edit=<id> 编辑、?renew=<id> 续费、?status=late 筛选 ----------
   useEffect(() => {
@@ -101,6 +107,9 @@ export default function SubscriptionsPage() {
   }, [params, setParams, subsQ.data, openCreate, openEdit])
 
   // ---------- 筛选 / 排序 / 分组 ----------
+  const kinds = useMemo(() => kindCounts(all), [all])
+  const showKindBar = kinds.sim > 0 || kinds.collect > 0
+  const sims = useMemo(() => all.filter(isSim), [all])
   const baseFiltered = useMemo(() => applyBaseFilters(all, filters), [all, filters])
   const counts = useMemo(() => statusCounts(baseFiltered), [baseFiltered])
   const visible = useMemo(() => {
@@ -294,7 +303,7 @@ export default function SubscriptionsPage() {
 
   // ---------- 渲染 ----------
   const loading = subsQ.isLoading
-  const hasFilters = !!filters.q || filters.status !== 'all' || activeFilterCount(filters) > 0
+  const hasFilters = !!filters.q || (filters.kind && filters.kind !== 'all') || filters.status !== 'all' || activeFilterCount(filters) > 0
   const exportCsv = async () => {
     try { await download('/api/subscriptions/export.csv', 'subscriptions.csv') } catch (e) { toast.error(e instanceof Error ? e.message : '导出失败') }
   }
@@ -352,20 +361,33 @@ export default function SubscriptionsPage() {
             <Button size="sm" variant="primary" onClick={exitMode}>完成</Button>
           </div>
         ) : (
-          <Toolbar
-            ref={searchRef}
-            filters={filters}
-            onFilters={setFilters}
-            counts={counts}
-            refCounts={refCounts}
-            prefs={prefs}
-            onPrefs={setPrefs}
-            categories={categories}
-            payments={payments}
-            bundles={bundles}
-            vendors={vendorOpts}
-            countries={countryOpts}
-          />
+          <div className="space-y-3">
+            {showKindBar && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Segmented<KindFilter>
+                  value={filters.kind || 'all'}
+                  onChange={(k) => setFilters((f) => ({ ...f, kind: k }))}
+                  options={KIND_TABS
+                    .filter((t) => t.value === 'all' || t.value === 'service' || kinds[t.value] > 0)
+                    .map((t) => ({ value: t.value, label: `${t.label} ${kinds[t.value]}` }))}
+                />
+              </div>
+            )}
+            <Toolbar
+              ref={searchRef}
+              filters={filters}
+              onFilters={setFilters}
+              counts={counts}
+              refCounts={refCounts}
+              prefs={prefs}
+              onPrefs={setPrefs}
+              categories={categories}
+              payments={payments}
+              bundles={bundles}
+              vendors={vendorOpts}
+              countries={countryOpts}
+            />
+          </div>
         )}
       </div>
 
@@ -424,7 +446,7 @@ export default function SubscriptionsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted">
               <span>
                 {hasFilters ? `筛选出 ${visible.length} / ${all.length} 项` : `共 ${visible.length} 项`}
-                {visibleMonthly > 0 && <span className="num"> · 月均约 {money(Math.round(visibleMonthly * 100) / 100, base)}</span>}
+                {visibleMonthly > 0 && <span className="num"> · 月均约 {money(round2(visibleMonthly), base)}</span>}
               </span>
               {hasFilters && mode !== 'reorder' && <button type="button" className="text-accent-strong hover:underline" onClick={() => setFilters(EMPTY_FILTERS)}>清除筛选</button>}
             </div>
@@ -454,6 +476,15 @@ export default function SubscriptionsPage() {
           target={form.target}
           onClose={() => setForm(null)}
           onDelete={(s) => setDeleting([s])}
+        />
+      )}
+      {simForm && (
+        <SimDialog
+          key={simForm.key}
+          sim={simForm.sim}
+          sims={sims}
+          onClose={() => setSimForm(null)}
+          onSaved={() => {}}
         />
       )}
       <RenewDialog key={renewing?.id} sub={renewing} onClose={() => setRenewing(null)} />

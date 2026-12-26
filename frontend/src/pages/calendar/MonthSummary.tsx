@@ -1,12 +1,12 @@
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import { SubIcon } from '@/components/SubIcon'
-import { Card } from '@/components/ui/Card'
+import { SectionBlock } from '@/components/ui/Card'
 import { Tip } from '@/components/ui/misc'
 import { cn } from '@/lib/cn'
-import { money, shortDate } from '@/lib/format'
+import { money, round2, shortDate } from '@/lib/format'
 import { isBilling, occTone, type Occurrence, type YM } from './occurrences'
 
-/** 本月续费合计：总额、已过/待付进度、各状态金额、最大一笔 */
+/** 本月续费与车费合计：总额、已过/待付进度、各状态金额、最大一笔 */
 export function MonthSummary({ ym, items, prevTotal, today, base, hiddenCount }: {
   ym: YM
   items: Occurrence[]
@@ -16,14 +16,16 @@ export function MonthSummary({ ym, items, prevTotal, today, base, hiddenCount }:
   hiddenCount: number
 }) {
   const billing = items.filter(isBilling)
-  const total = billing.reduce((n, o) => n + o.amount, 0)
-  const by = (pred: (o: Occurrence) => boolean) => billing.filter(pred).reduce((n, o) => n + o.amount, 0)
+  const collect = items.filter((o) => o.kind === 'collect')
+  const total = round2(billing.reduce((n, o) => n + o.amount, 0))
+  const collectTotal = round2(collect.reduce((n, o) => n + o.amount, 0))
+  const by = (pred: (o: Occurrence) => boolean) => round2(billing.filter(pred).reduce((n, o) => n + o.amount, 0))
   const paid = by((o) => o.kind === 'past')
   const overdue = by((o) => o.kind === 'due' && occTone(o, today) === 'late')
   const pending = by((o) => o.kind === 'due' && occTone(o, today) !== 'late')
   const projected = by((o) => o.kind === 'projected')
   const largest = billing.reduce<Occurrence | null>((m, o) => (!m || o.amount > m.amount ? o : m), null)
-  const delta = total - prevTotal
+  const delta = round2(total - prevTotal)
   const paidPct = total > 0 ? (paid / total) * 100 : 0
 
   const rows = [
@@ -34,21 +36,27 @@ export function MonthSummary({ ym, items, prevTotal, today, base, hiddenCount }:
   ].filter((r) => r.value > 0)
 
   return (
-    <Card className="p-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="text-[14px] text-muted">{ym.month}月续费合计</div>
-        <div className="num text-[13px] text-faint">{billing.length} 笔</div>
-      </div>
-      <div className="mt-2 text-[28px] leading-none font-semibold tracking-tight text-fg">{money(total, base)}</div>
+    <SectionBlock
+      title={`${ym.month}月合计`}
+      action={<span className="num text-[13px] text-faint">{billing.length} 笔付{collect.length ? ` · ${collect.length} 笔收` : ''}</span>}
+    >
+      <div className="num text-[34px] leading-none font-semibold tracking-tight text-fg">{money(total, base)}</div>
       <div className="mt-2 flex items-center gap-1.5 text-[13px] text-faint">
         {prevTotal === 0 && total === 0 ? '上月也没有续费' : delta === 0 ? '和上月持平' : (
           <>
             {delta > 0 ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}
-            比上月{delta > 0 ? '多' : '少'} <span className="num text-soft">{money(Math.abs(Math.round(delta * 100) / 100), base)}</span>
+            比上月{delta > 0 ? '多' : '少'} <span className="num text-soft">{money(Math.abs(delta), base)}</span>
             <span>（上月 {money(prevTotal, base)}）</span>
           </>
         )}
       </div>
+
+      {collectTotal > 0 && (
+        <div className="mt-3 flex items-baseline justify-between border-y border-line py-2.5 text-[14px]">
+          <span className="flex items-center gap-2 text-soft"><span className="size-2 rounded-full bg-ok" />本月待收车费（{collect.length} 笔）</span>
+          <span className="num text-[16px] font-semibold text-ok">+{money(collectTotal, base)}</span>
+        </div>
+      )}
 
       {total > 0 && (
         <>
@@ -66,7 +74,7 @@ export function MonthSummary({ ym, items, prevTotal, today, base, hiddenCount }:
           </Tip>
           <div className="mt-1.5 flex justify-between text-[12px] text-faint">
             <span>已过 {Math.round(paidPct)}%</span>
-            <span>还要付 {money(total - paid, base)}</span>
+            <span>还要付 {money(round2(total - paid), base)}</span>
           </div>
 
           <dl className="mt-4 space-y-2">
@@ -97,6 +105,6 @@ export function MonthSummary({ ym, items, prevTotal, today, base, hiddenCount }:
       {hiddenCount > 0 && (
         <p className="mt-3 text-[12.5px] text-faint">另有 {hiddenCount} 个订阅设置了不在日历显示，未计入。</p>
       )}
-    </Card>
+    </SectionBlock>
   )
 }

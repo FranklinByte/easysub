@@ -1,10 +1,8 @@
-import { useMemo } from 'react'
 import { SubIcon } from '@/components/SubIcon'
 import { Tip } from '@/components/ui/misc'
 import { cn } from '@/lib/cn'
 import { money, shortDate, weekdayName } from '@/lib/format'
-import { KIND_LABEL, isBilling, mergeOccurrences, occTone, type OccTone, type Occurrence, type YM } from './occurrences'
-import { useMemberOccurrences } from './useMemberOccurrences'
+import { KIND_LABEL, isBilling, isKeepOcc, occTone, type OccTone, type Occurrence, type YM } from './occurrences'
 
 export const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
 
@@ -13,6 +11,7 @@ export const chipTone: Record<OccTone, string> = {
   late: 'border-transparent bg-late-soft text-late',
   soon: 'border-transparent bg-soon-soft text-soon',
   ok: 'border-transparent bg-surface-3 text-fg',
+  keep: 'border-transparent bg-accent-soft text-accent-strong',
   projected: 'border-dashed border-line-strong text-soft',
   past: 'border-transparent bg-surface-2 text-muted',
   deadline: 'border-transparent bg-info-soft text-info',
@@ -24,6 +23,7 @@ export const dotTone: Record<OccTone, string> = {
   late: 'bg-late',
   soon: 'bg-soon',
   ok: 'bg-fg',
+  keep: 'bg-accent',
   projected: 'border border-soft bg-transparent',
   past: 'bg-faint',
   deadline: 'bg-info',
@@ -39,6 +39,19 @@ export function CollectMark({ size = 16, round, className }: { size?: number; ro
       style={{ width: size, height: size, borderRadius: round ? '9999px' : Math.round(size * 0.28), fontSize: Math.round(size * (round ? 0.5 : 0.62)) }}
     >
       收
+    </span>
+  )
+}
+
+/** 「保」字小方块，手机卡保号事项的标记 */
+export function KeepMark({ size = 16, round, className }: { size?: number; round?: boolean; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn('grid shrink-0 place-items-center bg-accent leading-none font-bold text-on-accent', className)}
+      style={{ width: size, height: size, borderRadius: round ? '9999px' : Math.round(size * 0.28), fontSize: Math.round(size * (round ? 0.5 : 0.62)) }}
+    >
+      保
     </span>
   )
 }
@@ -72,7 +85,7 @@ function Cell({ cell, items, today, selected, base, onSelect }: {
   const shown = items.length > 3 ? items.slice(0, 2) : items
   const hidden = items.slice(shown.length)
   const dots = items.length > 4 ? items.slice(0, 3) : items
-  const label = `${shortDate(cell.date)} ${weekdayName(cell.date)}${items.length ? `，${items.length} 项` : '，无续费'}${sum ? `，合计 ${money(sum, base)}` : ''}`
+  const label = `${shortDate(cell.date)} ${weekdayName(cell.date)}${items.length ? `，${items.length} 项` : '，无安排'}${sum ? `，合计 ${money(sum, base)}` : ''}`
 
   return (
     <button
@@ -110,10 +123,11 @@ function Cell({ cell, items, today, selected, base, onSelect }: {
       <div className={cn('mt-1 hidden min-w-0 flex-col gap-1 md:flex', !cell.inMonth && 'opacity-50')}>
         {shown.map((o) => {
           const tone = occTone(o, today)
+          const keep = isKeepOcc(o)
           return (
             <span key={o.id} className={cn('flex min-w-0 items-center gap-1 rounded-md border py-px pr-1.5 pl-px text-[12.5px] leading-4 font-medium', chipTone[tone])}
-              title={o.kind === 'collect' ? `收 ${occName(o)} 的车费 · ${o.sub.name}` : undefined}>
-              {o.kind === 'collect' ? <CollectMark /> : <SubIcon icon={o.sub.icon} name={o.sub.name} size={16} />}
+              title={o.kind === 'collect' ? `收 ${occName(o)} 的车费 · ${o.sub.name}` : keep ? `保号 · ${o.sub.name}` : undefined}>
+              {o.kind === 'collect' ? <CollectMark /> : keep ? <KeepMark /> : <SubIcon icon={o.sub.icon} name={o.sub.name} size={16} />}
               <span className="truncate">{occName(o)}</span>
             </span>
           )
@@ -121,7 +135,12 @@ function Cell({ cell, items, today, selected, base, onSelect }: {
         {hidden.length > 0 && (
           <Tip content={
             <div className="space-y-0.5">
-              {hidden.map((o) => <div key={o.id}>{occName(o)}<span className="text-muted"> · {o.kind === 'collect' ? `${KIND_LABEL[o.kind]} · ${o.sub.name}` : KIND_LABEL[o.kind]}</span></div>)}
+              {hidden.map((o) => (
+                <div key={o.id}>
+                  {occName(o)}
+                  <span className="text-muted"> · {o.kind === 'collect' ? `${KIND_LABEL[o.kind]} · ${o.sub.name}` : isKeepOcc(o) ? '保号' : KIND_LABEL[o.kind]}</span>
+                </div>
+              ))}
             </div>
           }>
             <span className="self-start rounded-md px-1.5 py-0.5 text-[12.5px] font-medium text-soft hover:bg-surface-3 hover:text-fg">还有 {hidden.length} 项</span>
@@ -149,14 +168,6 @@ export function MonthGrid({ ym, cells, byDate, today, selected, base, onSelect }
   base: string
   onSelect: (date: string) => void
 }) {
-  // 车友的下次缴费日（收车费）：页面只传了订阅的续费事项，这里补上
-  const collect = useMemberOccurrences(cells[0]?.date ?? '', cells[cells.length - 1]?.date ?? '', base)
-  const merged = useMemo(() => {
-    if (!collect.length) return byDate
-    const m = new Map(byDate)
-    for (const o of collect) m.set(o.date, mergeOccurrences(m.get(o.date) || [], [o]))
-    return m
-  }, [byDate, collect])
   return (
     <div aria-label={`${ym.year}年${ym.month}月`}>
       <div className="grid grid-cols-7" aria-hidden>
@@ -168,7 +179,7 @@ export function MonthGrid({ ym, cells, byDate, today, selected, base, onSelect }
       </div>
       <div className="grid grid-cols-7">
         {cells.map((c) => (
-          <Cell key={c.date} cell={c} items={merged.get(c.date) || []} today={today} selected={selected === c.date} base={base} onSelect={onSelect} />
+          <Cell key={c.date} cell={c} items={byDate.get(c.date) || []} today={today} selected={selected === c.date} base={base} onSelect={onSelect} />
         ))}
       </div>
     </div>

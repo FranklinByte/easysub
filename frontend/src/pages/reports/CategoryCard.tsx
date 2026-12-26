@@ -3,10 +3,10 @@ import { useMemo, useState } from 'react'
 import type { Category, Insights, Subscription } from '@/api/types'
 import { SubIcon } from '@/components/SubIcon'
 import { Button } from '@/components/ui/Button'
-import { Card, CardHeader } from '@/components/ui/Card'
+import { SectionBlock } from '@/components/ui/Card'
 import { EmptyState, Skeleton, Tip } from '@/components/ui/misc'
 import { cn } from '@/lib/cn'
-import { cycleSuffix, displayName, money } from '@/lib/format'
+import { cycleSuffix, displayName, money, round2 } from '@/lib/format'
 import { UNCATEGORIZED, type CategoryDetail } from './types'
 
 /** 按分类的月支出：排序横条（一个颜色），点开看这个分类里的订阅 */
@@ -52,23 +52,22 @@ export function CategoryCard({ insights, detail, ranking, cats, loading }: {
   const allOpen = rows.length > 0 && rows.every((r) => open.has(r.category))
 
   return (
-    <Card className="min-w-0">
-      <CardHeader
-        title="分类支出"
-        desc={rows.length ? `${rows.length} 个分类，每月 ${money(insights?.monthly_total, base)}` : undefined}
-        action={rows.length > 1 ? (
-          <Tip content={allOpen ? '全部收起' : '全部展开'}>
-            <Button variant="ghost" size="icon-sm" aria-label={allOpen ? '全部收起' : '全部展开'}
-              onClick={() => setOpen(allOpen ? new Set() : new Set(rows.map((r) => r.category)))}>
-              {allOpen ? <ChevronsDownUp className="size-4" /> : <ChevronsUpDown className="size-4" />}
-            </Button>
-          </Tip>
-        ) : undefined}
-      />
+    <SectionBlock
+      title="分类支出"
+      desc={rows.length ? `${rows.length} 个分类，每月 ${money(insights?.monthly_total, base)}` : undefined}
+      action={rows.length > 1 ? (
+        <Tip content={allOpen ? '全部收起' : '全部展开'}>
+          <Button variant="ghost" size="icon-sm" aria-label={allOpen ? '全部收起' : '全部展开'}
+            onClick={() => setOpen(allOpen ? new Set() : new Set(rows.map((r) => r.category)))}>
+            {allOpen ? <ChevronsDownUp className="size-4" /> : <ChevronsUpDown className="size-4" />}
+          </Button>
+        </Tip>
+      ) : undefined}
+    >
       {rows.length === 0 ? (
         <EmptyState icon={<PieChart />} title="还没有周期订阅" desc="添加订阅并选好分类后，这里会按分类汇总每月支出" />
       ) : (
-        <div className="space-y-1 px-3 pb-4">
+        <div className="space-y-1">
           {rows.map((r) => {
             const expanded = open.has(r.category)
             const subs = lookup.subs(r.category)
@@ -101,8 +100,8 @@ export function CategoryCard({ insights, detail, ranking, cats, loading }: {
                 {expanded && (
                   <div className="animate-fade-in px-2.5 pt-1 pb-3">
                     <div className="mb-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[12.5px] text-muted">
-                      <span>每年约 <span className="num text-soft">{money(Math.round(r.monthly * 12 * 100) / 100, base)}</span></span>
-                      {count > 0 && <span>平均每个 <span className="num text-soft">{money(Math.round((r.monthly / count) * 100) / 100, base)}</span>/月</span>}
+                      <span>每年约 <span className="num text-soft">{money(round2(r.monthly * 12), base)}</span></span>
+                      {count > 0 && <span>平均每个 <span className="num text-soft">{money(round2(r.monthly / count), base)}</span>/月</span>}
                       {ot && <span>另有 {ot.count} 个买断，共 <span className="num text-soft">{money(ot.total, base)}</span></span>}
                     </div>
                     {subs.length === 0 ? (
@@ -131,6 +130,6 @@ export function CategoryCard({ insights, detail, ranking, cats, loading }: {
           })}
         </div>
       )}
-    </Card>
+    </SectionBlock>
   )
 }

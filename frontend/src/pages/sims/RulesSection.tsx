@@ -14,7 +14,7 @@ export function RulesSection({ rules, sims, onOpen, onAdd }: {
 }) {
   const owned = new Set(sims.map((s) => ruleKey(s.country, s.vendor)))
   return (
-    <section className="mb-12" aria-label="保号规则">
+    <section id="keep-rules" className="mb-12 scroll-mt-24 border-t-[3px] border-fg pt-4" aria-label="保号规则">
       <div className="mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-2">
         <h2 className="text-[22px] font-bold text-fg">保号规则</h2>
         {rules.length > 0 && <span className="text-[13px] text-muted">{rules.length} 家</span>}

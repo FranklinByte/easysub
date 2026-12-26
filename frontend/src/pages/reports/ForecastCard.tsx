@@ -2,10 +2,10 @@ import { BarChart3 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { Subscription } from '@/api/types'
 import { SubIcon } from '@/components/SubIcon'
-import { Card, CardHeader } from '@/components/ui/Card'
+import { SectionBlock } from '@/components/ui/Card'
 import { EmptyState, Skeleton, Tabs } from '@/components/ui/misc'
 import { cn } from '@/lib/cn'
-import { currencySymbol, money } from '@/lib/format'
+import { currencySymbol, money, round2 } from '@/lib/format'
 import { addMonths, isBilling, monthEnd, monthStart, occurrencesBetween, ymLabel, ymOf, type Occurrence } from '../calendar/occurrences'
 
 const MONTHS = 12
@@ -144,28 +144,26 @@ export function ForecastCard({ subs, base, today, loading }: { subs?: Subscripti
   if (loading) return <Skeleton className="h-[372px] rounded-[var(--radius-card)]" />
 
   return (
-    <Card className="min-w-0">
-      <CardHeader
-        title="未来 12 个月支出（预估）"
-        className="flex-wrap"
-        desc={sum > 0 ? (
-          <>按当前订阅和汇率推算，合计 <span className="num text-soft">{money(sum, base)}</span>，月均 <span className="num text-soft">{money(Math.round(avg * 100) / 100, base)}</span>{peak && peak.total > avg * 1.5 ? <>，{peak.full}最高</> : null}</>
-        ) : '按当前订阅和汇率推算'}
-        action={
-          <Tabs value={mode} onChange={(v) => setMode(v as 'chart' | 'table')} items={[{ value: 'chart', label: '图表' }, { value: 'table', label: '明细' }]} />
-        }
-      />
+    <SectionBlock
+      title="未来 12 个月支出（预估）"
+      desc={sum > 0 ? (
+        <>按当前订阅和汇率推算，合计 <span className="num text-soft">{money(sum, base)}</span>，月均 <span className="num text-soft">{money(round2(avg), base)}</span>{peak && peak.total > avg * 1.5 ? <>，{peak.full}最高</> : null}</>
+      ) : '按当前订阅和汇率推算'}
+      action={
+        <Tabs value={mode} onChange={(v) => setMode(v as 'chart' | 'table')} items={[{ value: 'chart', label: '图表' }, { value: 'table', label: '明细' }]} />
+      }
+    >
       {sum === 0 ? (
         <EmptyState icon={<BarChart3 />} title="暂无可推算的续费" desc="添加周期订阅后，这里会按月显示接下来一年的支出" />
       ) : mode === 'chart' ? (
-        <div className="px-2 pb-4 sm:px-4">
+        <div className="pt-1 pb-2">
           <Bars rows={rows} avg={avg} base={base} />
-          <p className="mt-1 px-2 text-[12.5px] text-faint">
+          <p className="mt-1 text-[13px] text-faint">
             本月含已经扣过的部分；之后各月按每个订阅的周期从下次续费日往后推算，续费金额或汇率变化后会跟着变。
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto px-2 pb-3">
+        <div className="overflow-x-auto border-y border-line">
           <table className="w-full text-[14px]">
             <caption className="sr-only">未来 12 个月每月预估支出</caption>
             <thead>
@@ -198,6 +196,6 @@ export function ForecastCard({ subs, base, today, loading }: { subs?: Subscripti
           </table>
         </div>
       )}
-    </Card>
+    </SectionBlock>
   )
 }

@@ -7,6 +7,7 @@ import { CountryTag } from '@/components/CountryTag'
 import { isImageIcon, SubIcon } from '@/components/SubIcon'
 import { Button } from '@/components/ui/Button'
 import { Menu } from '@/components/ui/misc'
+import { copyText } from '@/lib/clipboard'
 import { cn } from '@/lib/cn'
 import { money, shortDate } from '@/lib/format'
 import { extendLabel, keepActionLabel, simAmountBase, simDueText, simStatus, validityLeft } from './model'
@@ -23,12 +24,8 @@ export interface SimHandlers {
 }
 
 async function copy(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.success(`已复制 ${text}`)
-  } catch {
-    toast.error('复制失败，请手动选择号码复制')
-  }
+  if (await copyText(text)) toast.success(`已复制 ${text}`)
+  else toast.error('复制失败，请手动选择号码复制')
 }
 
 export function SimCard({ sim, rule, base, today, highlight, h }: { sim: Subscription; rule?: KeepRule; base: string; today: string; highlight?: boolean; h: SimHandlers }) {
@@ -123,12 +120,12 @@ export function SimCard({ sim, rule, base, today, highlight, h }: { sim: Subscri
   )
 }
 
-/** SIM 芯片 */
+/** SIM 芯片（柔和拉丝黄铜，适配暗色暖炭黑底） */
 function Chip({ dim }: { dim?: boolean }) {
   return (
     <svg viewBox="0 0 44 36" className={cn('mt-0.5 h-9 w-11 shrink-0', dim && 'opacity-40 grayscale')} aria-hidden>
-      <rect x="1" y="1" width="42" height="34" rx="6" fill="#f2c230" stroke="#a87f0c" strokeWidth="1.5" />
-      <path d="M1 12.5h13v11H1M43 12.5H30v11h13M14 1v34M30 1v34M14 18h16" fill="none" stroke="#a87f0c" strokeWidth="1.5" />
+      <rect x="1" y="1" width="42" height="34" rx="6" fill="#d2a84b" stroke="#85651d" strokeWidth="1.5" />
+      <path d="M1 12.5h13v11H1M43 12.5H30v11h13M14 1v34M30 1v34M14 18h16" fill="none" stroke="#85651d" strokeWidth="1.5" />
     </svg>
   )
 }

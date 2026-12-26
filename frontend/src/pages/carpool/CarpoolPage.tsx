@@ -1,5 +1,5 @@
 // 车队：和车友合租的订阅（母号）。每个车友有自己的车费、周期和下次缴费日，到期提醒你去收；每笔收款都有记录。
-import { CarFront, Plus, TriangleAlert } from 'lucide-react'
+import { CarFront, HandCoins, Plus, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -11,13 +11,15 @@ import { RenewDialog } from '@/components/RenewDialog'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useConfirm } from '@/components/ui/Dialog'
-import { EmptyState, PageHeader, Skeleton } from '@/components/ui/misc'
-import { todayYMD } from '@/lib/billing'
-import { cycleSuffix, money } from '@/lib/format'
+import { Badge, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc'
+import { cn } from '@/lib/cn'
+import { cycleSuffix, daysText, money, shortDate } from '@/lib/format'
+import { useToday } from '@/lib/useToday'
 import { FleetCard, type MemberHandlers } from './FleetCard'
 import { useInvalidateMembers } from './hooks'
 import { MemberDialog, type MemberTarget } from './MemberDialog'
-import { buildFleets, carpoolStats, fleetCandidates, round2 } from './model'
+import { MessageLinks } from './MemberLinks'
+import { buildFleets, carpoolStats, fleetCandidates, isPending, memberStatus, round2 } from './model'
 import { PayDialog, type PayTarget } from './PayDialog'
 import { PaymentsDialog } from './PaymentsDialog'
 import { PickSubDialog } from './PickSubDialog'
@@ -30,7 +32,7 @@ export default function CarpoolPage() {
   const invalidate = useInvalidateMembers()
   const confirm = useConfirm()
   const [params, setParams] = useSearchParams()
-  const today = todayYMD()
+  const today = useToday()
 
   const [picking, setPicking] = useState(false)
   const [memberForm, setMemberForm] = useState<{ key: number; target: MemberTarget } | null>(null)
@@ -46,6 +48,17 @@ export default function CarpoolPage() {
   const fleets = useMemo(() => buildFleets(subs, members, base), [subs, members, base])
   const stats = useMemo(() => carpoolStats(fleets, base, today), [fleets, base, today])
   const candidates = useMemo(() => fleetCandidates(subs, members), [subs, members])
+  const pending = useMemo(() => {
+    const out: { member: ShareMember; sub: Subscription; late: boolean }[] = []
+    for (const f of fleets) {
+      if (!f.sub.is_active) continue
+      for (const m of f.active) {
+        if (!isPending(m, today)) continue
+        out.push({ member: m, sub: f.sub, late: memberStatus(m, today) === 'late' })
+      }
+    }
+    return out.sort((a, b) => (a.member.next_due_date || '').localeCompare(b.member.next_due_date || ''))
+  }, [fleets, today])
 
   function focusFleet(id: number) {
     scrollTarget.current = id
@@ -56,17 +69,25 @@ export default function CarpoolPage() {
   const openAddVacant = (sub: Subscription) => setMemberForm({ key: Date.now(), target: { mode: 'create', sub, vacant: true } })
   const openEdit = (member: ShareMember, sub: Subscription) => setMemberForm({ key: Date.now(), target: { mode: 'edit', sub, member } })
 
-  // ---------- /carpool?sub=<id>：滚到这个母号并高亮；还没有车友的订阅直接打开「添加车友」 ----------
+  // ---------- /carpool?new=1 新建车队；/carpool?sub=<id> 滚到这个母号并高亮 ----------
   useEffect(() => {
+    const isNew = params.get('new')
     const raw = params.get('sub')
-    if (!raw || !subsQ.data || !membersQ.data) return
-    const id = Number(raw)
+    if (!isNew && !raw) return
+    if (raw && (!subsQ.data || !membersQ.data)) return
     const next = new URLSearchParams(params)
+    if (isNew) {
+      next.delete('new')
+      setParams(next, { replace: true })
+      setPicking(true)
+      return
+    }
+    const id = Number(raw)
     next.delete('sub')
     setParams(next, { replace: true })
-    const sub = subsQ.data.find((s) => s.id === id)
+    const sub = subsQ.data!.find((s) => s.id === id)
     if (!sub) { toast.error('找不到这个订阅，可能已被删除'); return }
-    if (!membersQ.data.some((m) => m.subscription_id === id)) {
+    if (!membersQ.data!.some((m) => m.subscription_id === id)) {
       setMemberForm({ key: Date.now(), target: { mode: 'create', sub } })
       return
     }
@@ -178,6 +199,43 @@ export default function CarpoolPage() {
         </Card>
       ) : (
         <>
+          {pending.length > 0 && (
+            <section aria-label="近期应收" className="mb-10 border-t-[3px] border-soon pt-4">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-[19px] font-bold text-fg">
+                  近期应收
+                  <span className="ml-2 text-[14px] font-normal text-muted">
+                    {pending.length} 位车友（含逾期和 7 天内）
+                  </span>
+                </h2>
+              </div>
+              <ul className="divide-y divide-line border-y border-line">
+                {pending.map(({ member: m, sub: s, late }) => (
+                  <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="truncate text-[15px] font-medium text-fg">{m.name}</span>
+                        <button type="button" onClick={() => focusFleet(s.id)} className="text-[13px] text-muted underline-offset-2 hover:text-fg hover:underline">
+                          {s.name}
+                        </button>
+                        <Badge tone={late ? 'late' : 'soon'} dot>{daysText(m.next_due_date)}</Badge>
+                        {m.next_due_date && <span className="num text-[13px] text-faint">{shortDate(m.next_due_date)}</span>}
+                      </div>
+                      <MessageLinks m={m} className="mt-0.5 text-[13px]" />
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3">
+                      <span className={cn('num text-[17px] font-semibold', late ? 'text-late' : 'text-ok')}>
+                        +{money(m.amount, m.currency)}
+                      </span>
+                      <Button size="sm" variant={late ? 'primary' : 'secondary'} icon={<HandCoins className="size-3.5" />} onClick={() => h.onPay(m, s)}>
+                        标记已收
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <div className="space-y-14">
             {fleets.map((f) => (
               <FleetCard key={f.sub.id} fleet={f} base={base} highlight={highlight === f.sub.id} h={h} onRenew={setRenewing} onAdd={openAdd} onAddVacant={openAddVacant} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ShareMember, Subscription } from '@/api/types'
-import { isBilling, memberOccurrencesBetween, mergeOccurrences, occTone, occurrencesBetween } from './occurrences'
+import { isBilling, isKeepOcc, memberOccurrencesBetween, mergeOccurrences, occTone, occurrencesBetween } from './occurrences'
 
 const TODAY = '2026-12-20'
 
@@ -52,5 +52,21 @@ describe('收车费事项', () => {
     const merged = mergeOccurrences(renewals, memberOccurrencesBetween(members, subs, '2026-12-22', '2026-12-22', 'CNY'))
     expect(merged.map((o) => o.kind)).toEqual(['due', 'collect'])
     expect(mergeOccurrences(renewals, [])).toBe(renewals)
+  })
+})
+
+describe('保号卡事项', () => {
+  it('正常待保号的手机卡归为 keep 分组并可被识别', () => {
+    const sim = sub({ id: 9, name: '英国 VOXI', keep_action: 'sms', next_renewal_date: '2027-01-15' })
+    const [o] = occurrencesBetween([sim], '2027-01-01', '2027-01-31', { base: 'CNY', today: TODAY })
+    expect(isKeepOcc(o)).toBe(true)
+    expect(occTone(o, TODAY)).toBe('keep')
+  })
+
+  it('已过期或临期的保号卡保留紧急状态色', () => {
+    const lateSim = sub({ id: 10, name: '德国 Vodafone', keep_action: 'sms', next_renewal_date: '2026-12-10' })
+    const [o] = occurrencesBetween([lateSim], '2026-12-01', '2026-12-31', { base: 'CNY', today: TODAY })
+    expect(isKeepOcc(o)).toBe(true)
+    expect(occTone(o, TODAY)).toBe('late')
   })
 })

@@ -5,9 +5,29 @@ import { COUNTRIES, countryName, isKnownCountry, type Country } from '@/lib/coun
 import { displayName, monthlyAmount, subStatus } from '@/lib/format'
 
 export type StatusFilter = 'all' | 'soon' | 'late' | 'ok' | 'paused' | 'lifetime'
+export type KindFilter = 'all' | 'service' | 'sim' | 'collect'
 export type SortKey = 'renewal' | 'monthly' | 'name' | 'vendor' | 'custom'
 export type SortDir = 'asc' | 'desc'
 export type ViewMode = 'list' | 'grid'
+
+export const KIND_TABS: { value: KindFilter; label: string }[] = [
+  { value: 'all', label: '全部' },
+  { value: 'service', label: '订阅与服务器' },
+  { value: 'sim', label: '保号卡' },
+  { value: 'collect', label: '只收款' },
+]
+
+export function kindOf(s: Pick<Subscription, 'keep_action' | 'billing_type'>): Exclude<KindFilter, 'all'> {
+  if (s.keep_action) return 'sim'
+  if (s.billing_type === 'collect') return 'collect'
+  return 'service'
+}
+
+export function kindCounts(list: Subscription[]): Record<KindFilter, number> {
+  const c: Record<KindFilter, number> = { all: list.length, service: 0, sim: 0, collect: 0 }
+  for (const s of list) c[kindOf(s)]++
+  return c
+}
 
 export const STATUS_TABS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: '全部' },
@@ -35,6 +55,7 @@ export type TextFilter = 'all' | 'none' | `=${string}`
 
 export interface Filters {
   q: string
+  kind?: KindFilter
   status: StatusFilter
   category: RefFilter
   payment: RefFilter
@@ -43,7 +64,7 @@ export interface Filters {
   country: TextFilter
 }
 
-export const EMPTY_FILTERS: Filters = { q: '', status: 'all', category: 'all', payment: 'all', bundle: 'all', vendor: 'all', country: 'all' }
+export const EMPTY_FILTERS: Filters = { q: '', kind: 'all', status: 'all', category: 'all', payment: 'all', bundle: 'all', vendor: 'all', country: 'all' }
 
 /** 下拉筛选（分类、付款方式、组合、商家、国家）里有几个生效 */
 export function activeFilterCount(f: Filters) {
@@ -189,7 +210,9 @@ export function matchSearch(s: Subscription, q: string) {
 
 /** 除状态以外的筛选（标签页上的数字按这个结果统计） */
 export function applyBaseFilters(list: Subscription[], f: Filters) {
+  const kind = f.kind || 'all'
   return list.filter((s) =>
+    (kind === 'all' || kindOf(s) === kind) &&
     matchSearch(s, f.q) && matchRef(s.category_id, f.category) && matchRef(s.payment_method_id, f.payment) && matchRef(s.bundle_id, f.bundle) &&
     matchText(vendorKey(s.vendor), f.vendor) && matchText(countryKey(s.country), f.country))
 }
